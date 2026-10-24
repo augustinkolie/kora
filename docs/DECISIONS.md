@@ -1,0 +1,42 @@
+# Journal des décisions
+
+Format : `AAAA-MM-JJ — Décision — Raison — Alternatives écartées`
+
+- 2026-10-24 — Electron plutôt que Tauri — Écosystème Node maîtrisé par l'équipe, support Windows ia32 — Tauri (Rust non maîtrisé)
+- 2026-10-24 — Application écrite de zéro, inspirée de l'architecture de Motrix — Code moderne et entièrement maîtrisé — Fork de Motrix (Vue 2 en fin de vie)
+- 2026-10-24 — Seul aria2 est embarqué ; FFmpeg, yt-dlp, whisper.cpp téléchargés à la demande — Installateur léger, data économisée — Tout embarquer (~200 Mo)
+- 2026-10-24 — Tolérance hors ligne de la licence : 21 jours — Connexions intermittentes — 7 jours (trop strict)
+- 2026-10-24 — Dépôt organisé en dossiers distincts `frontend/`, `backend/`, `shared/` ; le desktop est séparé en `frontend/desktop-ui` (Vite) et `backend/desktop-core` (Electron + tsup) — Séparation claire demandée par le porteur du projet — Structure electron-vite standard (main/preload/renderer dans un seul paquet)
+- 2026-10-24 — `.npmrc` avec `node-linker=hoisted` — Compatibilité d'electron-builder avec les modules natifs (better-sqlite3) sous pnpm — Structure de liens pnpm par défaut
+- 2026-10-24 — Documents de projet déplacés dans `docs/` — CLAUDE.md et l'architecture y font référence — Les laisser à la racine
+- 2026-10-24 — Identifiants visibles (nom, appId, schéma `<id>-media://`, préfixe des clés) calculés depuis `brand.ts` ; identifiants internes neutres (`window.bridge`, `APP_UI_URL`, paquets `@app/*`) — Respecter réellement la règle « nom uniquement dans brand.ts » — `window.kora` / `KORA_UI_URL` en dur (contredisait la règle)
+- 2026-10-24 — `shared` peut importer `@noble/ed25519` et `@noble/hashes` en plus de zod — La vérification Ed25519 doit fonctionner sans API Node, car `shared` est aussi chargé par le frontend — `node:crypto` (interdit dans `shared`)
+- 2026-10-24 — CSP générée par `shared/src/security/csp.ts` et injectée par Vite, avec une variante de développement (`'unsafe-inline'` + WebSocket de Vite) — React Refresh et l'injection de styles de Vite sont bloqués par une CSP stricte ; la variante dev n'est jamais construite — Une seule CSP (dev cassé) ou CSP relâchée en production
+- 2026-10-24 — Lecture des fichiers locaux uniquement via `<id>-media://`, jamais via `file:` dans la CSP — Chemins validés côté backend — `file:` (accès à tout le disque)
+- 2026-10-24 — Electron 44.9.3 épinglé — Dernière version de la branche stable mûre ; Electron 45.0.0 publié il y a 3 jours, prébuilds des modules natifs pas garantis — Electron 45.0.0
+- 2026-10-24 — TypeScript 6.0 et ESLint 9 épinglés — typescript-eslint ne supporte pas encore TypeScript 7 (`<6.1`), eslint-plugin-import ne supporte pas ESLint 10 — TypeScript 7 / ESLint 10
+- 2026-10-24 — React Router 7 (mode bibliothèque, `HashRouter`) — API stable et connue ; le routage par hash fonctionne avec `loadFile` en production — React Router 8 (trop récent), routage par historique (incompatible `file://`)
+- 2026-10-24 — `electron-builder.config.mjs` au lieu de `electron-builder.yml` — Le nom du produit et l'appId sont lus depuis `brand.ts` — YAML avec nom en dur
+- 2026-10-24 — `build:desktop` construit les cibles de la plateforme courante (Windows x64 sous Windows, Linux x64 sous Linux) — .deb et AppImage ne se construisent pas sous Windows — Construction croisée (impossible sans fpm / Docker)
+- 2026-10-24 — better-sqlite3 13 (N-API, binaires précompilés inclus) — Le même binaire fonctionne sous Node (tests) et sous Electron, sans recompilation ni outils Visual Studio ; aucun binaire win32-ia32 fourni : compilation en CI à prévoir en Phase 14 — better-sqlite3 12 (recompilation par version d'Electron)
+- 2026-10-24 — Réglages stockés dans SQLite (table `settings`, une ligne par clé, JSON validé par zod) — Base déjà robuste aux coupures, une valeur invalide revient à sa valeur par défaut sans perdre les autres — Fichier JSON (risque de corruption à la coupure)
+- 2026-10-24 — Migrations versionnées par `PRAGMA user_version`, chacune dans une transaction — Simple, atomique, sans table supplémentaire — Bibliothèque de migrations
+- 2026-10-24 — Logger maison à écriture synchrone avec rotation (1 Mo × 5 fichiers) — Aucune ligne perdue à la coupure de courant, aucune dépendance — electron-log
+- 2026-10-24 — Polices (fichiers woff2 issus de Fontsource, OFL) copiées dans `frontend/design-system/fonts/` par `scripts/sync-fonts.mjs` et versionnées — Aucune requête réseau, fichiers sous contrôle — Import CSS direct des paquets Fontsource
+- 2026-10-24 — Interdiction des textes en dur dans le JSX par règle ESLint `no-restricted-syntax` (texte JSX et attributs `aria-label`, `title`, `placeholder`, `alt`) ; la page interne `/dev/components` en est exemptée — Contrôle automatique sans dépendance — eslint-plugin-i18next
+- 2026-10-24 — Composants de mise en page (`TitleBar`, `NavRail`, `StatusBar`) dans `desktop-ui/src/app/layout`, composants génériques dans `design-system` — Les premiers dépendent de l'application (routes, i18n, IPC) — Tout dans `design-system`
+- 2026-10-24 — Les composants du design system ne contiennent aucun texte : libellés reçus en props — Réutilisables par le site et la share-page avec leur propre i18n — i18n dans le design system
+- 2026-10-24 — Barre de titre avec boutons de fenêtre dessinés par l'app (canaux IPC `window:*`) — Rendu identique Windows / Linux — `titleBarOverlay` (Windows uniquement)
+- 2026-10-24 — `frontend/site` et `backend/api` créés comme paquets vides ; `dev:site` et `dev:api` échouent avec un message explicite jusqu'aux phases 9 et 8 — Structure complète dès la Phase 0 sans installer Next.js ni NestJS trop tôt — Installer les frameworks dès maintenant
+- 2026-10-24 — Domaine et URLs dans `brand.ts` : valeurs provisoires en `.invalid` (domaine réservé, jamais résolu) — Le domaine n'est pas choisi (question ouverte au porteur du projet) — Inventer un domaine
+- 2026-10-24 — Signature de code Windows : prévue, non configurée tant qu'aucun certificat n'est disponible — Pas de certificat à ce jour — Signer avec un certificat auto-signé (inutile pour SmartScreen)
+- 2026-10-24 — Option « Recaler des sous-titres » reportée en v1.1 (notée dans PROGRESS) — Hors périmètre v1 (§7.5) — Aucune
+- 2026-10-24 — `shared` utilise des imports explicites `.ts` (`allowImportingTsExtensions`) — Node 24 charge alors `shared` directement (configs Vite et electron-builder, scripts) sans étape de compilation — Imports sans extension (non résolus par Node)
+- 2026-10-24 — Le frontend n'importe de `shared` que des types, ou des sous-modules sans zod (`@app/shared/brand`, `@app/shared/settings-values`) ; règle ESLint dédiée — zod alourdissait le bundle initial de ~85 Ko (425 Ko → 340 Ko, budget §14 : 400 Ko) — Embarquer zod dans l'UI
+- 2026-10-24 — Schéma de modification des réglages construit sans valeurs par défaut — Avec zod 4, `.partial()` sur des champs à défaut réinjecte les défauts et écraserait les autres réglages — `settingsSchema.partial()`
+- 2026-10-24 — Seuil « PC modeste » : mémoire ≤ 4,2 Gio ou ≤ 2 cœurs logiques — Un PC vendu « 4 Go » expose un peu moins ou un peu plus selon la mémoire réservée — Seuil strict de 4 Gio
+- 2026-10-24 — Tailles affichées en base 1024 avec les unités o, Ko, Mo, Go — Mêmes valeurs que l'Explorateur Windows — Base 1000
+- 2026-10-24 — Scripts de lancement (dev, e2e) qui retirent `ELECTRON_RUN_AS_NODE` de l'environnement — VS Code la définit et ferait tourner Electron comme un simple Node — Documenter la variable à retirer à la main
+- 2026-10-24 — Bundle du main minifié en production (tsup), lisible en développement — Démarrage plus rapide (762 Ko → 456 Ko) — Aucune minification
+- 2026-10-24 — Icône d'application générée par `scripts/generate-icon.mjs` (aplats des tokens, PNG versionné) — Icône originale sans outil graphique ni dépendance — Icône Electron par défaut
+- 2026-10-24 — Contrôle des couleurs en dur étendu au TS/TSX/SVG/HTML par `scripts/check-no-hardcoded-colors.mjs` (`pnpm check:colors`, inclus dans `check:all`) — Stylelint ne contrôle que le CSS — Contrôle CSS seul

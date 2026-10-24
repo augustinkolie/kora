@@ -1,0 +1,202 @@
+# Kora — Avancement
+
+> Règles : une phase à la fois, dans l'ordre. Une case n'est cochée qu'après `pnpm check:all` au vert **et** vérification manuelle du comportement décrit. Les « Critères de fin » exigent aussi `pnpm test:e2e` au vert. Une phase n'est terminée que lorsque **toutes** ses cases, y compris « Critères de fin », sont cochées.
+>
+> Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
+
+Phase en cours : **1**
+
+---
+
+## Phase 0 — Socle
+
+- [x] Dépôt git, `.gitignore`, Prettier (`.prettierrc.json`, scripts `format` / `format:check`)
+- [x] Workspace pnpm avec les dossiers distincts `frontend/` (`design-system`, `desktop-ui`, `share-page`, `site`), `backend/` (`desktop-core`, `api`) et `shared/` ; paquets nommés `@app/*` ; `tsconfig.base.json` en `strict: true`
+- [x] `.npmrc` avec `node-linker=hoisted`
+- [x] ESLint `import/no-restricted-paths` + `no-restricted-imports` : règles de dépendance du §3.1 (le frontend n'importe jamais le backend, et inversement ; pas de module Node dans le frontend ni dans `shared`)
+- [x] Scripts racine : `dev:desktop`, `build:desktop`, `dev:site`, `dev:api`, `lint`, `stylelint`, `check:gradient`, `check:colors`, `typecheck`, `test`, `test:e2e`, `check:all`
+- [x] `.stylelintrc.cjs` : `function-disallowed-list` (tous les `*-gradient`, `rgb`, `rgba`, `hsl`, `hsla`), `property-disallowed-list` (`backdrop-filter`), `color-no-hex` et `color-named` hors `tokens.css`
+- [x] `scripts/check-no-gradient.mjs` : échoue si `gradient` (toute casse) est trouvé dans `.css`, `.tsx`, `.ts`, `.svg`, `.html` de `frontend/` et `shared/`
+- [x] `scripts/check-no-hardcoded-colors.mjs` : échoue si une couleur en dur (hex, `rgb()`, `hsl()`) est trouvée dans `.ts`, `.tsx`, `.svg`, `.html` de `frontend/`
+- [x] `shared/src/brand.ts` (nom, identifiants, URLs) ; aucun nom en dur ailleurs ; identifiants visibles calculés (`appId`, schéma média, préfixe de clé), identifiants internes neutres
+- [x] `frontend/desktop-ui` : application React + Vite qui démarre seule sur `localhost:5173`
+- [x] `backend/desktop-core` : Electron compilé par tsup ; fenêtre sans cadre, `contextIsolation`, `sandbox`, `setWindowOpenHandler`, navigation et permissions bloquées, instance unique ; charge `APP_UI_URL` en dev et `ui/index.html` en production
+- [x] CSP générée par `shared/src/security/csp.ts` (production stricte, variante dev limitée au serveur Vite), injectée par Vite
+- [x] `scripts/dev-desktop.mjs` : lance le frontend puis le backend, rechargement à chaud du frontend, redémarrage d'Electron sur modification du backend
+- [x] Contrat IPC (`shared/src/ipc/contract.ts`), `router.ts` avec validation zod entrée/sortie, enveloppe `{ ok, data | error }`, vérification du cadre émetteur
+- [x] Preload (`backend/desktop-core/src/preload/`) : `window.bridge.invoke` / `window.bridge.on` typés, rien d'autre exposé
+- [x] Client IPC typé côté frontend (`frontend/desktop-ui/src/api/`)
+- [x] `events.ts` : file d'événements groupés (500 ms / 1 000 ms / 3 s selon état)
+- [x] `core/paths.ts`, `core/logger.ts` (fichiers rotatifs dans `userData/logs`)
+- [x] `core/db` : better-sqlite3, WAL, système de migrations versionnées
+- [x] `core/settings.ts` : réglages typés, persistés, événement de changement
+- [x] `core/system.ts` : détection PC modeste
+- [x] i18n : `fr.json` (défaut), `en.json` ; aucune chaîne visible en dur dans les composants
+- [x] Paquet `frontend/design-system` : `tokens.css` (sombre + clair, dont `--overlay`), `base.css`, polices locales (Bricolage Grotesque, Manrope, JetBrains Mono)
+- [x] Composants §9.5 de l'architecture, chacun avec sa démo sur `/dev/components`
+- [x] Motif SVG original (`Pattern`) pour le liseré du rail et les états vides
+- [x] Layout : `TitleBar`, `NavRail` (groupes, repliable), `StatusBar` (données factices **clairement marquées** « à brancher Phase 7 »), routes vides pour chaque module avec `EmptyState`
+- [x] Thème Automatique / Clair / Sombre fonctionnel
+- [x] Palette de commandes `Ctrl+K` (navigation entre modules)
+- [x] Tests Vitest de base + un test Playwright qui démarre l'app
+- [x] `frontend/share-page` : squelette construit dans `dist/` (contenu réel en Phase 11)
+- [x] `build:desktop` : construit `desktop-ui`, `share-page` et `desktop-core`, puis electron-builder pour la plateforme courante (Windows x64 sous Windows, Linux x64 sous Linux) ; l'installateur s'installe et démarre
+- [x] **Critères de fin** : l'app s'ouvre en < 2,5 s, navigation entre tous les modules, thèmes, `check:all` vert, aucun dégradé détecté, installateur fonctionnel
+
+**Vérifié le 2026-10-24 (Windows 11 x64)** : `check:all` vert (65 tests unitaires), `test:e2e` vert (6 tests), interface affichée en 440 ms (build local) et 1 887 ms (application installée, premier lancement à froid), JavaScript initial ≈ 340 Ko, installateur NSIS installé, lancé puis désinstallé. Construction Linux (.deb, AppImage) non testée : elle se fait sur Linux (voir DECISIONS) et sera vérifiée sur la CI.
+
+## Phase 1 — BinaryManager
+
+- [ ] Vérifier la disponibilité de builds pour chaque cible (FFmpeg win32-ia32, aria2 linux-arm64, whisper.cpp Linux) ; consigner les sources retenues dans DECISIONS ; déplacer dans « Reporté » toute cible sans build fiable
+- [ ] `scripts/fetch-binaries.mjs` : aria2 par plateforme dans `backend/desktop-core/resources/bin/`, SHA-256 vérifié
+- [ ] Manifeste distant + copie de secours embarquée
+- [ ] États `absent` / `downloading` / `installing` / `ready` / `update-available` / `error`
+- [ ] Téléchargement d'un binaire via aria2 **en ligne de commande** (`aria2c --continue`, processus ponctuel : le démon RPC n'arrive qu'en Phase 3) avec reprise, vérification SHA-256, extraction zip / tar.xz
+- [ ] Canaux IPC : `binaries:status`, `binaries:install`, `binaries:cancel`
+- [ ] Composant `BinaryGate` : badge d'état + bouton « Installer — XX Mo » sur chaque page de module concernée
+- [ ] Tests : SHA-256 invalide refusé, reprise après interruption
+- [ ] **Critères de fin** : installer FFmpeg depuis l'UI, couper le réseau au milieu, le rétablir, l'installation reprend et se termine ; un fichier corrompu est rejeté
+
+## Phase 2 — JobQueue et ProcessRunner
+
+- [ ] Table `jobs` + repository
+- [ ] `JobQueue` : concurrence par module, priorités, pause / reprise / annulation
+- [ ] `ProcessRunner` : spawn sans shell, lecture par ligne, parser injecté, annulation propre Windows / Linux
+- [ ] Reprise au démarrage des tâches interrompues (option des réglages)
+- [ ] Événements `jobs:progress` (groupés) et `jobs:status`
+- [ ] Store Zustand `jobs` dans `frontend/desktop-ui` avec sélecteurs par module
+- [ ] Tests : tuer l'app pendant une tâche, relancer, la tâche est retrouvée en `paused`
+- [ ] **Critères de fin** : une tâche factice de test (processus qui compte jusqu'à 100) apparaît, progresse, se met en pause, reprend, s'annule, survit à un redémarrage brutal
+
+## Phase 3 — Téléchargements (aria2)
+
+- [ ] Lancement d'aria2 au démarrage (port libre, secret aléatoire, session), redémarrage automatique en cas de plantage
+- [ ] Client JSON-RPC WebSocket + notifications
+- [ ] Ajout de liens multiples, renommage, dossier avec historique, segments
+- [ ] Torrents et magnets avec sélection des fichiers
+- [ ] Liste des tâches virtualisée : nom, taille, progression, vitesse, temps restant, statut, actions
+- [ ] Filtres : En cours / En attente / Terminés / Échecs ; catégories automatiques par extension
+- [ ] Limite de vitesse globale
+- [ ] Actions : ouvrir le fichier, ouvrir le dossier, copier le lien, supprimer (avec ou sans le fichier → corbeille)
+- [ ] Notifications système à la fin d'un téléchargement
+- [ ] **Critères de fin** : télécharger un fichier de 1 Go, couper le courant (tuer le processus), relancer, la tâche reprend sans recommencer ; 1 000 tâches dans la liste restent fluides
+
+## Phase 4 — Médias (yt-dlp)
+
+- [ ] Analyse d'un lien (`-J`) → formats normalisés avec tailles
+- [ ] Boîte de dialogue de choix : onglets Vidéo / Audio, taille affichée par qualité
+- [ ] Téléchargement via aria2 externe + fusion FFmpeg, parsing JSON de progression
+- [ ] Playlists : liste, cases à cocher, une tâche par élément
+- [ ] Bouton « Audio seulement » (MP3 / M4A)
+- [ ] Mise à jour de yt-dlp (max 1 fois / 24 h, jamais sur connexion mesurée sans accord)
+- [ ] Message d'onboarding sur la responsabilité liée aux droits d'auteur
+- [ ] **Critères de fin** : un lien vidéo public est analysé, l'utilisateur choisit 720p, le fichier est téléchargé et fusionné ; une playlist de 10 éléments crée 10 tâches
+
+## Phase 5 — Conversion
+
+- [ ] Glisser-déposer multiple, `ffprobe` sur chaque fichier
+- [ ] Préréglages partagés (formats + Élevée / Moyenne / Légère)
+- [ ] Progression via `-progress pipe:1`
+- [ ] Mode lot, Relancer les échecs, Extraire l'audio, Ouvrir le dossier, Historique
+- [ ] **Critères de fin** : 5 vidéos converties en MP3 en lot, une annulée en cours, une relancée après échec
+
+## Phase 6 — Découpage
+
+- [ ] Protocole `<id>-media://` (calculé depuis `brand.ts`) sécurisé pour lire les fichiers locaux, déclaré dans la CSP (`img-src`, `media-src`)
+- [ ] Lecteur + timeline : miniatures en cache, forme d'onde en canvas (couleur unie)
+- [ ] Poignées début / fin, saisie précise, raccourcis `I`, `O`, espace
+- [ ] Export rapide (`-c copy`) et précis (réencodage)
+- [ ] **Critères de fin** : couper 30 s au milieu d'une vidéo de 1 h en mode rapide en moins de 5 s ; forme d'onde fluide sur un MP3 de 10 min
+
+## Phase 7 — Économie de données et réseau
+
+- [ ] Compteur data jour / mois persisté
+- [ ] Budget journalier ou mensuel, alerte 80 %, pause à 100 %, « Continuer quand même »
+- [ ] Interrupteur « Connexion mesurée » et ses effets
+- [ ] Heures creuses + bouton « Plus tard » sur les tâches
+- [ ] Détection réseau `online` / `unstable` / `offline` ; reprise automatique au retour du réseau
+- [ ] Page dédiée « Économie de données » (graphique des 30 derniers jours en barres pleines)
+- [ ] `StatusBar` branchée sur les vraies données (suppression des données factices de la Phase 0)
+- [ ] **Critères de fin** : budget de 50 Mo atteint → tout se met en pause ; une tâche « Plus tard » démarre seule à l'heure creuse ; débrancher le réseau → `offline` en < 35 s, reprise automatique au retour
+
+## Phase 8 — Licences
+
+- [ ] `shared/src/license.ts` : format, signature et vérification Ed25519 + tests
+- [ ] `entitlements.ts` + `EntitlementService` dans le main, appliqué dans chaque handler concerné
+- [ ] API NestJS dans `backend/api` : Prisma + PostgreSQL, tables §10.3 (dont `releases`), routes §10.3 (dont `GET /releases/latest`), limitation de débit
+- [ ] Interface `PaymentProvider` + une implémentation mobile money (sandbox) + webhook signé
+- [ ] Envoi de la clé par e-mail ; récupération par code à 6 chiffres
+- [ ] Desktop : page Licence (état, saisie de clé, désactivation), stockage `safeStorage`, revalidation, tolérance 21 jours
+- [ ] Invitations PRO sobres sur `LIMIT_REACHED` / `LICENSE_REQUIRED`
+- [ ] **Critères de fin** : achat en sandbox → e-mail reçu → clé activée → limites levées ; app hors ligne 20 jours simulés = PRO conservé, 22 jours = retour Gratuit sans perte
+
+## Phase 9 — Site vitrine
+
+- [ ] Next.js dans `frontend/site`, avec le paquet `frontend/design-system`, polices auto-hébergées, aucun dégradé
+- [ ] Pages listées dans §11
+- [ ] Page Télécharger : détection OS / architecture, versions et tailles depuis `GET /releases/latest`
+- [ ] Paiement relié à `/checkout`, page de retour, page « Retrouver ma clé »
+- [ ] Confidentialité et CGU cohérentes avec les données réellement collectées
+- [ ] **Critères de fin** : Lighthouse mobile ≥ 90 (performance, accessibilité, SEO) ; parcours d'achat complet en sandbox
+
+## Phase 10 — Extension navigateur
+
+- [ ] Serveur local d'appairage dans l'app + jeton
+- [ ] Extension MV3 dans `frontend/browser-extension` : détection des médias, bouton « Envoyer à Kora »
+- [ ] Intégration depuis Réglages → Intégration navigateurs (Chrome, Edge, Firefox)
+- [ ] **Critères de fin** : depuis une page vidéo, un clic ouvre la boîte de choix de qualité dans l'app
+
+## Phase 11 — Partage local
+
+- [ ] Serveur HTTP à la demande, IP locale, port et jeton aléatoires, arrêt après 30 min d'inactivité
+- [ ] QR code + copie de l'adresse
+- [ ] `frontend/share-page` (squelette de la Phase 0) complétée et embarquée dans `desktop-core` : recevoir et envoyer
+- [ ] Onglets À envoyer / Reçu, historique, progression
+- [ ] **Critères de fin** : envoyer une vidéo de 500 Mo vers un téléphone et une photo du téléphone vers le PC sur le même Wi-Fi
+
+## Phase 12 — Fichiers (disque)
+
+- [ ] Worker `disk-scan` en utilityProcess, résultats partiels, annulable
+- [ ] Parcourir (tableau trié par taille + treemap en aplats)
+- [ ] Trouver (nom, taille, date, extension)
+- [ ] Doublons (taille → hash partiel → hash complet)
+- [ ] Renommer en masse avec aperçu obligatoire et annulation
+- [ ] Suppression uniquement vers la corbeille
+- [ ] **Critères de fin** : analyse d'un disque de 500 Go sans figer l'interface ; doublons trouvés sur un dossier de test ; renommage de 200 fichiers puis annulation
+
+## Phase 13 — Transcription
+
+- [ ] Installation de whisper.cpp et choix du modèle (tailles affichées)
+- [ ] Pipeline FFmpeg → WAV 16 kHz → whisper-cli, progression `-pp`
+- [ ] Export SRT / VTT, langue auto
+- [ ] Droits appliqués via `EntitlementService` : Gratuit = modèle tiny et 10 min par fichier, PRO = illimité
+- [ ] **Critères de fin** : une vidéo de 5 min en français produit un SRT correct, sans connexion
+
+## Phase 14 — Publication v1.0
+
+- [ ] `THIRD_PARTY_NOTICES.md` complet (aria2, FFmpeg, yt-dlp, whisper.cpp, polices, dépendances npm)
+- [ ] electron-builder : NSIS + portable (x64, ia32), .deb + AppImage (x64, arm64) — cibles Linux construites sur Linux (CI)
+- [ ] better-sqlite3 pour win32-ia32 : aucun binaire précompilé fourni, compilation en CI (Windows + outils Visual Studio)
+- [ ] Signature de code Windows si un certificat est disponible (sinon consigner dans DECISIONS)
+- [ ] electron-updater générique + différentiel, respect de la connexion mesurée
+- [ ] Onboarding (3 écrans max) : dossier par défaut, budget data, thème
+- [ ] Vérification des budgets de performance §14 sur un PC 4 Go
+- [ ] Taille de l'installateur Windows x64 sous 110 Mo : 115 Mo mesurés en Phase 0 (Electron 44, langues réduites à fr / en-US, better-sqlite3 allégé ; `compression: maximum` sans effet avec le paquet différentiel)
+- [ ] **Critères de fin** : installation propre sur Windows 10 x64, Windows 10 ia32, Ubuntu x64 ; mise à jour de 1.0.0 vers 1.0.1 réussie
+
+---
+
+## Reporté
+
+- **v1.1** — Transcription : option « Recaler des sous-titres » (hors périmètre v1, §7.5).
+
+## Questions ouvertes (à trancher par le porteur du projet)
+
+- Domaine et hébergement : `brand.ts` contient des URLs provisoires en `.invalid`, à remplacer avant la Phase 1 (manifeste distant).
+- Prestataire de paiement mobile money (Phase 8).
+- Valeurs définitives des offres Gratuit / PRO (Phase 8).
+- Textes juridiques (Phase 9).
+
+## TODO présents dans le code
+
+- `frontend/desktop-ui/src/app/layout/StatusBar.tsx` — `TODO(phase-7)` : valeurs d'exemple (marquées « Aperçu » dans l'interface) à remplacer par `network:state` et `datasaver:usage`.

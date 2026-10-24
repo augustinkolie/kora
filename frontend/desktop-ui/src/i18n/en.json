@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "label": "Main navigation",
+    "collapse": "Collapse menu",
+    "expand": "Expand menu",
+    "groups": {
+      "download": "Download",
+      "tools": "Tools",
+      "device": "Device",
+      "app": "Application"
+    }
+  },
+  "modules": {
+    "downloads": {
+      "label": "Downloads",
+      "description": "Links, torrents and magnets, resumed after a power cut."
+    },
+    "media": {
+      "label": "Media",
+      "description": "Analyse a video or audio link and pick the quality before downloading."
+    },
+    "converter": {
+      "label": "Convert",
+      "description": "Change the format of your videos and audio, one file or a whole batch."
+    },
+    "trimmer": {
+      "label": "Trim",
+      "description": "Keep only the part you need, with a preview."
+    },
+    "transcription": {
+      "label": "Transcribe",
+      "description": "Create subtitles on your computer, nothing is sent online."
+    },
+    "files": {
+      "label": "Files",
+      "description": "See what fills your disk, find duplicates, rename in bulk."
+    },
+    "share": {
+      "label": "Share",
+      "description": "Exchange files with a phone on the same Wi-Fi using a QR code."
+    },
+    "datasaver": {
+      "label": "Data saver",
+      "description": "Data budget, off-peak hours and metered connection."
+    },
+    "license": {
+      "label": "License",
+      "description": "Free or PRO plan, activation and license transfer."
+    },
+    "settings": {
+      "label": "Settings",
+      "description": "Appearance, language and performance."
+    },
+    "help": {
+      "label": "Help",
+      "description": "Keyboard shortcuts and information about the app."
+    }
+  },
+  "empty": {
+    "comingTitle": "This module is coming soon",
+    "openPalette": "Open the command palette"
+  },
+  "titlebar": {
+    "search": "Search or go to…",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore",
+    "close": "Close"
+  },
+  "palette": {
+    "label": "Command palette",
+    "placeholder": "Go to a module, change the theme…",
+    "empty": "No results.",
+    "groups": {
+      "navigation": "Go to",
+      "actions": "Actions"
+    },
+    "actions": {
+      "themeLight": "Switch to light theme",
+      "themeDark": "Switch to dark theme",
+      "themeSystem": "Automatic theme (system)",
+      "toggleNav": "Collapse or expand the menu"
+    }
+  },
+  "status": {
+    "label": "Status bar",
+    "online": "Online",
+    "unstable": "Unstable connection",
+    "offline": "Offline",
+    "active_one": "{{count}} active",
+    "active_other": "{{count}} active",
+    "dataToday": "Data today {{used}} / {{budget}}",
+    "offPeak": "Off-peak {{start}}–{{end}}",
+    "preview": "Preview",
+    "previewHint": "Sample values: the status bar will be connected to real data in an upcoming version."
+  },
+  "settings": {
+    "appearance": {
+      "title": "Appearance",
+      "theme": "Theme",
+      "themeSystem": "Automatic",
+      "themeSystemHint": "Follows your Windows or Linux setting.",
+      "themeLight": "Light",
+      "themeDark": "Dark"
+    },
+    "language": {
+      "title": "Language",
+      "label": "Interface language",
+      "fr": "Français",
+      "en": "English"
+    },
+    "performance": {
+      "title": "Performance",
+      "modest": "Low-end PC mode",
+      "modestHint": "Turns off animations and slows screen updates for computers with 4 GB of memory or less.",
+      "modestAuto": "Automatic",
+      "modestOn": "On",
+      "modestOff": "Off",
+      "detectedModest": "This computer was detected as low-end: the mode is on in automatic.",
+      "detectedCapable": "This computer has enough resources: the mode is off in automatic."
+    },
+    "saveError": "The setting could not be saved."
+  },
+  "help": {
+    "shortcuts": "Keyboard shortcuts",
+    "shortcutPalette": "Open the command palette",
+    "shortcutNavigate": "Move through tabs and lists",
+    "about": "About",
+    "version": "Version {{version}}",
+    "platform": "System: {{platform}} ({{arch}})"
+  },
+  "common": {
+    "close": "Close",
+    "notifications": "Notifications",
+    "unexpectedError": "An unexpected error occurred."
+  }
+}

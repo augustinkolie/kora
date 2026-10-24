@@ -1,0 +1,114 @@
+/*
+ * Seul fichier du dépôt autorisé à contenir des couleurs en dur.
+ * --bg est recopié dans shared/src/theme.ts (fond de fenêtre) : un test vérifie l'égalité.
+ */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #15120f; /* charbon chaud */
+  --surface-1: #1d1915;
+  --surface-2: #26211c;
+  --surface-3: #302922;
+  --border: #3b332b;
+  --border-strong: #52473c;
+  --text: #f2ebe1; /* coton écru */
+  --text-muted: #ada090;
+  --text-faint: #7d7164;
+
+  --accent: #d2603f; /* latérite du Fouta */
+  --accent-hover: #e0714f;
+  --accent-text: #1a0f0a;
+  --indigo: #6e8bd1; /* teinture indigo — liens, info, sélection */
+  --success: #5fa36b; /* feuille */
+  --warning: #e0ae4a; /* mil, ocre */
+  --danger: #d9534a;
+  --danger-text: #1a0f0a;
+
+  --focus-ring: #e0ae4a;
+  --overlay: rgb(0 0 0 / 0.55); /* voile opaque des boîtes de dialogue */
+  --shadow: rgb(0 0 0 / 0.35); /* ombre courte et nette des surfaces flottantes */
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f3ede3;
+  --surface-1: #faf6f0;
+  --surface-2: #efe7db;
+  --surface-3: #e5dacb;
+  --border: #d8cbb8;
+  --border-strong: #bfae97;
+  --text: #1d1915;
+  --text-muted: #5f5447;
+  --text-faint: #8a7d6d;
+
+  --accent: #a8432a;
+  --accent-hover: #933924;
+  --accent-text: #ffffff;
+  --indigo: #2f4a8a;
+  --success: #2f7a3e;
+  --warning: #9a6a10;
+  --danger: #b0352d;
+  --danger-text: #ffffff;
+
+  --focus-ring: #2f4a8a;
+  --overlay: rgb(0 0 0 / 0.55);
+  --shadow: rgb(29 25 21 / 0.18);
+}
+
+:root {
+  /* Typographie (§9.3) */
+  --font-display: 'Bricolage Grotesque', 'Manrope', system-ui, sans-serif;
+  --font-ui: 'Manrope', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 26px;
+  --text-3xl: 34px;
+
+  /* Espacements, base 4 px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Formes */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-pill: 999px;
+  --border-width: 1px;
+
+  /* Mouvement (§9.1) : transform et opacity uniquement */
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Mise en page (§9.4) */
+  --titlebar-height: 36px;
+  --statusbar-height: 28px;
+  --rail-width: 224px;
+  --rail-width-collapsed: 64px;
+  --rail-pattern-width: 6px;
+  --progress-height: 6px;
+}
+
+/* Mode PC modeste et préférence système : aucune animation (§8). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+  }
+}
+
+:root[data-modest='true'] {
+  --duration-fast: 0ms;
+  --duration-base: 0ms;
+}

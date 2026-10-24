@@ -1,0 +1,9 @@
+{
+  "name": "@app/site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node -e \"console.error('Site vitrine : pas encore implémenté (Phase 9, voir docs/PROGRESS.md).'); process.exit(1)\""
+  }
+}

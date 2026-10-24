@@ -1,0 +1,137 @@
+{
+  "nav": {
+    "label": "Navigation principale",
+    "collapse": "Réduire le menu",
+    "expand": "Déployer le menu",
+    "groups": {
+      "download": "Télécharger",
+      "tools": "Outils",
+      "device": "Appareil",
+      "app": "Application"
+    }
+  },
+  "modules": {
+    "downloads": {
+      "label": "Téléchargements",
+      "description": "Liens, torrents et magnets, avec reprise après coupure."
+    },
+    "media": {
+      "label": "Médias",
+      "description": "Analysez un lien vidéo ou audio et choisissez la qualité avant de télécharger."
+    },
+    "converter": {
+      "label": "Convertir",
+      "description": "Changez le format de vos vidéos et de vos sons, un fichier ou tout un lot."
+    },
+    "trimmer": {
+      "label": "Découper",
+      "description": "Gardez seulement le passage qui vous intéresse, avec aperçu."
+    },
+    "transcription": {
+      "label": "Transcrire",
+      "description": "Créez des sous-titres sur votre ordinateur, sans rien envoyer en ligne."
+    },
+    "files": {
+      "label": "Fichiers",
+      "description": "Voyez ce qui remplit le disque, trouvez les doublons, renommez en masse."
+    },
+    "share": {
+      "label": "Partage",
+      "description": "Échangez des fichiers avec un téléphone sur le même Wi-Fi, grâce à un QR code."
+    },
+    "datasaver": {
+      "label": "Économie de données",
+      "description": "Budget data, heures creuses et connexion mesurée."
+    },
+    "license": {
+      "label": "Licence",
+      "description": "Offre Gratuite ou PRO, activation et transfert de licence."
+    },
+    "settings": {
+      "label": "Réglages",
+      "description": "Apparence, langue et performances."
+    },
+    "help": {
+      "label": "Aide",
+      "description": "Raccourcis clavier et informations sur l’application."
+    }
+  },
+  "empty": {
+    "comingTitle": "Ce module arrive bientôt",
+    "openPalette": "Ouvrir la palette de commandes"
+  },
+  "titlebar": {
+    "search": "Rechercher ou aller à…",
+    "minimize": "Réduire",
+    "maximize": "Agrandir",
+    "restore": "Restaurer",
+    "close": "Fermer"
+  },
+  "palette": {
+    "label": "Palette de commandes",
+    "placeholder": "Aller à un module, changer le thème…",
+    "empty": "Aucun résultat.",
+    "groups": {
+      "navigation": "Aller à",
+      "actions": "Actions"
+    },
+    "actions": {
+      "themeLight": "Passer au thème clair",
+      "themeDark": "Passer au thème sombre",
+      "themeSystem": "Thème automatique (système)",
+      "toggleNav": "Réduire ou déployer le menu"
+    }
+  },
+  "status": {
+    "label": "Barre d’état",
+    "online": "En ligne",
+    "unstable": "Connexion instable",
+    "offline": "Hors ligne",
+    "active_one": "{{count}} active",
+    "active_other": "{{count}} actives",
+    "dataToday": "Data aujourd’hui {{used}} / {{budget}}",
+    "offPeak": "Heures creuses {{start}}–{{end}}",
+    "preview": "Aperçu",
+    "previewHint": "Valeurs d’exemple : la barre d’état sera branchée sur les vraies données dans une prochaine version."
+  },
+  "settings": {
+    "appearance": {
+      "title": "Apparence",
+      "theme": "Thème",
+      "themeSystem": "Automatique",
+      "themeSystemHint": "Suit le réglage de Windows ou de Linux.",
+      "themeLight": "Clair",
+      "themeDark": "Sombre"
+    },
+    "language": {
+      "title": "Langue",
+      "label": "Langue de l’interface",
+      "fr": "Français",
+      "en": "English"
+    },
+    "performance": {
+      "title": "Performances",
+      "modest": "Mode PC modeste",
+      "modestHint": "Désactive les animations et réduit les mises à jour de l’écran pour les ordinateurs à 4 Go de mémoire ou moins.",
+      "modestAuto": "Automatique",
+      "modestOn": "Activé",
+      "modestOff": "Désactivé",
+      "detectedModest": "Cet ordinateur a été détecté comme modeste : le mode est actif en automatique.",
+      "detectedCapable": "Cet ordinateur dispose de ressources suffisantes : le mode est inactif en automatique."
+    },
+    "saveError": "Le réglage n’a pas pu être enregistré."
+  },
+  "help": {
+    "shortcuts": "Raccourcis clavier",
+    "shortcutPalette": "Ouvrir la palette de commandes",
+    "shortcutNavigate": "Parcourir les onglets et les listes",
+    "about": "À propos",
+    "version": "Version {{version}}",
+    "platform": "Système : {{platform}} ({{arch}})"
+  },
+  "common": {
+    "close": "Fermer",
+    "notifications": "Notifications",
+    "unexpectedError": "Une erreur inattendue est survenue."
+  }
+}

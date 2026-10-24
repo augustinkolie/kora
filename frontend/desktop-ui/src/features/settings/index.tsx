@@ -1,0 +1,89 @@
+import { PageHeader, Select, useToast } from '@app/design-system';
+import type { SettingsPatch, ThemePreference } from '@app/shared';
+import { languages, modestModes } from '@app/shared/settings-values';
+import { useTranslation } from 'react-i18next';
+import pageStyles from '../../app/page.module.css';
+import { useSettings } from '../../stores/settings';
+import { ThemeChoice } from './ThemeChoice';
+
+export default function SettingsPage() {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const settings = useSettings((state) => state.settings);
+  const appInfo = useSettings((state) => state.appInfo);
+  const update = useSettings((state) => state.update);
+
+  const save = (patch: SettingsPatch) => {
+    update(patch).catch(() => toast.show({ title: t('settings.saveError'), tone: 'danger' }));
+  };
+
+  return (
+    <div className={pageStyles.page}>
+      <PageHeader
+        title={t('modules.settings.label')}
+        description={t('modules.settings.description')}
+      />
+      <div className={pageStyles.content}>
+        <section className={pageStyles.section} aria-labelledby="settings-appearance">
+          <h2 id="settings-appearance" className={pageStyles.sectionTitle}>
+            {t('settings.appearance.title')}
+          </h2>
+          <ThemeChoice
+            value={settings.theme}
+            onChange={(theme: ThemePreference) => save({ theme })}
+          />
+        </section>
+
+        <section className={pageStyles.section} aria-labelledby="settings-language">
+          <h2 id="settings-language" className={pageStyles.sectionTitle}>
+            {t('settings.language.title')}
+          </h2>
+          <Select
+            label={t('settings.language.label')}
+            value={settings.language}
+            options={languages.map((value) => ({
+              value,
+              label: t(`settings.language.${value}`),
+            }))}
+            onChange={(event) => {
+              const language = languages.find((value) => value === event.target.value);
+              if (language) save({ language });
+            }}
+          />
+        </section>
+
+        <section className={pageStyles.section} aria-labelledby="settings-performance">
+          <h2 id="settings-performance" className={pageStyles.sectionTitle}>
+            {t('settings.performance.title')}
+          </h2>
+          <Select
+            label={t('settings.performance.modest')}
+            hint={t('settings.performance.modestHint')}
+            value={settings.modestMode}
+            options={modestModes.map((value) => ({
+              value,
+              label: t(
+                value === 'auto'
+                  ? 'settings.performance.modestAuto'
+                  : value === 'on'
+                    ? 'settings.performance.modestOn'
+                    : 'settings.performance.modestOff',
+              ),
+            }))}
+            onChange={(event) => {
+              const modestMode = modestModes.find((value) => value === event.target.value);
+              if (modestMode) save({ modestMode });
+            }}
+          />
+          {appInfo ? (
+            <p className={pageStyles.muted}>
+              {appInfo.modestHardware
+                ? t('settings.performance.detectedModest')
+                : t('settings.performance.detectedCapable')}
+            </p>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  );
+}

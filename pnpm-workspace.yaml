@@ -1,0 +1,12 @@
+packages:
+  - frontend/*
+  - backend/*
+  - shared
+
+# better-sqlite3 n'est pas compilé : ses binaires N-API précompilés (prebuilds/) sont utilisés.
+onlyBuiltDependencies:
+  - electron
+  - esbuild
+
+ignoredBuiltDependencies:
+  - better-sqlite3

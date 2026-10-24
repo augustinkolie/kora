@@ -1,0 +1,58 @@
+/* Aplat --accent sur piste --surface-3, 6 px, sans rayures (§9.4). */
+.track {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: var(--progress-height);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  transition: transform var(--duration-base) var(--ease-out);
+}
+
+.success .fill {
+  background: var(--success);
+}
+
+.danger .fill {
+  background: var(--danger);
+}
+
+.paused .fill {
+  background: var(--text-faint);
+}
+
+.indeterminate .fill {
+  width: 30%;
+  animation: slide 1.2s var(--ease-out) infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indeterminate .fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+:root[data-modest='true'] .indeterminate .fill {
+  width: 100%;
+  animation: none;
+  opacity: 0.5;
+}

@@ -1,0 +1,92 @@
+import { defaultSettings } from '@app/shared';
+import { describe, expect, it, vi } from 'vitest';
+import { AppError } from '../src/core/errors';
+import { createRouter, type IpcHandlers } from '../src/ipc/router';
+
+const TRUSTED = 'http://localhost:5173/';
+
+function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
+  return {
+    'app:info': () => ({
+      productName: 'X',
+      version: '1.0.0',
+      platform: 'win32',
+      arch: 'x64',
+      modestMode: false,
+      modestHardware: false,
+    }),
+    'settings:get': () => defaultSettings,
+    'settings:set': (patch) => ({ ...defaultSettings, ...patch }),
+    'window:minimize': () => undefined,
+    'window:toggle-maximize': () => undefined,
+    'window:close': () => undefined,
+    'window:get-state': () => ({ maximized: false }),
+    ...overrides,
+  };
+}
+
+function makeRouter(overrides: Partial<IpcHandlers> = {}) {
+  return createRouter({
+    handlers: makeHandlers(overrides),
+    isTrustedSender: (url) => url?.startsWith(TRUSTED) ?? false,
+  });
+}
+
+describe('routeur IPC', () => {
+  it('renvoie { ok: true, data } pour un appel valide', async () => {
+    const result = await makeRouter().dispatch('settings:set', { theme: 'dark' }, TRUSTED);
+    expect(result).toEqual({ ok: true, data: { ...defaultSettings, theme: 'dark' } });
+  });
+
+  it('refuse un émetteur qui n’est pas l’UI', async () => {
+    const handler = vi.fn(() => defaultSettings);
+    const router = makeRouter({ 'settings:get': handler });
+    const result = await router.dispatch('settings:get', undefined, 'https://exemple.invalid/');
+    expect(result).toMatchObject({ ok: false, error: { code: 'PERMISSION' } });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('refuse un canal inconnu, y compris les clés héritées d’Object', async () => {
+    for (const channel of ['nope:nope', 'toString', '__proto__']) {
+      const result = await makeRouter().dispatch(channel, undefined, TRUSTED);
+      expect(result).toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } });
+    }
+  });
+
+  it('valide l’entrée avant d’appeler le handler', async () => {
+    const handler = vi.fn();
+    const router = makeRouter({ 'settings:set': handler });
+    const result = await router.dispatch('settings:set', { theme: 'rose' }, TRUSTED);
+    expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('valide la sortie : une réponse hors contrat devient INTERNAL', async () => {
+    const router = makeRouter({
+      'window:get-state': () => ({ maximized: 'oui' }) as unknown as { maximized: boolean },
+    });
+    const result = await router.dispatch('window:get-state', undefined, TRUSTED);
+    expect(result).toMatchObject({ ok: false, error: { code: 'INTERNAL' } });
+  });
+
+  it('transmet le code d’une AppError et masque les autres exceptions', async () => {
+    const appError = makeRouter({
+      'settings:get': () => {
+        throw new AppError('DISK_FULL', 'Le disque est plein.');
+      },
+    });
+    expect(await appError.dispatch('settings:get', undefined, TRUSTED)).toEqual({
+      ok: false,
+      error: { code: 'DISK_FULL', message: 'Le disque est plein.' },
+    });
+
+    const crash = makeRouter({
+      'settings:get': () => {
+        throw new Error('détail interne');
+      },
+    });
+    const result = await crash.dispatch('settings:get', undefined, TRUSTED);
+    expect(result).toMatchObject({ ok: false, error: { code: 'INTERNAL' } });
+    expect(JSON.stringify(result)).not.toContain('détail interne');
+  });
+});

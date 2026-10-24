@@ -1,0 +1,9 @@
+{
+  "name": "@app/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node -e \"console.error('API des licences : pas encore implémentée (Phase 8, voir docs/PROGRESS.md).'); process.exit(1)\""
+  }
+}

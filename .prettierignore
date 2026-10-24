@@ -1,0 +1,7 @@
+node_modules
+dist
+release
+pnpm-lock.yaml
+frontend/design-system/fonts
+docs
+CLAUDE.md

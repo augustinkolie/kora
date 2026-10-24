@@ -1,0 +1,11 @@
+.shortcuts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-3) var(--space-6);
+  align-items: center;
+  margin: 0;
+}
+
+.shortcuts dd {
+  margin: 0;
+}

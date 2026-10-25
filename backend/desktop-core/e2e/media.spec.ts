@@ -155,15 +155,22 @@ test('« Audio seulement » : boîte ouverte sur l’onglet Audio, MP3 obtenu', 
   expect(streams(join(downloadDir, 'long [long].mp3'))).toEqual(['audio']);
 });
 
-test('lien introuvable : message clair, aucune tâche créée', async () => {
-  const before = await page.getByRole('row').count();
+test('lien introuvable : message clair sous le champ, aucune tâche créée', async () => {
+  const count = async () =>
+    (await bridgeInvoke<Job[]>(page, 'jobs:list', { module: 'media' })).length;
+  const before = await count();
   await analyze('/absent.mpd');
-  await expect(page.getByText('Cette vidéo est introuvable ou n’est plus disponible.')).toBeVisible(
-    {
-      timeout: 30_000,
-    },
+  const field = page.getByLabel('Lien de la vidéo ou de la playlist');
+  // L'erreur reste affichée sous le champ (pas une notification éphémère) et lui est associée.
+  await expect(field).toHaveAccessibleDescription(
+    'Cette vidéo est introuvable ou n’est plus disponible.',
+    { timeout: 30_000 },
   );
-  expect(await page.getByRole('row').count()).toBe(before);
+  expect(await count()).toBe(before);
+  // Elle disparaît dès que le lien est modifié.
+  await field.fill(server.url('/clip.mpd'));
+  await expect(page.getByText('Cette vidéo est introuvable')).toHaveCount(0);
+  await field.fill('');
 });
 
 test('relance : le message sur les droits d’auteur ne revient pas', async () => {

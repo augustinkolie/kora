@@ -51,6 +51,8 @@ export default function MediaPage() {
 
   const [text, setText] = useState('');
   const [analyzing, setAnalyzing] = useState<string | null>(null);
+  // Erreur de la dernière analyse : reste affichée sous le champ jusqu'à la modification du lien.
+  const [failure, setFailure] = useState<string | null>(null);
   const [result, setResult] = useState<{ analysis: MediaAnalysis; tab: MediaTab } | null>(null);
   const [deleting, setDeleting] = useState<Job | null>(null);
   const [systemDefault, setSystemDefault] = useState('');
@@ -70,16 +72,13 @@ export default function MediaPage() {
   const analyze = (tab: MediaTab) => {
     if (!url || !ready || analyzing) return;
     canceled.current = false;
+    setFailure(null);
     setAnalyzing(url);
     invoke('media:analyze', { url })
       .then((analysis) => setResult({ analysis, tab }))
       .catch((error: unknown) => {
         if (canceled.current) return;
-        toast.show({
-          title: t('media.analyzeError'),
-          message: error instanceof Error ? error.message : undefined,
-          tone: 'danger',
-        });
+        setFailure(error instanceof Error ? error.message : t('media.analyzeError'));
       })
       .finally(() => setAnalyzing(null));
   };
@@ -116,10 +115,13 @@ export default function MediaPage() {
             label={t('media.urlLabel')}
             placeholder={t('media.urlPlaceholder')}
             value={text}
-            error={urlError}
+            error={urlError ?? failure ?? undefined}
             spellCheck={false}
             disabled={analyzing !== null}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              setFailure(null);
+            }}
           />
         </div>
         {analyzing ? (

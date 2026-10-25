@@ -1,4 +1,5 @@
 import type { DownloadCategory } from './downloads-values.ts';
+import type { CookieBrowser } from './media-values.ts';
 
 /**
  * Valeurs possibles et valeurs par défaut des réglages, sans dépendance :
@@ -34,6 +35,11 @@ export interface Settings {
   notifyOnComplete: boolean;
   /** Message sur les droits d'auteur du module Médias déjà lu (affiché une seule fois, §7.2). */
   mediaNoticeSeen: boolean;
+  /**
+   * Navigateur dont la session est utilisée par yt-dlp pour les sites qui l'exigent ;
+   * `null` = jamais (par défaut, choix explicite de l'utilisateur).
+   */
+  mediaCookiesBrowser: CookieBrowser | null;
 }
 
 export const defaultSettings: Readonly<Settings> = {
@@ -49,4 +55,5 @@ export const defaultSettings: Readonly<Settings> = {
   segments: 16,
   notifyOnComplete: true,
   mediaNoticeSeen: false,
+  mediaCookiesBrowser: null,
 };

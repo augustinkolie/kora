@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { downloadCategories, isAbsolutePath, RECENT_DIRS_MAX } from './downloads-values.ts';
+import { cookieBrowsers } from './media-values.ts';
 import {
   defaultSettings,
   languages,
@@ -34,6 +35,7 @@ export const settingsShape = {
   segments: z.number().int().min(1).max(64),
   notifyOnComplete: z.boolean(),
   mediaNoticeSeen: z.boolean(),
+  mediaCookiesBrowser: z.enum(cookieBrowsers).nullable(),
 } as const satisfies { [K in keyof Settings]: z.ZodType<Settings[K]> };
 
 export type SettingKey = keyof Settings;
@@ -57,6 +59,9 @@ export const settingsSchema = z.object({
   segments: settingsShape.segments.default(defaultSettings.segments),
   notifyOnComplete: settingsShape.notifyOnComplete.default(defaultSettings.notifyOnComplete),
   mediaNoticeSeen: settingsShape.mediaNoticeSeen.default(defaultSettings.mediaNoticeSeen),
+  mediaCookiesBrowser: settingsShape.mediaCookiesBrowser.default(
+    defaultSettings.mediaCookiesBrowser,
+  ),
 } satisfies { [K in SettingKey]: z.ZodType<Settings[K]> });
 
 /** Modification partielle : seules les clés fournies, aucune valeur par défaut injectée. */

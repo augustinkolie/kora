@@ -124,6 +124,12 @@
       "title": "Tâches",
       "resume": "Reprendre les tâches non terminées au démarrage",
       "resumeHint": "Après une coupure de courant ou une fermeture, les tâches en cours reprennent seules. Sinon, elles restent en pause."
+    },
+    "media": {
+      "title": "Médias",
+      "session": "Session de navigateur",
+      "sessionHint": "Utilisée seulement pour les sites qui exigent d’être connecté (YouTube, vidéos réservées).",
+      "none": "Aucune"
     }
   },
   "help": {
@@ -358,6 +364,19 @@
       "submit_other": "Télécharger {{count}} éléments",
       "added_one": "{{count}} téléchargement ajouté.",
       "added_other": "{{count}} téléchargements ajoutés."
+    },
+    "session": {
+      "use": "Utiliser la session de mon navigateur…",
+      "change": "Changer de navigateur…",
+      "title": "Utiliser la session de votre navigateur",
+      "description": "Certains sites, comme YouTube, exigent d’être connecté depuis certaines connexions ou pour certaines vidéos. Le téléchargement peut alors utiliser la session ouverte dans votre navigateur.",
+      "browser": "Navigateur",
+      "noBrowser": "Aucun navigateur compatible n’a été trouvé sur cet ordinateur.",
+      "stepLogin": "Ouvrez YouTube dans ce navigateur et connectez-vous à votre compte.",
+      "stepClose": "Fermez complètement le navigateur avant d’analyser (nécessaire pour Chrome, Edge, Brave et Opera).",
+      "privacy": "Votre session reste sur cet ordinateur : elle sert uniquement à ouvrir les vidéos, et chaque site ne reçoit que ses propres informations. Vos mots de passe ne sont jamais lus. Vous pouvez désactiver cette option à tout moment dans les Réglages.",
+      "confirm": "Utiliser et réessayer",
+      "disable": "Ne plus utiliser de session"
     }
   }
 }

@@ -124,6 +124,12 @@
       "title": "Tasks",
       "resume": "Resume unfinished tasks at startup",
       "resumeHint": "After a power cut or closing the app, running tasks resume on their own. Otherwise, they stay paused."
+    },
+    "media": {
+      "title": "Media",
+      "session": "Browser session",
+      "sessionHint": "Only used for sites that require you to be signed in (YouTube, restricted videos).",
+      "none": "None"
     }
   },
   "help": {
@@ -358,6 +364,19 @@
       "submit_other": "Download {{count}} items",
       "added_one": "{{count}} download added.",
       "added_other": "{{count}} downloads added."
+    },
+    "session": {
+      "use": "Use my browser session…",
+      "change": "Change browser…",
+      "title": "Use your browser session",
+      "description": "Some sites, like YouTube, require you to be signed in from some connections or for some videos. Downloads can then use the session open in your browser.",
+      "browser": "Browser",
+      "noBrowser": "No compatible browser was found on this computer.",
+      "stepLogin": "Open YouTube in this browser and sign in to your account.",
+      "stepClose": "Fully close the browser before analyzing (required for Chrome, Edge, Brave and Opera).",
+      "privacy": "Your session stays on this computer: it is only used to open videos, and each site only receives its own information. Your passwords are never read. You can turn this option off at any time in Settings.",
+      "confirm": "Use and retry",
+      "disable": "Stop using a session"
     }
   }
 }

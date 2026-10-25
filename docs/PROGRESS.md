@@ -113,7 +113,7 @@ Phase en cours : **5**
 
 - Mise à jour de yt-dlp sur connexion mesurée : le réglage « connexion mesurée » arrive en Phase 7 (`TODO(phase-7)` dans `backend/desktop-core/src/index.ts`).
 - Message sur les droits d'auteur : à déplacer dans l'onboarding (Phase 11).
-- YouTube refuse les analyses depuis certaines connexions (« Sign in to confirm you're not a bot ») : message clair affiché ; import de cookies du navigateur non fait (vie privée), à rediscuter avec le porteur du projet.
+- YouTube refuse les analyses depuis certaines connexions (« Sign in to confirm you're not a bot ») : option « session de navigateur » ajoutée (tests de bout en bout avec un profil factice) ; **non vérifiée avec une vraie session YouTube** depuis cet ordinateur — à confirmer par le porteur du projet (Firefox recommandé ; Chrome peut refuser à cause de son chiffrement propre à Windows).
 - Tailles d'une playlist : non affichées (analyse à plat, une analyse complète par élément coûterait trop de data) ; qualité maximale choisie pour l'ensemble.
 
 ## Phase 5 — Conversion

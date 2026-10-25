@@ -55,6 +55,7 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
       truncated: false,
     }),
     'media:cancel-analysis': () => undefined,
+    'media:browsers': () => ({ browsers: [] }),
     'media:add': () => ({ jobIds: [] }),
     'dev:create-test-job': () => {
       throw new AppError('PERMISSION', 'Réservé au développement.');

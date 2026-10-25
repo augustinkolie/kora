@@ -9,10 +9,10 @@ import {
 } from '@app/design-system';
 import type { Job, MediaAnalysis } from '@app/shared';
 import { parseMediaUrl } from '@app/shared/media-values';
-import { Link2, Music, Search, Video } from 'lucide-react';
+import { KeyRound, Link2, Music, Search, Video } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { invoke } from '../../api/bridge';
+import { invoke, IpcRequestError } from '../../api/bridge';
 import { BinaryGate } from '../../app/binaries/BinaryGate';
 import pageStyles from '../../app/page.module.css';
 import { DeleteDialog } from '../../app/transfers/DeleteDialog';
@@ -22,6 +22,7 @@ import { useBinaries } from '../../stores/binaries';
 import { useModuleJobs } from '../../stores/jobs';
 import { useSettings } from '../../stores/settings';
 import styles from './media.module.css';
+import { BrowserSessionDialog } from './BrowserSessionDialog';
 import { PlaylistDialog } from './PlaylistDialog';
 import { VideoDialog, type MediaTab } from './VideoDialog';
 
@@ -52,11 +53,14 @@ export default function MediaPage() {
   const [text, setText] = useState('');
   const [analyzing, setAnalyzing] = useState<string | null>(null);
   // Erreur de la dernière analyse : reste affichée sous le champ jusqu'à la modification du lien.
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ message: string; code?: string } | null>(null);
+  const [choosingSession, setChoosingSession] = useState(false);
+  const sessionBrowser = useSettings((state) => state.settings.mediaCookiesBrowser);
   const [result, setResult] = useState<{ analysis: MediaAnalysis; tab: MediaTab } | null>(null);
   const [deleting, setDeleting] = useState<Job | null>(null);
   const [systemDefault, setSystemDefault] = useState('');
   const canceled = useRef(false);
+  const lastTab = useRef<MediaTab>('video');
   const inputRef = useRef<HTMLInputElement>(null);
   const onDelete = useCallback((job: Job) => setDeleting(job), []);
 
@@ -72,13 +76,18 @@ export default function MediaPage() {
   const analyze = (tab: MediaTab) => {
     if (!url || !ready || analyzing) return;
     canceled.current = false;
+    lastTab.current = tab;
     setFailure(null);
     setAnalyzing(url);
     invoke('media:analyze', { url })
       .then((analysis) => setResult({ analysis, tab }))
       .catch((error: unknown) => {
         if (canceled.current) return;
-        setFailure(error instanceof Error ? error.message : t('media.analyzeError'));
+        setFailure(
+          error instanceof IpcRequestError
+            ? { message: error.message, code: error.code }
+            : { message: t('media.analyzeError') },
+        );
       })
       .finally(() => setAnalyzing(null));
   };
@@ -115,7 +124,7 @@ export default function MediaPage() {
             label={t('media.urlLabel')}
             placeholder={t('media.urlPlaceholder')}
             value={text}
-            error={urlError ?? failure ?? undefined}
+            error={urlError ?? failure?.message}
             spellCheck={false}
             disabled={analyzing !== null}
             onChange={(event) => {
@@ -150,6 +159,13 @@ export default function MediaPage() {
           </div>
         )}
       </form>
+      {failure?.code === 'AUTH_REQUIRED' && !analyzing ? (
+        <div className={styles.sessionAction}>
+          <Button icon={<KeyRound {...ICON} />} onClick={() => setChoosingSession(true)}>
+            {t(sessionBrowser ? 'media.session.change' : 'media.session.use')}
+          </Button>
+        </div>
+      ) : null}
 
       {jobs.length === 0 ? (
         <div className={pageStyles.content}>
@@ -188,6 +204,15 @@ export default function MediaPage() {
           initialTab={result.tab}
           systemDefault={systemDefault}
           onClose={closeResult}
+        />
+      ) : null}
+      {choosingSession ? (
+        <BrowserSessionDialog
+          onClose={() => setChoosingSession(false)}
+          onChosen={() => {
+            setChoosingSession(false);
+            analyze(lastTab.current);
+          }}
         />
       ) : null}
       {deleting ? (

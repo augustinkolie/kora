@@ -1,5 +1,7 @@
 import {
+  cookieBrowserNames,
   mediaInputSchema,
+  type CookieBrowser,
   type IpcInput,
   type Job,
   type MediaAnalysis,
@@ -15,6 +17,7 @@ import { JobFailure, type JobContext, type JobExecutor, type JobQueue } from '..
 import type { Logger } from '../logger';
 import { runProcess } from '../process';
 import type { SettingsService } from '../settings';
+import { installedBrowsers } from './browsers';
 import { analyzeArgs, downloadArgs, EXIT_MAX_DOWNLOADS } from './args';
 import { mediaFailure } from './errors';
 import {
@@ -47,6 +50,8 @@ export interface MediaServiceOptions {
   system: { notifyCompleted: (job: Job) => void };
   logger?: Logger;
   probeSize?: SizeProbe;
+  /** Détection des navigateurs installés (injectable pour les tests). */
+  installedBrowsers?: () => CookieBrowser[];
   /** Durée maximale d'une analyse. */
   analyzeTimeoutMs?: number;
 }
@@ -95,10 +100,14 @@ export class MediaService {
       await mkdir(this.options.cacheDir, { recursive: true });
       const stdout: string[] = [];
       const stderr: string[] = [];
-      const result = await runProcess(ytdlp, analyzeArgs(url, this.options.cacheDir), {
-        signal: controller.signal,
-        onLine: (line, stream) => (stream === 'stdout' ? stdout : stderr).push(line),
-      });
+      const result = await runProcess(
+        ytdlp,
+        analyzeArgs(url, this.options.cacheDir, this.browser()),
+        {
+          signal: controller.signal,
+          onLine: (line, stream) => (stream === 'stdout' ? stdout : stderr).push(line),
+        },
+      );
       if (result.aborted) {
         throw new AppError(
           'NETWORK',
@@ -112,7 +121,7 @@ export class MediaService {
         info = undefined;
       }
       if (result.code !== 0 || !info) {
-        const failure = mediaFailure(stderr.slice(-20));
+        const failure = mediaFailure(stderr.slice(-20), this.browserName());
         this.options.logger?.warn('Analyse impossible', {
           code: result.code,
           stderr: stderr.slice(-5),
@@ -173,6 +182,7 @@ export class MediaService {
         ffmpegDir: dirname(ffmpeg),
         pathFile,
         speedLimit: this.options.settings.get().speedLimit,
+        browser: this.browser(),
       }),
       parser: (line, stream) => (stream === 'stdout' ? parser.parse(line) : undefined),
       onProgress: context.reportProgress,
@@ -183,7 +193,7 @@ export class MediaService {
 
     const path = await this.finalPath(pathFile);
     if ((result.code !== 0 && result.code !== EXIT_MAX_DOWNLOADS) || !path) {
-      const failure = mediaFailure(result.stderrTail);
+      const failure = mediaFailure(result.stderrTail, this.browserName());
       this.options.logger?.warn('Téléchargement média en échec', {
         jobId: job.id,
         code: result.code,
@@ -224,6 +234,20 @@ export class MediaService {
     };
     await Promise.all(Array.from({ length: Math.min(PROBE_PARALLEL, formats.length) }, worker));
     return sizes;
+  }
+
+  /** Navigateurs installés dont la session peut être proposée. */
+  browsers(): CookieBrowser[] {
+    return (this.options.installedBrowsers ?? installedBrowsers)();
+  }
+
+  private browser(): CookieBrowser | null {
+    return this.options.settings.get().mediaCookiesBrowser;
+  }
+
+  private browserName(): string | undefined {
+    const browser = this.browser();
+    return browser ? cookieBrowserNames[browser] : undefined;
   }
 
   private async tool(name: 'yt-dlp' | 'ffmpeg', executable?: string): Promise<string> {

@@ -117,6 +117,7 @@ export function createHandlers({
     'media:cancel-analysis': ({ url }) => {
       media.cancelAnalysis(url);
     },
+    'media:browsers': () => ({ browsers: media.browsers() }),
     'media:add': (input) => media.add(input),
     'dev:create-test-job': ({ durationMs, priority, failAt }) => {
       if (isPackaged) throw new AppError('PERMISSION', 'Réservé au développement.');

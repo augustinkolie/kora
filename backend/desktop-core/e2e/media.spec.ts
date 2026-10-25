@@ -25,7 +25,9 @@ test.describe.configure({ mode: 'serial' });
 const TOOLS = ['yt-dlp', 'ffmpeg'] as const;
 // Manifeste embarqué (mêmes versions que `.cache/tools`) : aucune consultation du manifeste
 // distant, donc aucune mise à jour pendant le test.
-const env = { APP_BINARIES_MANIFEST: join(appDir, 'resources', 'binaries', 'manifest.json') };
+const env: Record<string, string> = {
+  APP_BINARIES_MANIFEST: join(appDir, 'resources', 'binaries', 'manifest.json'),
+};
 
 const rows = (title: string) =>
   page.getByRole('row').filter({ has: page.locator(`[data-download="${title}"]`) });
@@ -56,6 +58,15 @@ test.beforeAll(async () => {
   userData = mkdtempSync(join(tmpdir(), 'e2e-media-'));
   downloadDir = join(userData, 'Vidéos');
   mkdirSync(downloadDir, { recursive: true });
+  // Profils de navigateurs factices : seul un dossier Firefox vide existe, aucune vraie
+  // session de l'ordinateur n'est jamais lue par le test.
+  const profiles = join(userData, 'profils');
+  mkdirSync(join(profiles, 'Roaming', 'Mozilla', 'Firefox', 'Profiles'), { recursive: true });
+  mkdirSync(join(profiles, 'Local'), { recursive: true });
+  env.APPDATA = join(profiles, 'Roaming');
+  env.LOCALAPPDATA = join(profiles, 'Local');
+  env.XDG_CONFIG_HOME = join(profiles, 'config');
+  env.HOME = profiles;
   // yt-dlp et FFmpeg déjà installés : dossiers `bin/<nom>` reliés aux outils de test.
   mkdirSync(join(userData, 'bin'), { recursive: true });
   for (const name of TOOLS) {
@@ -171,6 +182,40 @@ test('lien introuvable : message clair sous le champ, aucune tâche créée', as
   await field.fill(server.url('/clip.mpd'));
   await expect(page.getByText('Cette vidéo est introuvable')).toHaveCount(0);
   await field.fill('');
+});
+
+test('session de navigateur illisible : message clair, puis désactivation et nouvel essai', async () => {
+  await bridgeInvoke(page, 'settings:set', { mediaCookiesBrowser: 'firefox' });
+  await analyze('/clip.mpd');
+  const field = page.getByLabel('Lien de la vidéo ou de la playlist');
+  await expect(field).toHaveAccessibleDescription(
+    /La session de Firefox n’a pas pu être utilisée/,
+    {
+      timeout: 30_000,
+    },
+  );
+  await page.getByRole('button', { name: 'Changer de navigateur…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Utiliser la session de votre navigateur' });
+  // Seul le navigateur « installé » (dossier de profil présent) est proposé.
+  await expect(dialog.getByRole('radio')).toHaveCount(1);
+  await expect(dialog.getByRole('radio', { name: 'Firefox' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Ne plus utiliser de session' }).click();
+  await expect(dialog).toHaveCount(0);
+  const settings = await bridgeInvoke<{ mediaCookiesBrowser: string | null }>(page, 'settings:get');
+  expect(settings.mediaCookiesBrowser).toBeNull();
+  // Sans session, le même lien s'analyse normalement.
+  await page.getByRole('button', { name: 'Analyser' }).click();
+  const choice = page.getByRole('dialog', { name: 'clip' });
+  await expect(choice).toBeVisible({ timeout: 30_000 });
+  await choice.getByRole('button', { name: 'Annuler' }).click();
+});
+
+test('Réglages : session de navigateur proposée pour les navigateurs installés', async () => {
+  await page.locator('[data-module="settings"]').click();
+  const select = page.getByLabel('Session de navigateur');
+  await expect(select).toHaveValue('none');
+  await expect(select.locator('option')).toHaveText(['Aucune', 'Firefox']);
+  await page.locator('[data-module="media"]').click();
 });
 
 test('relance : le message sur les droits d’auteur ne revient pas', async () => {

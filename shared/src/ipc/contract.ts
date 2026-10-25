@@ -13,6 +13,7 @@ import {
   jobStatusChangeSchema,
 } from '../jobs.ts';
 import { addMediaInputSchema, mediaAnalysisSchema, mediaUrlSchema } from '../media.ts';
+import { cookieBrowsers } from '../media-values.ts';
 import { settingsPatchSchema, settingsSchema } from '../settings.ts';
 
 const jobIdInput = z.object({ jobId: z.string().min(1).max(64) }).strict();
@@ -139,6 +140,11 @@ export const ipcContract = {
     input: z.object({ url: mediaUrlSchema }).strict(),
     output: z.undefined(),
   },
+  /** Navigateurs installés dont la session peut servir aux sites qui l'exigent. */
+  'media:browsers': {
+    input: z.undefined(),
+    output: z.object({ browsers: z.array(z.enum(cookieBrowsers)) }),
+  },
   /** Une tâche par vidéo (élément coché d'une playlist), avec la qualité choisie. */
   'media:add': {
     input: addMediaInputSchema,
@@ -197,6 +203,8 @@ export const ipcErrorCodes = [
   'PERMISSION',
   'LICENSE_REQUIRED',
   'LIMIT_REACHED',
+  /** Le site exige une session (vérification « robot », vidéo réservée). */
+  'AUTH_REQUIRED',
   'INTERNAL',
 ] as const;
 export type IpcErrorCode = (typeof ipcErrorCodes)[number];

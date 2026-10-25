@@ -1,4 +1,9 @@
-import { MEDIA_PLAYLIST_MAX, MP3_BITRATE_KBPS, type MediaChoice } from '@app/shared';
+import {
+  MEDIA_PLAYLIST_MAX,
+  MP3_BITRATE_KBPS,
+  type CookieBrowser,
+  type MediaChoice,
+} from '@app/shared';
 import { FORMAT_SORT } from './formats';
 
 /** Préfixe des lignes de progression JSON de yt-dlp (`--progress-template`). */
@@ -10,9 +15,13 @@ export const PROGRESS_PREFIX = '[kora]';
  */
 const OUTPUT_TEMPLATE = '%(title).150B [%(id)s].%(ext)s';
 
-/** Options communes : aucune configuration de l'utilisateur lue, sortie stable et en UTF-8. */
-function baseArgs(cacheDir: string): string[] {
+/**
+ * Options communes : aucune configuration de l'utilisateur lue, sortie stable et en UTF-8 ;
+ * session du navigateur seulement si l'utilisateur l'a choisie.
+ */
+function baseArgs(cacheDir: string, browser: CookieBrowser | null): string[] {
   return [
+    ...(browser ? ['--cookies-from-browser', browser] : []),
     '--ignore-config',
     '--no-warnings',
     '--encoding',
@@ -28,9 +37,13 @@ function baseArgs(cacheDir: string): string[] {
  * Analyse (§7.2) : informations en JSON, playlists à plat (titres seulement, un seul appel),
  * un élément de plus que la limite pour savoir si la liste est tronquée.
  */
-export function analyzeArgs(url: string, cacheDir: string): string[] {
+export function analyzeArgs(
+  url: string,
+  cacheDir: string,
+  browser: CookieBrowser | null = null,
+): string[] {
   return [
-    ...baseArgs(cacheDir),
+    ...baseArgs(cacheDir, browser),
     '-J',
     '--flat-playlist',
     '--playlist-items',
@@ -69,6 +82,8 @@ export interface DownloadArgsOptions {
   pathFile: string;
   /** Octets par seconde ; 0 = illimitée. */
   speedLimit: number;
+  /** Navigateur dont la session est utilisée (`null` = aucun). */
+  browser?: CookieBrowser | null;
 }
 
 /**
@@ -88,7 +103,7 @@ export function downloadArgs(options: DownloadArgsOptions): string[] {
     ...(options.speedLimit > 0 ? [`--max-overall-download-limit=${options.speedLimit}`] : []),
   ];
   return [
-    ...baseArgs(options.cacheDir),
+    ...baseArgs(options.cacheDir, options.browser ?? null),
     '--newline',
     '--no-playlist',
     '--max-downloads',

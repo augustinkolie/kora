@@ -3,6 +3,32 @@
  * zod. Les schémas sont dans media.ts.
  */
 
+/**
+ * Navigateurs dont la session peut être prêtée à yt-dlp (`--cookies-from-browser`) pour les
+ * sites qui l'exigent (vérification « robot » de YouTube, vidéos réservées).
+ */
+export const cookieBrowsers = [
+  'firefox',
+  'edge',
+  'chrome',
+  'brave',
+  'opera',
+  'vivaldi',
+  'chromium',
+] as const;
+export type CookieBrowser = (typeof cookieBrowsers)[number];
+
+/** Nom propre de chaque navigateur (non traduit). */
+export const cookieBrowserNames: Record<CookieBrowser, string> = {
+  firefox: 'Firefox',
+  edge: 'Microsoft Edge',
+  chrome: 'Google Chrome',
+  brave: 'Brave',
+  opera: 'Opera',
+  vivaldi: 'Vivaldi',
+  chromium: 'Chromium',
+};
+
 /** Formats de l'option « Audio seulement ». */
 export const audioFormats = ['mp3', 'm4a'] as const;
 export type AudioFormat = (typeof audioFormats)[number];

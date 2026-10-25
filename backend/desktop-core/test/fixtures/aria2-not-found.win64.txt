@@ -1,0 +1,37 @@
+                                                                                *** Download Progress Summary as of Sat Oct 24 16:01:32 2026 *** 
+===============================================================================
+[#04a7f4 0B/0B CN:1 DL:0B]
+FILE: out2/missing.bin
+-------------------------------------------------------------------------------
+
+[#04a7f4 0B/0B CN:1 DL:0B]                                                                                *** Download Progress Summary as of Sat Oct 24 16:01:33 2026 *** 
+===============================================================================
+[#04a7f4 0B/0B CN:1 DL:0B]
+FILE: out2/missing.bin
+-------------------------------------------------------------------------------
+
+[#04a7f4 0B/0B CN:1 DL:0B]                                                                                *** Download Progress Summary as of Sat Oct 24 16:01:34 2026 *** 
+===============================================================================
+[#04a7f4 0B/0B CN:1 DL:0B]
+FILE: out2/missing.bin
+-------------------------------------------------------------------------------
+
+[#04a7f4 0B/0B CN:1 DL:0B]                                                                                *** Download Progress Summary as of Sat Oct 24 16:01:35 2026 *** 
+===============================================================================
+[#04a7f4 0B/0B CN:1 DL:0B]
+FILE: out2/missing.bin
+-------------------------------------------------------------------------------
+
+[#04a7f4 0B/0B CN:1 DL:0B]                                                                                *** Download Progress Summary as of Sat Oct 24 16:01:36 2026 *** 
+===============================================================================
+[#04a7f4 0B/0B CN:1 DL:0B]
+FILE: out2/missing.bin
+-------------------------------------------------------------------------------
+
+[#04a7f4 0B/0B CN:1 DL:0B]
+10/24 16:01:36 [ERROR] CUID#7 - Download aborted. URI=https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.21/does-not-exist
+Exception: [AbstractCommand.cc:351] errorCode=3 URI=https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.21/does-not-exist
+  -> [HttpSkipResponseCommand.cc:218] errorCode=3 Resource not found
+
+aria2 will resume download if the transfer is restarted.
+If there are any errors, then see the log file. See '-l' option in help/man page for details.

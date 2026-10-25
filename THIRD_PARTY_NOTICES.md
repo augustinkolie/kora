@@ -28,4 +28,19 @@ Les textes de licence sont copiés à côté des fichiers (`*-LICENSE.txt`).
 
 ## Binaires externes
 
-Aucun binaire tiers n'est encore distribué (aria2 arrive en Phase 1).
+### Embarqué dans l'installateur
+
+| Binaire                              | Version | Licence                              | Sources                                                                               |
+| ------------------------------------ | ------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| aria2 (Windows)                      | 1.37.0  | GPL-2.0-or-later (exception OpenSSL) | https://github.com/aria2/aria2                                                        |
+| aria2 (Linux, build statique abcfy2) | 1.37.0  | GPL-2.0-or-later                     | https://github.com/aria2/aria2 — build : https://github.com/abcfy2/aria2-static-build |
+
+### Téléchargés à la demande, avec l'accord de l'utilisateur
+
+| Binaire                     | Version    | Licence           | Sources                                                            |
+| --------------------------- | ---------- | ----------------- | ------------------------------------------------------------------ |
+| FFmpeg (build LGPL de BtbN) | 8.1.3      | LGPL-2.1-or-later | https://ffmpeg.org — build : https://github.com/BtbN/FFmpeg-Builds |
+| yt-dlp                      | 2026.10.21 | Unlicense         | https://github.com/yt-dlp/yt-dlp                                   |
+| whisper.cpp                 | b5454      | MIT               | https://github.com/ggml-org/whisper.cpp                            |
+
+URL exactes et empreintes SHA-256 : `backend/desktop-core/resources/binaries/manifest.json`.

@@ -8,6 +8,8 @@ import {
 import { app, ipcMain, nativeTheme, session, type BrowserWindow } from 'electron';
 import { totalmem, cpus } from 'node:os';
 import { join } from 'node:path';
+import { startBinaryManager } from './core/binaries';
+import type { BinaryManager } from './core/binaries/manager';
 import { openDatabase, type Db } from './core/db';
 import { createLogger, type Logger } from './core/logger';
 import { resolvePaths } from './core/paths';
@@ -64,6 +66,7 @@ function main(): void {
 
   let mainWindow: BrowserWindow | undefined;
   let db: Db | undefined;
+  let binaryManager: BinaryManager | undefined;
   let logger: Logger | undefined;
 
   process.on('uncaughtException', (error) => logger?.error('Exception non interceptée', error));
@@ -80,6 +83,8 @@ function main(): void {
   app.on('window-all-closed', () => app.quit());
 
   app.on('will-quit', () => {
+    // Les téléchargements interrompus reprendront au prochain lancement.
+    binaryManager?.dispose();
     db?.close();
     logger?.info('Arrêt de l’application');
   });
@@ -126,12 +131,25 @@ function main(): void {
       if (changed.includes('modestMode')) updateBatchMode();
     });
 
+    const binaries = startBinaryManager({
+      binDir: paths.bin,
+      isPackaged: app.isPackaged,
+      resourcesPath: process.resourcesPath,
+      logger: log.child('binaries'),
+      onState: (name, state) => emit('binaries:state', { name, state }),
+    });
+    binaries.then(
+      (manager) => (binaryManager = manager),
+      (error: unknown) => log.error('BinaryManager indisponible', error),
+    );
+
     const router = createRouter({
       handlers: createHandlers({
         settings,
         getWindow: () => mainWindow,
         app: { version: app.getVersion(), platform: process.platform, arch: process.arch },
         modestHardware,
+        binaries,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),
       logger: log.child('ipc'),

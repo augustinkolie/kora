@@ -25,6 +25,7 @@ import {
 } from '@app/design-system';
 import { Download, Pause, Play, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
+import { BinaryCard } from '../app/binaries/BinaryCard';
 import { NavRail } from '../app/layout/NavRail';
 import { StatusBar } from '../app/layout/StatusBar';
 import { TitleBar } from '../app/layout/TitleBar';
@@ -32,6 +33,7 @@ import { formatBytes, formatSpeed } from '../lib/format';
 import styles from './ComponentsPage.module.css';
 
 const ICON = { size: 16, strokeWidth: 1.75 } as const;
+const noop = () => {};
 
 function Demo({ name, wide, children }: { name: string; wide?: boolean; children: ReactNode }) {
   return (
@@ -329,6 +331,64 @@ export default function ComponentsPage() {
                   render: (row) => <ProgressBar label={row.name} value={row.ratio} />,
                 },
               ]}
+            />
+          </div>
+        </Demo>
+
+        <Demo name="BinaryCard (tous les états)">
+          <div className={styles.binaryStates}>
+            <BinaryCard
+              name="ffmpeg"
+              state={{ status: 'absent', size: 170540564 }}
+              onInstall={noop}
+              onCancel={noop}
+            />
+            <BinaryCard
+              name="ffmpeg"
+              state={{
+                status: 'downloading',
+                bytesDone: 72_000_000,
+                bytesTotal: 170540564,
+                speed: 1_250_000,
+                eta: 79,
+              }}
+              onInstall={noop}
+              onCancel={noop}
+            />
+            <BinaryCard
+              name="ffmpeg"
+              state={{ status: 'installing' }}
+              onInstall={noop}
+              onCancel={noop}
+            />
+            <BinaryCard
+              name="ffmpeg"
+              state={{ status: 'ready', version: '8.1.3' }}
+              onInstall={noop}
+              onCancel={noop}
+            />
+            <BinaryCard
+              name="yt-dlp"
+              state={{
+                status: 'update-available',
+                version: '2026.08.19',
+                latestVersion: '2026.10.21',
+                size: 17880111,
+              }}
+              onInstall={noop}
+              onCancel={noop}
+            />
+            <BinaryCard
+              name="yt-dlp"
+              state={{ status: 'error', code: 'checksum', message: '', size: 17880111 }}
+              onInstall={noop}
+              onCancel={noop}
+            />
+            <BinaryCard
+              name="whisper"
+              state={{ status: 'unsupported' }}
+              onInstall={noop}
+              onCancel={noop}
             />
           </div>
         </Demo>

@@ -40,3 +40,15 @@ Format : `AAAA-MM-JJ — Décision — Raison — Alternatives écartées`
 - 2026-10-24 — Bundle du main minifié en production (tsup), lisible en développement — Démarrage plus rapide (762 Ko → 456 Ko) — Aucune minification
 - 2026-10-24 — Icône d'application générée par `scripts/generate-icon.mjs` (aplats des tokens, PNG versionné) — Icône originale sans outil graphique ni dépendance — Icône Electron par défaut
 - 2026-10-24 — Contrôle des couleurs en dur étendu au TS/TSX/SVG/HTML par `scripts/check-no-hardcoded-colors.mjs` (`pnpm check:colors`, inclus dans `check:all`) — Stylelint ne contrôle que le CSS — Contrôle CSS seul
+- 2026-10-24 — Sources des binaires (Phase 1), empreintes SHA-256 publiées par GitHub ou recalculées :
+  - aria2 1.37.0 : Windows x64 et ia32 = builds officiels (github.com/aria2/aria2) ; Linux x64 et arm64 = builds statiques abcfy2/aria2-static-build (aucun build Linux officiel) ;
+  - FFmpeg 8.1 LGPL : BtbN/FFmpeg-Builds (build daté `autobuild-2026-10-24-13-02`) pour win32-x64, linux-x64, linux-arm64 ; **aucun build win32-ia32** (BtbN ne publie plus de 32 bits) → module FFmpeg indisponible sur Windows 32 bits, reporté ;
+  - yt-dlp 2026.10.21 : releases officielles, 4 cibles ;
+  - whisper.cpp b5454 : releases officielles, 4 cibles (Windows x64 / Win32, Ubuntu x64 / arm64) ;
+  — Builds reconnus, LGPL pour FFmpeg (§1.3) — Builds GPL de Gyan (Windows 64 bits seulement)
+- 2026-10-24 — Chaque entrée du manifeste accepte plusieurs URL (miroirs) passées ensemble à aria2 — Les builds datés de BtbN peuvent être supprimés : un miroir sur notre hébergement (quand il existera) s'ajoutera sans changer le code — URL unique
+- 2026-10-24 — FFmpeg pèse 163 Mo (et non ~80 Mo comme estimé au §5.1) : build complet avec ffplay et documentation. Taille affichée honnêtement ; un build minimal (ffmpeg + ffprobe, codecs utiles) hébergé par nos soins est prévu quand l'hébergement existera — Afficher l'estimation de l'architecture
+- 2026-10-24 — Sans nom de domaine, le manifeste distant n'est pas consulté utilement : l'URL `.invalid` échoue immédiatement et la copie embarquée fait foi. Le manifeste distant, s'il est plus récent (`revision`), remplace l'embarqué et est mis en cache — Bloquer la Phase 1 en attendant un domaine
+- 2026-10-24 — Extraction des archives par le `tar` du système (`%SystemRoot%\System32\tar.exe` sous Windows 10+, qui lit zip et tar.xz ; `tar` sous Linux), sans shell, puis contrôle qu'aucun fichier ne sort du dossier d'extraction — Aucune dépendance, formats zip / tar.xz / tar.gz couverts — Bibliothèques npm d'extraction
+- 2026-10-24 — État supplémentaire `unsupported` (binaire sans build pour cette plateforme) en plus des six états du §5.3 — Afficher « Indisponible sur ce système » plutôt qu'une erreur — Masquer le module
+- 2026-10-24 — aria2 en ligne de commande lancé avec `--stop-with-process=<pid de l'app>` — Aucun processus orphelin si l'application est tuée ; le fichier partiel et son `.aria2` permettent la reprise au lancement suivant — Nettoyage au démarrage uniquement

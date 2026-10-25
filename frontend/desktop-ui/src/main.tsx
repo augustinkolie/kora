@@ -5,6 +5,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { initI18n } from './i18n';
+import { useBinaries } from './stores/binaries';
 import { useSettings } from './stores/settings';
 
 async function start() {
@@ -16,6 +17,13 @@ async function start() {
       console.error('Chargement des réglages impossible', error);
     });
   initI18n(useSettings.getState().settings.language);
+  // État des binaires externes : chargé en parallèle du premier rendu, sans le retarder.
+  useBinaries
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Chargement de l’état des binaires impossible', error);
+    });
 
   const root = document.getElementById('root');
   if (!root) throw new Error('#root introuvable');

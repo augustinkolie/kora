@@ -10,7 +10,7 @@
     "dev": "tsup --watch",
     "package": "electron-builder --config electron-builder.config.mjs --publish never",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run",
+    "test": "node ../../scripts/fetch-binaries.mjs && vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {

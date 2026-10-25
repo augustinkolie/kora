@@ -319,17 +319,17 @@ export type IpcEvents = {
 
 | Binaire | Distribution | Taille approx. |
 |---|---|---|
-| aria2c | **Embarqué** dans l'installateur (`backend/desktop-core/resources/bin/`) | ~5 Mo |
-| yt-dlp | Téléchargé au premier usage du module Médias, mis à jour régulièrement | ~15 Mo |
-| FFmpeg + FFprobe | Téléchargé au premier usage de Conversion/Découpage/Médias | ~80 Mo |
-| whisper.cpp | Téléchargé au premier usage de Transcription | ~5 Mo |
+| aria2c | **Embarqué** dans l'installateur (`backend/desktop-core/resources/bin/`) | ~6 Mo (Windows), ~14 Mo (Linux statique) |
+| yt-dlp | Téléchargé au premier usage du module Médias, mis à jour régulièrement | 13 à 39 Mo selon la cible |
+| FFmpeg + FFprobe | Téléchargé au premier usage de Conversion/Découpage/Médias | 111 à 163 Mo (build LGPL complet, voir DECISIONS) ; aucun build Windows 32 bits |
+| whisper.cpp | Téléchargé au premier usage de Transcription | 5 à 10 Mo |
 | Modèles Whisper | Choisi par l'utilisateur (tiny / base / small) | 75 Mo à 470 Mo |
 
 Objectif : **installateur léger**, l'utilisateur ne télécharge que ce dont il se sert, avec la taille affichée **avant** le téléchargement.
 
 ### 5.2 Manifeste
 
-Le manifeste est hébergé sur le serveur propre (`https://<domaine>/binaries/manifest.json`) et une copie de secours est embarquée.
+Le manifeste est hébergé sur le serveur propre (`https://<domaine>/binaries/manifest.json`) et une copie de secours est embarquée (`backend/desktop-core/resources/binaries/manifest.json`, schéma zod dans `shared/src/binaries.ts`). La `revision` la plus haute l'emporte ; le manifeste distant, consulté en arrière-plan, est mis en cache dans `userData/bin/manifest.json`. Chaque fichier accepte plusieurs URL (miroirs).
 
 ```json
 {
@@ -353,7 +353,9 @@ Le manifeste est hébergé sur le serveur propre (`https://<domaine>/binaries/ma
 - Installation dans `userData/bin/<nom>/<version>/`.
 - Téléchargement via **aria2** lui-même (donc reprise après coupure incluse).
 - **Vérification SHA-256 obligatoire** avant extraction. En cas d'échec : suppression et erreur claire.
-- États exposés à l'UI : `absent`, `downloading(progress)`, `installing`, `ready(version)`, `update-available`, `error(code)`. Chaque page de module affiche un badge d'état (« Prêt », « À installer — 83 Mo »).
+- États exposés à l'UI : `absent`, `downloading(progress)`, `installing`, `ready(version)`, `update-available`, `error(code)`, et `unsupported` (aucun build pour la plateforme). Chaque page de module affiche un badge d'état (« Prêt », « Installer — 163 Mo »).
+- Téléchargement par `aria2c` en ligne de commande (`--continue`, `--auto-save-interval=1` pour ne rien perdre à une coupure de courant, `--stop-with-process`) ; le démon RPC du module Téléchargements arrive en Phase 3.
+- Extraction par le `tar` du système dans un dossier temporaire, contrôle qu'aucun fichier ne sort du dossier, puis renommage atomique ; `installed.json` est écrit en dernier.
 - yt-dlp : vérification de mise à jour au plus **une fois par 24 h**, jamais sur connexion mesurée sans accord.
 - Aucune installation silencieuse : l'utilisateur confirme toujours un téléchargement de binaire.
 

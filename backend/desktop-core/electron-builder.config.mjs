@@ -32,6 +32,8 @@ const config = {
   extraResources: [
     { from: '../../frontend/desktop-ui/dist', to: 'ui' },
     { from: '../../frontend/share-page/dist', to: 'share' },
+    // aria2c embarqué (§5.1), récupéré et vérifié par scripts/fetch-binaries.mjs.
+    { from: 'resources/bin/${platform}-${arch}', to: 'bin', filter: ['aria2c', 'aria2c.exe'] },
   ],
   asar: true,
   npmRebuild: false,

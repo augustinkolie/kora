@@ -21,6 +21,14 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'window:toggle-maximize': () => undefined,
     'window:close': () => undefined,
     'window:get-state': () => ({ maximized: false }),
+    'binaries:status': () => ({
+      aria2: { status: 'ready', version: '1.37.0' },
+      ffmpeg: { status: 'absent', size: 1 },
+      'yt-dlp': { status: 'absent', size: 1 },
+      whisper: { status: 'unsupported' },
+    }),
+    'binaries:install': () => undefined,
+    'binaries:cancel': () => undefined,
     ...overrides,
   };
 }
@@ -59,6 +67,11 @@ describe('routeur IPC', () => {
     const result = await router.dispatch('settings:set', { theme: 'rose' }, TRUSTED);
     expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
     expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('binaries:install refuse un nom de binaire inconnu', async () => {
+    const result = await makeRouter().dispatch('binaries:install', { name: 'virus' }, TRUSTED);
+    expect(result).toMatchObject({ ok: false, error: { code: 'VALIDATION' } });
   });
 
   it('valide la sortie : une réponse hors contrat devient INTERNAL', async () => {

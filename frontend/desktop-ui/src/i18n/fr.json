@@ -133,5 +133,42 @@
     "close": "Fermer",
     "notifications": "Notifications",
     "unexpectedError": "Une erreur inattendue est survenue."
+  },
+  "binaries": {
+    "label": "Outils nécessaires",
+    "ready": "{{name}} prêt",
+    "readyHint": "Version {{version}}",
+    "absent": "{{name}} à installer",
+    "install": "Installer — {{size}}",
+    "updateAvailable": "Mise à jour de {{name}} disponible",
+    "updateHint": "Version {{version}} → {{latestVersion}}",
+    "update": "Mettre à jour — {{size}}",
+    "downloading": "Téléchargement de {{name}}",
+    "progress": "{{percent}} % · {{speed}}",
+    "progressEta": "{{percent}} % · {{speed}} · {{eta}} restantes",
+    "connecting": "Connexion au serveur…",
+    "installing": "Vérification et installation de {{name}}…",
+    "cancel": "Annuler le téléchargement de {{name}}",
+    "unsupported": "{{name}} indisponible sur ce système",
+    "error": "Échec de l’installation de {{name}}",
+    "retry": "Réessayer",
+    "errors": {
+      "network": "Le serveur est injoignable. Vérifiez votre connexion : le téléchargement reprendra là où il s’est arrêté.",
+      "checksum": "Le fichier téléchargé était corrompu et a été supprimé. Réessayez.",
+      "disk-full": "Espace disque insuffisant. Libérez de l’espace puis réessayez.",
+      "extract": "L’archive n’a pas pu être extraite. Réessayez.",
+      "missing": "Ce composant de l’application est absent. Réinstallez l’application.",
+      "unknown": "Une erreur inattendue est survenue. Réessayez."
+    },
+    "confirm": {
+      "title": "Installer {{name}} ?",
+      "description": "{{size}} à télécharger, une seule fois.",
+      "resume": "Si la connexion ou le courant est coupé, le téléchargement reprendra là où il s’est arrêté.",
+      "verified": "Le fichier est vérifié (empreinte SHA-256) avant d’être installé dans votre dossier utilisateur.",
+      "license": "Logiciel libre, licence {{license}}.",
+      "confirm": "Installer",
+      "cancel": "Annuler"
+    },
+    "startError": "Le téléchargement n’a pas pu démarrer."
   }
 }

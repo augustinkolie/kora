@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { binaryNameSchema, binaryStateSchema, binaryStatesSchema } from '../binaries.ts';
 import { jobProgressBatchSchema, jobStatusChangeSchema } from '../jobs.ts';
 import { settingsPatchSchema, settingsSchema } from '../settings.ts';
 
@@ -35,6 +36,20 @@ export const ipcContract = {
     input: z.undefined(),
     output: z.object({ maximized: z.boolean() }),
   },
+  /** État de chaque binaire externe (§5.3). */
+  'binaries:status': {
+    input: z.undefined(),
+    output: binaryStatesSchema,
+  },
+  /** Démarre (ou reprend) l'installation ; la progression arrive par `binaries:state`. */
+  'binaries:install': {
+    input: z.object({ name: binaryNameSchema }).strict(),
+    output: z.undefined(),
+  },
+  'binaries:cancel': {
+    input: z.object({ name: binaryNameSchema }).strict(),
+    output: z.undefined(),
+  },
 } as const;
 
 export type IpcContract = typeof ipcContract;
@@ -53,6 +68,7 @@ export const ipcEvents = {
   'network:state': z.object({ state: networkStateSchema }),
   'settings:changed': settingsSchema,
   'window:state': z.object({ maximized: z.boolean() }),
+  'binaries:state': z.object({ name: binaryNameSchema, state: binaryStateSchema }),
 } as const;
 
 export type IpcEventName = keyof typeof ipcEvents;

@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **1**
+Phase en cours : **2**
 
 ---
 
@@ -47,15 +47,22 @@ Phase en cours : **1**
 
 ## Phase 1 — BinaryManager
 
-- [ ] Vérifier la disponibilité de builds pour chaque cible (FFmpeg win32-ia32, aria2 linux-arm64, whisper.cpp Linux) ; consigner les sources retenues dans DECISIONS ; déplacer dans « Reporté » toute cible sans build fiable
-- [ ] `scripts/fetch-binaries.mjs` : aria2 par plateforme dans `backend/desktop-core/resources/bin/`, SHA-256 vérifié
-- [ ] Manifeste distant + copie de secours embarquée
-- [ ] États `absent` / `downloading` / `installing` / `ready` / `update-available` / `error`
-- [ ] Téléchargement d'un binaire via aria2 **en ligne de commande** (`aria2c --continue`, processus ponctuel : le démon RPC n'arrive qu'en Phase 3) avec reprise, vérification SHA-256, extraction zip / tar.xz
-- [ ] Canaux IPC : `binaries:status`, `binaries:install`, `binaries:cancel`
-- [ ] Composant `BinaryGate` : badge d'état + bouton « Installer — XX Mo » sur chaque page de module concernée
-- [ ] Tests : SHA-256 invalide refusé, reprise après interruption
-- [ ] **Critères de fin** : installer FFmpeg depuis l'UI, couper le réseau au milieu, le rétablir, l'installation reprend et se termine ; un fichier corrompu est rejeté
+- [x] Vérifier la disponibilité de builds pour chaque cible (FFmpeg win32-ia32, aria2 linux-arm64, whisper.cpp Linux) ; consigner les sources retenues dans DECISIONS ; déplacer dans « Reporté » toute cible sans build fiable
+- [x] `scripts/fetch-binaries.mjs` : aria2 par plateforme dans `backend/desktop-core/resources/bin/`, SHA-256 vérifié
+- [x] Manifeste distant + copie de secours embarquée
+- [x] États `absent` / `downloading` / `installing` / `ready` / `update-available` / `error`
+- [x] Téléchargement d'un binaire via aria2 **en ligne de commande** (`aria2c --continue`, processus ponctuel : le démon RPC n'arrive qu'en Phase 3) avec reprise, vérification SHA-256, extraction zip / tar.xz
+- [x] Canaux IPC : `binaries:status`, `binaries:install`, `binaries:cancel`
+- [x] Composant `BinaryGate` : badge d'état + bouton « Installer — XX Mo » sur chaque page de module concernée
+- [x] Tests : SHA-256 invalide refusé, reprise après interruption
+- [x] **Critères de fin** : installer FFmpeg depuis l'UI, couper le réseau au milieu, le rétablir, l'installation reprend et se termine ; un fichier corrompu est rejeté
+
+**Vérifié le 2026-10-24 (Windows 11 x64)** : `check:all` vert (118 tests, dont l'intégration avec le vrai aria2 et un serveur local : reprise après arrêt brutal, coupure réseau, fichier introuvable, empreinte invalide), `test:e2e` vert (10 tests, dont le critère de fin : coupure réseau de 4 s pendant l'installation de FFmpeg depuis l'interface, reprise jusqu'au bout, fichier corrompu rejeté, installation conservée au redémarrage). Installation réelle depuis GitHub avec le manifeste embarqué : yt-dlp 2026.10.21 et FFmpeg 8.1.3 (170 Mo) installés et exécutés (`ffmpeg -version`, `ffprobe -version`, `yt-dlp --version`). Application empaquetée : aria2 embarqué détecté. Le manifeste distant est implémenté et testé (faux serveur), mais pas encore consulté réellement faute de domaine.
+
+### Reporté
+
+- FFmpeg pour Windows 32 bits (win32-ia32) : aucun build LGPL publié (BtbN a cessé le 32 bits). Les modules Convertir, Découper et Médias afficheront « indisponible » sur ces machines tant qu'un build n'est pas produit (CI, Phase 14).
+- Builds Linux (aria2 statique, FFmpeg .tar.xz, whisper.cpp) : manifeste rempli avec les empreintes publiées, extraction tar.xz / tar.gz testée sous Windows ; à vérifier sur une vraie machine Linux (CI).
 
 ## Phase 2 — JobQueue et ProcessRunner
 
@@ -181,7 +188,7 @@ Phase en cours : **1**
 - [ ] electron-updater générique + différentiel, respect de la connexion mesurée
 - [ ] Onboarding (3 écrans max) : dossier par défaut, budget data, thème
 - [ ] Vérification des budgets de performance §14 sur un PC 4 Go
-- [ ] Taille de l'installateur Windows x64 sous 110 Mo : 115 Mo mesurés en Phase 0 (Electron 44, langues réduites à fr / en-US, better-sqlite3 allégé ; `compression: maximum` sans effet avec le paquet différentiel)
+- [ ] Taille de l'installateur Windows x64 sous 110 Mo : 115 Mo mesurés en Phase 0, 117 Mo en Phase 1 avec aria2 (Electron 44, langues réduites à fr / en-US, better-sqlite3 allégé ; `compression: maximum` sans effet avec le paquet différentiel)
 - [ ] **Critères de fin** : installation propre sur Windows 10 x64, Windows 10 ia32, Ubuntu x64 ; mise à jour de 1.0.0 vers 1.0.1 réussie
 
 ---

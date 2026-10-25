@@ -1,5 +1,6 @@
 import { brand } from '@app/shared';
 import type { BrowserWindow } from 'electron';
+import type { BinaryManager } from '../core/binaries/manager';
 import type { SettingsService } from '../core/settings';
 import { resolveModestMode } from '../core/system';
 import type { IpcHandlers } from './router';
@@ -9,14 +10,17 @@ export interface HandlerDeps {
   getWindow: () => BrowserWindow | undefined;
   app: { version: string; platform: string; arch: string };
   modestHardware: boolean;
+  /** Prêt une fois le manifeste local lu (quelques millisecondes après le démarrage). */
+  binaries: Promise<BinaryManager>;
 }
 
-/** Handlers de la Phase 0 : informations, réglages, fenêtre. */
+/** Handlers : informations, réglages, fenêtre (Phase 0), binaires externes (Phase 1). */
 export function createHandlers({
   settings,
   getWindow,
   app,
   modestHardware,
+  binaries,
 }: HandlerDeps): IpcHandlers {
   return {
     'app:info': () => ({
@@ -42,5 +46,14 @@ export function createHandlers({
       getWindow()?.close();
     },
     'window:get-state': () => ({ maximized: getWindow()?.isMaximized() ?? false }),
+    'binaries:status': async () => (await binaries).status(),
+    'binaries:install': async ({ name }) => {
+      const manager = await binaries;
+      // L'installation continue en arrière-plan ; son avancement passe par `binaries:state`.
+      void manager.install(name);
+    },
+    'binaries:cancel': async ({ name }) => {
+      (await binaries).cancel(name);
+    },
   };
 }

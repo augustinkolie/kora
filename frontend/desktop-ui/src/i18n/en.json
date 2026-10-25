@@ -133,5 +133,42 @@
     "close": "Close",
     "notifications": "Notifications",
     "unexpectedError": "An unexpected error occurred."
+  },
+  "binaries": {
+    "label": "Required tools",
+    "ready": "{{name}} ready",
+    "readyHint": "Version {{version}}",
+    "absent": "{{name}} not installed",
+    "install": "Install — {{size}}",
+    "updateAvailable": "{{name}} update available",
+    "updateHint": "Version {{version}} → {{latestVersion}}",
+    "update": "Update — {{size}}",
+    "downloading": "Downloading {{name}}",
+    "progress": "{{percent}}% · {{speed}}",
+    "progressEta": "{{percent}}% · {{speed}} · {{eta}} left",
+    "connecting": "Connecting to the server…",
+    "installing": "Verifying and installing {{name}}…",
+    "cancel": "Cancel {{name}} download",
+    "unsupported": "{{name}} is not available on this system",
+    "error": "{{name}} installation failed",
+    "retry": "Retry",
+    "errors": {
+      "network": "The server cannot be reached. Check your connection: the download will resume where it stopped.",
+      "checksum": "The downloaded file was corrupted and has been deleted. Please retry.",
+      "disk-full": "Not enough disk space. Free some space and retry.",
+      "extract": "The archive could not be extracted. Please retry.",
+      "missing": "This application component is missing. Reinstall the application.",
+      "unknown": "An unexpected error occurred. Please retry."
+    },
+    "confirm": {
+      "title": "Install {{name}}?",
+      "description": "{{size}} to download, only once.",
+      "resume": "If the connection or power is cut, the download will resume where it stopped.",
+      "verified": "The file is verified (SHA-256 checksum) before being installed in your user folder.",
+      "license": "Free software, {{license}} license.",
+      "confirm": "Install",
+      "cancel": "Cancel"
+    },
+    "startError": "The download could not start."
   }
 }

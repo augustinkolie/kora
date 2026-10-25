@@ -16,7 +16,16 @@ export interface MediaFailure {
 function rules(browser: string | undefined): { pattern: RegExp; failure: MediaFailure }[] {
   return [
     {
-      // Session du navigateur illisible (navigateur ouvert, chiffrement propre à Chrome…).
+      // Session chiffrée pour le seul navigateur (Chrome, Edge… sous Windows) : jamais lisible.
+      pattern: /DPAPI|app.?bound|Could not copy Chrome cookie database/i,
+      failure: {
+        code: 'COOKIES',
+        ipcCode: 'AUTH_REQUIRED',
+        message: `${browser ?? 'Ce navigateur'} protège sa session : elle ne peut pas être utilisée. Choisissez Firefox, connecté à votre compte YouTube.`,
+      },
+    },
+    {
+      // Session du navigateur illisible (profil absent, base verrouillée…).
       pattern:
         /cookies? database|Failed to decrypt|DPAPI|failed to load cookies|could not find .* cookies/i,
       failure: {

@@ -20,7 +20,9 @@ describe('navigateurs installés', () => {
     const dirs = browserProfileDirs('win32', env, home);
     mkdirSync(dirs.firefox, { recursive: true });
     mkdirSync(dirs.chrome, { recursive: true });
-    expect(installedBrowsers(dirs)).toEqual(['firefox', 'chrome']);
+    // Chrome est installé mais sa session est illisible sous Windows : seul Firefox est proposé.
+    expect(installedBrowsers(dirs, 'win32')).toEqual(['firefox']);
+    expect(installedBrowsers(dirs, 'linux')).toEqual(['firefox', 'chrome']);
   });
 
   it('Linux : dossiers de configuration habituels', () => {
@@ -77,7 +79,7 @@ describe('messages', () => {
     expect(mediaFailure(bot, 'Firefox').message).toContain('dans Firefox, connectez-vous');
   });
 
-  it('session illisible (Chrome ouvert ou chiffré) : message clair', () => {
+  it('session chiffrée par Chrome ou Edge (messages réels) : Firefox conseillé', () => {
     const failure = mediaFailure(
       [
         'ERROR: Could not copy Chrome cookie database. See  https://github.com/yt-dlp/yt-dlp/issues/7271  for more info',
@@ -85,6 +87,21 @@ describe('messages', () => {
       'Google Chrome',
     );
     expect(failure).toMatchObject({ code: 'COOKIES', ipcCode: 'AUTH_REQUIRED' });
-    expect(failure.message).toContain('Fermez complètement ce navigateur');
+    expect(failure.message).toContain('Choisissez Firefox');
+    expect(
+      mediaFailure(
+        [
+          'ERROR: Failed to decrypt with DPAPI. See  https://github.com/yt-dlp/yt-dlp/issues/10927  for more info',
+        ],
+        'Microsoft Edge',
+      ).message,
+    ).toBe(
+      'Microsoft Edge protège sa session : elle ne peut pas être utilisée. Choisissez Firefox, connecté à votre compte YouTube.',
+    );
+    // Profil introuvable : message général.
+    expect(
+      mediaFailure(['ERROR: could not find firefox cookies database in /profils'], 'Firefox')
+        .message,
+    ).toContain('La session de Firefox n’a pas pu être utilisée');
   });
 });

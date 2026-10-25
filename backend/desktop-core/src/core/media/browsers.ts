@@ -37,9 +37,21 @@ export function browserProfileDirs(
   };
 }
 
-/** Navigateurs installés (dossier de profil présent), dans l'ordre de `cookieBrowsers`. */
+/**
+ * Sous Windows, Chrome, Edge et les autres navigateurs Chromium chiffrent leur session pour eux
+ * seuls (DPAPI, chiffrement lié à l'application) : yt-dlp ne peut lire que celle de Firefox.
+ */
+export function usableBrowsers(
+  platform: NodeJS.Platform = process.platform,
+): readonly CookieBrowser[] {
+  return platform === 'win32' ? ['firefox'] : cookieBrowsers;
+}
+
+/** Navigateurs installés (dossier de profil présent) et utilisables, dans l'ordre de `cookieBrowsers`. */
 export function installedBrowsers(
   dirs: Record<CookieBrowser, string> = browserProfileDirs(),
+  platform: NodeJS.Platform = process.platform,
 ): CookieBrowser[] {
-  return cookieBrowsers.filter((browser) => existsSync(dirs[browser]));
+  const usable = usableBrowsers(platform);
+  return cookieBrowsers.filter((browser) => usable.includes(browser) && existsSync(dirs[browser]));
 }

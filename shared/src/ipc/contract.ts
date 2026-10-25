@@ -1,7 +1,15 @@
 import { z } from 'zod';
 import { binaryNameSchema, binaryStateSchema, binaryStatesSchema } from '../binaries.ts';
-import { jobProgressBatchSchema, jobStatusChangeSchema } from '../jobs.ts';
+import {
+  jobModuleSchema,
+  jobPrioritySchema,
+  jobProgressBatchSchema,
+  jobSchema,
+  jobStatusChangeSchema,
+} from '../jobs.ts';
 import { settingsPatchSchema, settingsSchema } from '../settings.ts';
+
+const jobIdInput = z.object({ jobId: z.string().min(1).max(64) }).strict();
 
 /**
  * Contrat IPC unique (§4.2). Chaque canal déclare son entrée et sa sortie ;
@@ -50,14 +58,45 @@ export const ipcContract = {
     input: z.object({ name: binaryNameSchema }).strict(),
     output: z.undefined(),
   },
+  /** Tâches (§6), éventuellement d'un seul module, de la plus ancienne à la plus récente. */
+  'jobs:list': {
+    input: z.object({ module: jobModuleSchema.optional() }).strict().optional(),
+    output: z.array(jobSchema),
+  },
+  'jobs:pause': { input: jobIdInput, output: z.undefined() },
+  'jobs:resume': { input: jobIdInput, output: z.undefined() },
+  'jobs:cancel': { input: jobIdInput, output: z.undefined() },
+  /** Relance une tâche en échec ou annulée. */
+  'jobs:retry': { input: jobIdInput, output: z.undefined() },
+  /** Retire de la liste une tâche terminée, en échec ou annulée. */
+  'jobs:remove': { input: jobIdInput, output: z.undefined() },
+  /**
+   * Tâche factice (processus qui compte jusqu'à 100) pour vérifier la file : développement et
+   * tests uniquement, refusée par l'application empaquetée.
+   */
+  'dev:create-test-job': {
+    input: z
+      .object({
+        durationMs: z.number().int().min(500).max(120_000).default(10_000),
+        priority: jobPrioritySchema.default('normal'),
+        /** Échoue volontairement à ce pourcentage (test des erreurs). */
+        failAt: z.number().int().min(1).max(99).optional(),
+      })
+      .strict(),
+    output: jobSchema,
+  },
 } as const;
 
 export type IpcContract = typeof ipcContract;
 export type IpcChannel = keyof IpcContract;
 export type IpcInput<C extends IpcChannel> = z.input<IpcContract[C]['input']>;
 export type IpcOutput<C extends IpcChannel> = z.output<IpcContract[C]['output']>;
-/** Arguments d'appel : aucun pour un canal sans entrée, sinon l'entrée. */
-export type IpcArgs<C extends IpcChannel> = [IpcInput<C>] extends [undefined] ? [] : [IpcInput<C>];
+/** Arguments d'appel : aucun pour un canal sans entrée, facultatif si l'entrée l'est. */
+export type IpcArgs<C extends IpcChannel> = [IpcInput<C>] extends [undefined]
+  ? []
+  : undefined extends IpcInput<C>
+    ? [input?: IpcInput<C>]
+    : [input: IpcInput<C>];
 
 export const networkStateSchema = z.enum(['online', 'unstable', 'offline']);
 
@@ -65,6 +104,7 @@ export const networkStateSchema = z.enum(['online', 'unstable', 'offline']);
 export const ipcEvents = {
   'jobs:progress': jobProgressBatchSchema,
   'jobs:status': jobStatusChangeSchema,
+  'jobs:removed': z.object({ jobId: z.string() }),
   'network:state': z.object({ state: networkStateSchema }),
   'settings:changed': settingsSchema,
   'window:state': z.object({ maximized: z.boolean() }),

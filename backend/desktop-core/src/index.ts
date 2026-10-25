@@ -11,6 +11,11 @@ import { join } from 'node:path';
 import { startBinaryManager } from './core/binaries';
 import type { BinaryManager } from './core/binaries/manager';
 import { openDatabase, type Db } from './core/db';
+import { ProcessRegistry } from './core/jobs/process-registry';
+import { ProcessRunner } from './core/jobs/process-runner';
+import { JobQueue } from './core/jobs/queue';
+import { JobRepository } from './core/jobs/repository';
+import { createTestCounterExecutor } from './core/jobs/test-counter';
 import { createLogger, type Logger } from './core/logger';
 import { resolvePaths } from './core/paths';
 import { SettingsService } from './core/settings';
@@ -67,6 +72,7 @@ function main(): void {
   let mainWindow: BrowserWindow | undefined;
   let db: Db | undefined;
   let binaryManager: BinaryManager | undefined;
+  let jobQueue: JobQueue | undefined;
   let logger: Logger | undefined;
 
   process.on('uncaughtException', (error) => logger?.error('Exception non interceptée', error));
@@ -83,7 +89,8 @@ function main(): void {
   app.on('window-all-closed', () => app.quit());
 
   app.on('will-quit', () => {
-    // Les téléchargements interrompus reprendront au prochain lancement.
+    // Les téléchargements et tâches interrompus reprendront au prochain lancement.
+    jobQueue?.shutdown();
     binaryManager?.dispose();
     db?.close();
     logger?.info('Arrêt de l’application');
@@ -131,6 +138,29 @@ function main(): void {
       if (changed.includes('modestMode')) updateBatchMode();
     });
 
+    // Tâches (§6) : processus orphelins d'un arrêt brutal arrêtés, tâches interrompues retrouvées.
+    const registry = new ProcessRegistry(
+      join(paths.userData, 'processes.json'),
+      log.child('process'),
+    );
+    void registry
+      .cleanupOrphans()
+      .catch((error: unknown) => log.warn('Nettoyage des processus orphelins impossible', error));
+    const runner = new ProcessRunner(registry);
+    const queue = new JobQueue({
+      repository: new JobRepository(database),
+      onStatus: (job) => emit('jobs:status', { job }),
+      onProgress: (jobId, value) => progress.push(jobId, value),
+      onRemoved: (jobId) => {
+        progress.forget(jobId);
+        emit('jobs:removed', { jobId });
+      },
+      logger: log.child('jobs'),
+    });
+    jobQueue = queue;
+    if (!app.isPackaged) queue.register('test', createTestCounterExecutor(runner));
+    queue.start({ resumeInterrupted: settings.get().resumeUnfinishedJobs });
+
     const binaries = startBinaryManager({
       binDir: paths.bin,
       isPackaged: app.isPackaged,
@@ -150,6 +180,8 @@ function main(): void {
         app: { version: app.getVersion(), platform: process.platform, arch: process.arch },
         modestHardware,
         binaries,
+        jobs: queue,
+        isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),
       logger: log.child('ipc'),

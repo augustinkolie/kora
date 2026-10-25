@@ -12,6 +12,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expectNoLoggedErrors } from './helpers/log';
 import { startTestServer, type TestServer } from '../test/helpers/server';
 import { createZip } from '../test/helpers/zip';
 
@@ -103,6 +104,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await app?.close();
   await server?.close();
+  expectNoLoggedErrors(userData);
   rmSync(userData, { recursive: true, force: true });
 });
 

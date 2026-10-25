@@ -119,7 +119,12 @@
       "detectedModest": "This computer was detected as low-end: the mode is on in automatic.",
       "detectedCapable": "This computer has enough resources: the mode is off in automatic."
     },
-    "saveError": "The setting could not be saved."
+    "saveError": "The setting could not be saved.",
+    "jobs": {
+      "title": "Tasks",
+      "resume": "Resume unfinished tasks at startup",
+      "resumeHint": "After a power cut or closing the app, running tasks resume on their own. Otherwise, they stay paused."
+    }
   },
   "help": {
     "shortcuts": "Keyboard shortcuts",
@@ -170,5 +175,33 @@
       "cancel": "Cancel"
     },
     "startError": "The download could not start."
+  },
+  "jobs": {
+    "label": "Tasks",
+    "empty": "No tasks.",
+    "columns": {
+      "title": "Name",
+      "status": "Status",
+      "progress": "Progress",
+      "actions": "Actions"
+    },
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "paused": "Paused",
+      "completed": "Completed",
+      "failed": "Failed",
+      "canceled": "Canceled"
+    },
+    "priority": {
+      "high": "High priority",
+      "low": "Low priority"
+    },
+    "pause": "Pause “{{title}}”",
+    "resume": "Resume “{{title}}”",
+    "cancel": "Cancel “{{title}}”",
+    "retry": "Retry “{{title}}”",
+    "remove": "Remove “{{title}}” from the list",
+    "actionError": "This action is not possible on this task."
   }
 }

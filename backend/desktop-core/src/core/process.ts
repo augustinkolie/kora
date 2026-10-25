@@ -6,6 +6,10 @@ export interface RunOptions {
   /** Appelé pour chaque ligne de stdout ou stderr (séparateurs `\n` et `\r`). */
   onLine?: (line: string, stream: 'stdout' | 'stderr') => void;
   signal?: AbortSignal;
+  /** Processus démarré (inscription au registre des processus). */
+  onSpawn?: (pid: number) => void;
+  /** Processus terminé, quelle qu'en soit la raison. */
+  onExit?: (pid: number) => void;
 }
 
 export interface RunResult {
@@ -36,10 +40,16 @@ export function createLineSplitter(onLine: (line: string) => void) {
 export function killProcessTree(child: ChildProcess): void {
   if (child.exitCode !== null || child.signalCode !== null || child.pid === undefined) return;
   if (process.platform === 'win32') {
+    // `taskkill /T` arrête aussi les sous-processus (yt-dlp lance ffmpeg) : il doit trouver le
+    // parent encore vivant pour inventorier l'arbre. Sur une machine chargée, cet inventaire peut
+    // prendre plusieurs secondes : au-delà de 2 s, le processus direct est terminé de force.
     spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
       stdio: 'ignore',
       windowsHide: true,
     }).on('error', () => child.kill());
+    setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+    }, 2000).unref();
   } else {
     child.kill('SIGTERM');
     setTimeout(() => {
@@ -84,12 +94,17 @@ export function runProcess(
       return splitter;
     });
 
+    const pid = child.pid;
+    if (pid !== undefined) options.onSpawn?.(pid);
+
     child.on('error', (error) => {
       options.signal?.removeEventListener('abort', onAbort);
+      if (pid !== undefined) options.onExit?.(pid);
       reject(error);
     });
     child.on('close', (code, signal) => {
       options.signal?.removeEventListener('abort', onAbort);
+      if (pid !== undefined) options.onExit?.(pid);
       for (const splitter of splitters) splitter.flush();
       resolve({ code, signal, aborted });
     });

@@ -1,4 +1,4 @@
-import { PageHeader, Select, useToast } from '@app/design-system';
+import { PageHeader, Select, Switch, useToast } from '@app/design-system';
 import type { SettingsPatch, ThemePreference } from '@app/shared';
 import { languages, modestModes } from '@app/shared/settings-values';
 import { useTranslation } from 'react-i18next';
@@ -82,6 +82,18 @@ export default function SettingsPage() {
                 : t('settings.performance.detectedCapable')}
             </p>
           ) : null}
+        </section>
+
+        <section className={pageStyles.section} aria-labelledby="settings-jobs">
+          <h2 id="settings-jobs" className={pageStyles.sectionTitle}>
+            {t('settings.jobs.title')}
+          </h2>
+          <Switch
+            label={t('settings.jobs.resume')}
+            description={t('settings.jobs.resumeHint')}
+            checked={settings.resumeUnfinishedJobs}
+            onCheckedChange={(resumeUnfinishedJobs) => save({ resumeUnfinishedJobs })}
+          />
         </section>
       </div>
     </div>

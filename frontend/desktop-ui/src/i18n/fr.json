@@ -119,7 +119,12 @@
       "detectedModest": "Cet ordinateur a été détecté comme modeste : le mode est actif en automatique.",
       "detectedCapable": "Cet ordinateur dispose de ressources suffisantes : le mode est inactif en automatique."
     },
-    "saveError": "Le réglage n’a pas pu être enregistré."
+    "saveError": "Le réglage n’a pas pu être enregistré.",
+    "jobs": {
+      "title": "Tâches",
+      "resume": "Reprendre les tâches non terminées au démarrage",
+      "resumeHint": "Après une coupure de courant ou une fermeture, les tâches en cours reprennent seules. Sinon, elles restent en pause."
+    }
   },
   "help": {
     "shortcuts": "Raccourcis clavier",
@@ -170,5 +175,33 @@
       "cancel": "Annuler"
     },
     "startError": "Le téléchargement n’a pas pu démarrer."
+  },
+  "jobs": {
+    "label": "Tâches",
+    "empty": "Aucune tâche.",
+    "columns": {
+      "title": "Nom",
+      "status": "État",
+      "progress": "Progression",
+      "actions": "Actions"
+    },
+    "status": {
+      "queued": "En attente",
+      "running": "En cours",
+      "paused": "En pause",
+      "completed": "Terminée",
+      "failed": "Échec",
+      "canceled": "Annulée"
+    },
+    "priority": {
+      "high": "Prioritaire",
+      "low": "Basse priorité"
+    },
+    "pause": "Mettre en pause « {{title}} »",
+    "resume": "Reprendre « {{title}} »",
+    "cancel": "Annuler « {{title}} »",
+    "retry": "Relancer « {{title}} »",
+    "remove": "Retirer « {{title}} » de la liste",
+    "actionError": "Action impossible sur cette tâche."
   }
 }

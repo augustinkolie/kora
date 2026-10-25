@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **2**
+Phase en cours : **3**
 
 ---
 
@@ -66,14 +66,16 @@ Phase en cours : **2**
 
 ## Phase 2 — JobQueue et ProcessRunner
 
-- [ ] Table `jobs` + repository
-- [ ] `JobQueue` : concurrence par module, priorités, pause / reprise / annulation
-- [ ] `ProcessRunner` : spawn sans shell, lecture par ligne, parser injecté, annulation propre Windows / Linux
-- [ ] Reprise au démarrage des tâches interrompues (option des réglages)
-- [ ] Événements `jobs:progress` (groupés) et `jobs:status`
-- [ ] Store Zustand `jobs` dans `frontend/desktop-ui` avec sélecteurs par module
-- [ ] Tests : tuer l'app pendant une tâche, relancer, la tâche est retrouvée en `paused`
-- [ ] **Critères de fin** : une tâche factice de test (processus qui compte jusqu'à 100) apparaît, progresse, se met en pause, reprend, s'annule, survit à un redémarrage brutal
+- [x] Table `jobs` + repository
+- [x] `JobQueue` : concurrence par module, priorités, pause / reprise / annulation
+- [x] `ProcessRunner` : spawn sans shell, lecture par ligne, parser injecté, annulation propre Windows / Linux
+- [x] Reprise au démarrage des tâches interrompues (option des réglages)
+- [x] Événements `jobs:progress` (groupés) et `jobs:status`
+- [x] Store Zustand `jobs` dans `frontend/desktop-ui` avec sélecteurs par module
+- [x] Tests : tuer l'app pendant une tâche, relancer, la tâche est retrouvée en `paused`
+- [x] **Critères de fin** : une tâche factice de test (processus qui compte jusqu'à 100) apparaît, progresse, se met en pause, reprend, s'annule, survit à un redémarrage brutal
+
+**Vérifié le 2026-10-25 (Windows 11 x64)** : `check:all` vert (154 tests), `test:e2e` vert sur 6 exécutions complètes consécutives, dont les 3 dernières sur le code final (15 tests, dont le critère de fin : compteur réel qui apparaît, progresse, se met en pause et reprend au même pourcentage, s'annule, échoue avec un message expliqué puis est relancé ; arrêt brutal de toute l'application pendant une tâche → retrouvée en pause avec sa progression enregistrée, puis menée à son terme ; avec l'option active → reprise seule ; aucune erreur dans le journal). Tests de la file : concurrence par module, priorités, refus des actions incohérentes, progression écrite en base au plus toutes les 5 s, tâche mise en pause par l'utilisateur jamais relancée seule, chaque événement conforme au contrat. Processus réels : aucun shell, arrêt de l'arbre (sous-processus compris, borné à 2 s), registre et arrêt des seuls orphelins formellement identifiés (nom et heure de démarrage). Trois défauts trouvés par les tests et corrigés : ordre des tâches créées dans la même milliseconde, PID réattribué au processus de rendu de l'application tué par le registre, orphelins non arrêtés dès qu'un processus de la liste avait disparu.
 
 ## Phase 3 — Téléchargements (aria2)
 
@@ -185,6 +187,7 @@ Phase en cours : **2**
 - [ ] electron-builder : NSIS + portable (x64, ia32), .deb + AppImage (x64, arm64) — cibles Linux construites sur Linux (CI)
 - [ ] better-sqlite3 pour win32-ia32 : aucun binaire précompilé fourni, compilation en CI (Windows + outils Visual Studio)
 - [ ] Build FFmpeg minimal LGPL (ffmpeg + ffprobe, codecs utiles) produit par la CI et publié sur le miroir, pour réduire les 163 Mo actuels
+- [ ] Relance juste après un arrêt brutal du seul processus principal (verrou d'instance unique encore tenu par les processus annexes, voir DECISIONS)
 - [ ] Signature de code Windows si un certificat est disponible (sinon consigner dans DECISIONS)
 - [ ] electron-updater générique + différentiel, respect de la connexion mesurée
 - [ ] Onboarding (3 écrans max) : dossier par défaut, budget data, thème

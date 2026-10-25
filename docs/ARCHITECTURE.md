@@ -292,7 +292,8 @@ export type IpcOutput<C extends IpcChannel> = z.output<(typeof ipcContract)[C]['
 // Événements backend → frontend
 export type IpcEvents = {
   'jobs:progress': JobProgressBatch;   // groupé, voir 4.3
-  'jobs:status':   JobStatusChange;
+  'jobs:status':   JobStatusChange;    // { job } : tâche complète (création comprise)
+  'jobs:removed':  { jobId: string };
   'network:state': NetworkState;
   'datasaver:usage': DataUsage;
   'license:changed': LicenseState;
@@ -385,6 +386,9 @@ interface Job {
 - **Au démarrage** : les tâches `running` deviennent `paused` puis reprennent si l'option « Reprendre les tâches non terminées » est active. Une coupure de courant ne fait rien perdre.
 - **Concurrence par module**, configurable et bornée par la licence (voir §10) : conversion et transcription limitées à 1 par défaut sur PC modeste.
 - `ProcessRunner` : spawn, lecture ligne à ligne de stdout/stderr, parsers de progression par outil, annulation propre (`SIGTERM`, puis `SIGKILL` après 5 s ; `taskkill /T` sur Windows), nettoyage des fichiers partiels en cas d'annulation (sauf téléchargements, qui restent reprenables).
+- `ProcessRegistry` : chaque processus lancé est inscrit dans `userData/processes.json` ; au démarrage, les processus orphelins d'un arrêt brutal (sous Windows, les enfants survivent au parent) sont arrêtés, après vérification de leur nom d'exécutable (un PID peut être réutilisé).
+- Contrat d'un module : `queue.register(module, { concurrency, run(job, { signal, reportProgress }) })` ; `run` reprend d'après `job.progress`, s'arrête vite quand `signal` est interrompu, lève `JobFailure(code, message)` pour un échec expliqué. Identifiants ULID monotones (ordre de création). Actions : pause, reprise, annulation, relance (échec / annulée), retrait (tâche terminée).
+- Une tâche mise en pause par l'utilisateur ne reprend jamais seule ; seules les tâches interrompues (arrêt brutal, fermeture) reprennent si l'option est active.
 
 ---
 

@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { initI18n } from './i18n';
 import { useBinaries } from './stores/binaries';
+import { useJobsStore } from './stores/jobs';
 import { useSettings } from './stores/settings';
 
 async function start() {
@@ -17,12 +18,18 @@ async function start() {
       console.error('Chargement des réglages impossible', error);
     });
   initI18n(useSettings.getState().settings.language);
-  // État des binaires externes : chargé en parallèle du premier rendu, sans le retarder.
+  // Binaires externes et tâches : chargés en parallèle du premier rendu, sans le retarder.
   useBinaries
     .getState()
     .init()
     .catch((error: unknown) => {
       console.error('Chargement de l’état des binaires impossible', error);
+    });
+  useJobsStore
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Chargement des tâches impossible', error);
     });
 
   const root = document.getElementById('root');

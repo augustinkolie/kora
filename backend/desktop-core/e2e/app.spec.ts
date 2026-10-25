@@ -8,6 +8,7 @@ import {
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { expectNoLoggedErrors } from './helpers/log';
 
 // Démarre l'application construite (dist/ + build de desktop-ui) avec un dossier de données isolé.
 // Dossier du paquet : Electron lit package.json (version, main → dist/main.cjs).
@@ -42,6 +43,7 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await app?.close();
+  expectNoLoggedErrors(userData);
   rmSync(userData, { recursive: true, force: true });
 });
 

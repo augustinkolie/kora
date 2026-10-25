@@ -1,7 +1,8 @@
 import { ToastProvider } from '@app/design-system';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
+import { devPages } from '../dev/pages';
 import { AppCommandPalette } from './AppCommandPalette';
 import styles from './App.module.css';
 import { NavRail } from './layout/NavRail';
@@ -9,9 +10,6 @@ import { StatusBar } from './layout/StatusBar';
 import { TitleBar } from './layout/TitleBar';
 import { DEFAULT_MODULE, modules } from './modules';
 import { useApplyPreferences } from './useApplyPreferences';
-
-// Page de démonstration des composants : uniquement en développement, absente du build.
-const DevComponentsPage = import.meta.env.DEV ? lazy(() => import('../dev/ComponentsPage')) : null;
 
 export function App() {
   const { t } = useTranslation();
@@ -30,9 +28,9 @@ export function App() {
                   {modules.map(({ id, page: Page }) => (
                     <Route key={id} path={`/${id}`} element={<Page />} />
                   ))}
-                  {DevComponentsPage ? (
-                    <Route path="/dev/components" element={<DevComponentsPage />} />
-                  ) : null}
+                  {devPages.map(({ path, page: Page }) => (
+                    <Route key={path} path={path} element={<Page />} />
+                  ))}
                   <Route path="*" element={<Navigate to={`/${DEFAULT_MODULE}`} replace />} />
                 </Routes>
               </Suspense>

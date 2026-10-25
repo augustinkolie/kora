@@ -21,4 +21,31 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    version: 2,
+    name: 'tâches',
+    up: (db) => {
+      db.exec(`
+        CREATE TABLE jobs (
+          id          TEXT PRIMARY KEY,
+          module      TEXT NOT NULL,
+          status      TEXT NOT NULL,
+          priority    INTEGER NOT NULL DEFAULT 0,
+          title       TEXT NOT NULL,
+          input       TEXT NOT NULL,
+          output      TEXT,
+          progress    TEXT,
+          error       TEXT,
+          -- 1 : tâche en cours lors d'un arrêt brutal, à reprendre si l'option est active.
+          interrupted INTEGER NOT NULL DEFAULT 0,
+          created_at  INTEGER NOT NULL,
+          started_at  INTEGER,
+          finished_at INTEGER,
+          updated_at  INTEGER NOT NULL
+        ) STRICT;
+        CREATE INDEX jobs_status ON jobs (status);
+        CREATE INDEX jobs_module ON jobs (module, created_at);
+      `);
+    },
+  },
 ];

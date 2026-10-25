@@ -29,6 +29,15 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     }),
     'binaries:install': () => undefined,
     'binaries:cancel': () => undefined,
+    'jobs:list': () => [],
+    'jobs:pause': () => undefined,
+    'jobs:resume': () => undefined,
+    'jobs:cancel': () => undefined,
+    'jobs:retry': () => undefined,
+    'jobs:remove': () => undefined,
+    'dev:create-test-job': () => {
+      throw new AppError('PERMISSION', 'Réservé au développement.');
+    },
     ...overrides,
   };
 }

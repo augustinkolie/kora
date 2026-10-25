@@ -17,7 +17,7 @@
     "check:colors": "node scripts/check-no-hardcoded-colors.mjs",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm -r test",
-    "test:e2e": "pnpm fetch:binaries && pnpm --filter @app/desktop-ui build && pnpm --filter @app/desktop-core build && pnpm --filter @app/desktop-core test:e2e",
+    "test:e2e": "pnpm fetch:binaries && pnpm --filter @app/desktop-ui build:e2e && pnpm --filter @app/desktop-core build && pnpm --filter @app/desktop-core test:e2e",
     "check:all": "pnpm lint && pnpm stylelint && pnpm check:gradient && pnpm check:colors && pnpm typecheck && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -1,8 +1,9 @@
 import { CommandPalette, type CommandItem } from '@app/design-system';
-import { Monitor, Moon, PanelLeft, Sun } from 'lucide-react';
+import { FlaskConical, Monitor, Moon, PanelLeft, Sun } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { devPages } from '../dev/pages';
 import { useSettings } from '../stores/settings';
 import { useCommandPalette } from './commandPalette';
 import { modules } from './modules';
@@ -64,6 +65,13 @@ export function AppCommandPalette() {
         icon: <Monitor {...ICON} />,
         onSelect: () => void update({ theme: 'system' }),
       },
+      ...devPages.map((page) => ({
+        id: `dev-${page.path}`,
+        label: page.label,
+        group: navigation,
+        icon: <FlaskConical {...ICON} />,
+        onSelect: () => void navigate(page.path),
+      })),
       {
         id: 'toggle-nav',
         label: t('palette.actions.toggleNav'),

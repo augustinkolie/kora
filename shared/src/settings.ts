@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { downloadCategories, isAbsolutePath, RECENT_DIRS_MAX } from './downloads-values.ts';
 import {
   defaultSettings,
   languages,
@@ -13,6 +14,8 @@ export const themeSchema = z.enum(themes);
 export const languageSchema = z.enum(languages);
 export const modestModeSchema = z.enum(modestModes);
 
+const absoluteDir = z.string().min(1).max(1024).refine(isAbsolutePath, 'Chemin absolu attendu');
+
 /** Schéma de chaque réglage, sans valeur par défaut. */
 export const settingsShape = {
   theme: themeSchema,
@@ -20,6 +23,16 @@ export const settingsShape = {
   modestMode: modestModeSchema,
   navRailCollapsed: z.boolean(),
   resumeUnfinishedJobs: z.boolean(),
+  downloadDir: absoluteDir.nullable(),
+  recentDirs: z.array(absoluteDir).max(RECENT_DIRS_MAX),
+  categoryDirs: z.partialRecord(z.enum(downloadCategories), absoluteDir),
+  speedLimit: z
+    .number()
+    .int()
+    .min(0)
+    .max(1024 ** 3),
+  segments: z.number().int().min(1).max(64),
+  notifyOnComplete: z.boolean(),
 } as const satisfies { [K in keyof Settings]: z.ZodType<Settings[K]> };
 
 export type SettingKey = keyof Settings;
@@ -36,6 +49,12 @@ export const settingsSchema = z.object({
   resumeUnfinishedJobs: settingsShape.resumeUnfinishedJobs.default(
     defaultSettings.resumeUnfinishedJobs,
   ),
+  downloadDir: settingsShape.downloadDir.default(defaultSettings.downloadDir),
+  recentDirs: settingsShape.recentDirs.default(defaultSettings.recentDirs),
+  categoryDirs: settingsShape.categoryDirs.default(defaultSettings.categoryDirs),
+  speedLimit: settingsShape.speedLimit.default(defaultSettings.speedLimit),
+  segments: settingsShape.segments.default(defaultSettings.segments),
+  notifyOnComplete: settingsShape.notifyOnComplete.default(defaultSettings.notifyOnComplete),
 } satisfies { [K in SettingKey]: z.ZodType<Settings[K]> });
 
 /** Modification partielle : seules les clés fournies, aucune valeur par défaut injectée. */

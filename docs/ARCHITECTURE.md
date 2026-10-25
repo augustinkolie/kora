@@ -397,11 +397,14 @@ interface Job {
 ### 7.1 Téléchargements (aria2)
 
 - aria2c est lancé **une seule fois** au démarrage de l'app, en processus enfant :
-  `--enable-rpc --rpc-listen-all=false --rpc-listen-port=<port libre> --rpc-secret=<aléatoire 32 octets> --input-file=<session> --save-session=<session> --save-session-interval=15 --continue=true --max-connection-per-server=16 --min-split-size=1M --split=<réglage> --file-allocation=<none sous Windows, falloc sous Linux> --disk-cache=16M --auto-file-renaming=true --max-tries=0 --retry-wait=5`
+  `--enable-rpc --rpc-listen-all=false --rpc-listen-port=<port libre> --rpc-secret=<aléatoire 32 octets> --continue=true --auto-save-interval=1 --max-connection-per-server=16 --min-split-size=1M --file-allocation=<none sous Windows, falloc sous Linux> --disk-cache=16M --auto-file-renaming=true --max-tries=0 --retry-wait=5 --seed-time=0 --bt-remove-unselected-file=true --stop-with-process=<pid>` (segments par téléchargement : option `split` à l'ajout).
+- **Pas de session aria2** : chaque téléchargement est une tâche de la JobQueue, seule source de vérité. Après une pause, un arrêt brutal ou un redémarrage d'aria2, la tâche est réajoutée vers le même fichier (`dir` et `out` enregistrés dans le résultat de la tâche) et aria2 reprend grâce au fichier de contrôle `.aria2` (enregistré chaque seconde).
 - Communication en **JSON-RPC sur WebSocket** (`ws://127.0.0.1:<port>/jsonrpc`), avec le secret.
-- Les **notifications aria2** (`onDownloadStart`, `onDownloadComplete`, `onDownloadError`, `onBtDownloadComplete`) mettent à jour les statuts. La progression est obtenue par `tellActive` avec une liste de clés minimale, toutes les 500 ms.
+- Les **notifications aria2** déclenchent une lecture immédiate. La progression et les statuts des téléchargements suivis sont lus en un seul aller-retour (`system.multicall` de `tellStatus`, liste de clés minimale) toutes les 500 ms, et aucune lecture n'a lieu quand rien n'est suivi.
 - Si aria2 plante : redémarrage automatique (3 essais, délai croissant), la session est rechargée.
-- Fonctions : liens multiples (un par ligne), renommage, dossier (avec historique des 5 derniers), nombre de segments, torrents (fichier `.torrent`) et magnets avec **sélection des fichiers** avant démarrage, limite de vitesse globale.
+- Fonctions : liens multiples (un par ligne, 500 au plus), renommage, dossier (avec historique des 5 derniers), nombre de segments, torrents (fichier `.torrent`) et magnets avec **sélection des fichiers** avant démarrage (métadonnées d'un magnet récupérées par `bt-metadata-only`, 2 min au plus ; `.torrent` conservés dans `userData/torrents/<empreinte>.torrent`), limite de vitesse globale.
+- Actions : ouvrir le fichier, ouvrir le dossier, copier le lien (presse-papiers du système, côté backend), supprimer (annulé s'il est en cours ; fichier mis à la corbeille si demandé). Notification du système à la fin (réglage `notifyOnComplete`).
+- Téléchargements simultanés : 3 avant la Phase 8 (puis 2 en Gratuit, 8 en PRO).
 - Catégorisation automatique par extension (Vidéos, Audio, Documents, Archives, Programmes, Autres) avec dossier mémorisé par catégorie.
 
 ### 7.2 Médias (yt-dlp)

@@ -35,6 +35,17 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'jobs:cancel': () => undefined,
     'jobs:retry': () => undefined,
     'jobs:remove': () => undefined,
+    'downloads:add': () => ({ jobIds: [] }),
+    'downloads:default-dir': () => ({ path: 'D:/Téléchargements' }),
+    'downloads:pick-directory': () => ({ path: null }),
+    'downloads:pick-torrent': () => null,
+    'downloads:inspect-magnet': () => ({ inspectionId: 'x', name: 'x', totalSize: 0, files: [] }),
+    'downloads:cancel-inspection': () => undefined,
+    'downloads:add-torrent': () => ({ jobId: 'x' }),
+    'downloads:open-file': () => undefined,
+    'downloads:open-folder': () => undefined,
+    'downloads:copy-link': () => undefined,
+    'downloads:delete': () => undefined,
     'dev:create-test-job': () => {
       throw new AppError('PERMISSION', 'Réservé au développement.');
     },

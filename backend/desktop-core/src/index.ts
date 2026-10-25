@@ -8,9 +8,11 @@ import {
 import { app, ipcMain, nativeTheme, session, type BrowserWindow } from 'electron';
 import { totalmem, cpus } from 'node:os';
 import { join } from 'node:path';
+import { Aria2Daemon } from './core/aria2/daemon';
 import { startBinaryManager } from './core/binaries';
 import type { BinaryManager } from './core/binaries/manager';
 import { openDatabase, type Db } from './core/db';
+import { DownloadsService } from './core/downloads/service';
 import { ProcessRegistry } from './core/jobs/process-registry';
 import { ProcessRunner } from './core/jobs/process-runner';
 import { JobQueue } from './core/jobs/queue';
@@ -23,6 +25,7 @@ import { isModestHardware, resolveModestMode } from './core/system';
 import { batchModeFor, createEventEmitter, ProgressBatcher } from './ipc/events';
 import { createHandlers } from './ipc/handlers';
 import { createRouter, EVENT_PREFIX, INVOKE_PREFIX } from './ipc/router';
+import { createSystemApi } from './system-api';
 import { createMainWindow, isUiUrl, type UiSource } from './window';
 
 const startedAt = performance.now();
@@ -73,6 +76,7 @@ function main(): void {
   let db: Db | undefined;
   let binaryManager: BinaryManager | undefined;
   let jobQueue: JobQueue | undefined;
+  let aria2: Aria2Daemon | undefined;
   let logger: Logger | undefined;
 
   process.on('uncaughtException', (error) => logger?.error('Exception non interceptée', error));
@@ -91,6 +95,7 @@ function main(): void {
   app.on('will-quit', () => {
     // Les téléchargements et tâches interrompus reprendront au prochain lancement.
     jobQueue?.shutdown();
+    aria2?.stop();
     binaryManager?.dispose();
     db?.close();
     logger?.info('Arrêt de l’application');
@@ -159,6 +164,41 @@ function main(): void {
     });
     jobQueue = queue;
     if (!app.isPackaged) queue.register('test', createTestCounterExecutor(runner));
+
+    // Téléchargements (§7.1) : démon aria2 embarqué, lancé une fois au démarrage.
+    const aria2Path = join(
+      app.isPackaged
+        ? join(process.resourcesPath, 'bin')
+        : join(__dirname, '..', 'resources', 'bin', `${process.platform}-${process.arch}`),
+      process.platform === 'win32' ? 'aria2c.exe' : 'aria2c',
+    );
+    const daemon = new Aria2Daemon({
+      aria2Path,
+      registry,
+      logger: log.child('aria2'),
+      extraArgs: () => [`--max-overall-download-limit=${settings.get().speedLimit}`],
+    });
+    aria2 = daemon;
+    const downloads = new DownloadsService({
+      daemon,
+      queue,
+      settings,
+      system: createSystemApi({
+        getWindow: () => mainWindow,
+        language: () => settings.get().language,
+      }),
+      torrentsDir: join(paths.userData, 'torrents'),
+      logger: log.child('downloads'),
+    });
+    settings.onChange((next, changed) => {
+      if (!changed.includes('speedLimit')) return;
+      downloads
+        .applySpeedLimit(next.speedLimit)
+        .catch((error: unknown) => log.warn('Limite de vitesse non appliquée', error));
+    });
+    queue.register('downloads', downloads.executor);
+    daemon.start();
+
     queue.start({ resumeInterrupted: settings.get().resumeUnfinishedJobs });
 
     const binaries = startBinaryManager({
@@ -181,6 +221,7 @@ function main(): void {
         modestHardware,
         binaries,
         jobs: queue,
+        downloads,
         isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),

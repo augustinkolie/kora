@@ -203,5 +203,107 @@
     "retry": "Relancer « {{title}} »",
     "remove": "Retirer « {{title}} » de la liste",
     "actionError": "Action impossible sur cette tâche."
+  },
+  "downloads": {
+    "add": "Ajouter des liens",
+    "addTorrent": "Torrent ou magnet",
+    "emptyTitle": "Aucun téléchargement",
+    "emptyDescription": "Collez un ou plusieurs liens : le téléchargement reprend tout seul après une coupure.",
+    "filters": {
+      "label": "Filtrer les téléchargements",
+      "all": "Tous",
+      "running": "En cours",
+      "waiting": "En attente",
+      "completed": "Terminés",
+      "failed": "Échecs"
+    },
+    "category": {
+      "label": "Catégorie",
+      "all": "Toutes les catégories",
+      "video": "Vidéos",
+      "audio": "Audio",
+      "document": "Documents",
+      "archive": "Archives",
+      "program": "Programmes",
+      "other": "Autres"
+    },
+    "speedLimit": {
+      "label": "Vitesse maximale",
+      "unlimited": "Illimitée"
+    },
+    "columns": {
+      "name": "Nom",
+      "size": "Taille",
+      "progress": "Progression",
+      "speed": "Vitesse",
+      "eta": "Restant",
+      "status": "État",
+      "actions": "Actions"
+    },
+    "actions": {
+      "pause": "Mettre en pause « {{name}} »",
+      "resume": "Reprendre « {{name}} »",
+      "retry": "Relancer « {{name}} »",
+      "open": "Ouvrir « {{name}} »",
+      "folder": "Ouvrir le dossier de « {{name}} »",
+      "copy": "Copier le lien de « {{name}} »",
+      "delete": "Supprimer « {{name}} »",
+      "copied": "Lien copié.",
+      "error": "Action impossible."
+    },
+    "addDialog": {
+      "title": "Ajouter des liens",
+      "description": "Un lien par ligne (HTTP, HTTPS ou FTP), jusqu’à 500 à la fois.",
+      "links": "Liens",
+      "linksPlaceholder": "https://exemple.com/fichier.zip",
+      "count_one": "{{count}} lien valide",
+      "count_other": "{{count}} liens valides",
+      "invalid_one": "{{count}} ligne n’est pas un lien valide.",
+      "invalid_other": "{{count}} lignes ne sont pas des liens valides.",
+      "tooMany": "500 liens au plus à la fois.",
+      "rename": "Renommer le fichier",
+      "renameHint": "Facultatif, pour un seul lien.",
+      "renameInvalid": "Ce nom contient des caractères interdits.",
+      "segments": "Segments",
+      "segmentsHint": "Plus de segments accélère les gros fichiers sur les serveurs qui l’acceptent.",
+      "submit": "Télécharger",
+      "cancel": "Annuler",
+      "added_one": "{{count}} téléchargement ajouté.",
+      "added_other": "{{count}} téléchargements ajoutés.",
+      "error": "Les liens n’ont pas pu être ajoutés."
+    },
+    "directory": {
+      "label": "Dossier",
+      "browse": "Parcourir…",
+      "hint": "Le dossier est mémorisé pour ce type de fichier."
+    },
+    "torrent": {
+      "title": "Torrent ou magnet",
+      "description": "Choisissez les fichiers à télécharger avant de commencer.",
+      "tabs": "Source du torrent",
+      "fileTab": "Fichier .torrent",
+      "magnetTab": "Lien magnet",
+      "pickFile": "Choisir un fichier .torrent",
+      "magnet": "Lien magnet",
+      "magnetPlaceholder": "magnet:?xt=urn:btih:…",
+      "magnetInvalid": "Ce n’est pas un lien magnet valide.",
+      "analyze": "Analyser",
+      "analyzing": "Récupération des informations du torrent… (jusqu’à 2 minutes)",
+      "files": "Fichiers du torrent",
+      "selectAll": "Tout sélectionner",
+      "selected": "{{count}} fichier(s) sélectionné(s) · {{size}}",
+      "noneSelected": "Sélectionnez au moins un fichier.",
+      "submit": "Télécharger",
+      "added": "Torrent ajouté.",
+      "error": "Le torrent n’a pas pu être lu."
+    },
+    "deleteDialog": {
+      "title": "Supprimer ce téléchargement ?",
+      "description": "« {{name}} » sera retiré de la liste. S’il est en cours, il sera arrêté.",
+      "withFile": "Mettre aussi le fichier à la corbeille",
+      "confirm": "Supprimer",
+      "cancel": "Annuler"
+    },
+    "unknownSize": "—"
   }
 }

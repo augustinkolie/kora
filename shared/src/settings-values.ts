@@ -1,3 +1,5 @@
+import type { DownloadCategory } from './downloads-values.ts';
+
 /**
  * Valeurs possibles et valeurs par défaut des réglages, sans dépendance :
  * importables par le frontend sans embarquer zod. Les schémas sont dans settings.ts.
@@ -18,6 +20,18 @@ export interface Settings {
   modestMode: ModestModePreference;
   navRailCollapsed: boolean;
   resumeUnfinishedJobs: boolean;
+  /** Dossier de téléchargement par défaut ; `null` = dossier Téléchargements du système. */
+  downloadDir: string | null;
+  /** Derniers dossiers utilisés, du plus récent au plus ancien (5 au plus, §7.1). */
+  recentDirs: string[];
+  /** Dossier mémorisé par catégorie de fichier (§7.1). */
+  categoryDirs: Partial<Record<DownloadCategory, string>>;
+  /** Limite de vitesse globale en octets par seconde ; 0 = illimitée. */
+  speedLimit: number;
+  /** Segments par téléchargement (§7.1). */
+  segments: number;
+  /** Notification du système à la fin d'un téléchargement. */
+  notifyOnComplete: boolean;
 }
 
 export const defaultSettings: Readonly<Settings> = {
@@ -26,4 +40,10 @@ export const defaultSettings: Readonly<Settings> = {
   modestMode: 'auto',
   navRailCollapsed: false,
   resumeUnfinishedJobs: true,
+  downloadDir: null,
+  recentDirs: [],
+  categoryDirs: {},
+  speedLimit: 0,
+  segments: 16,
+  notifyOnComplete: true,
 };

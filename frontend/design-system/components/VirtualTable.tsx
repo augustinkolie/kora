@@ -1,5 +1,5 @@
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useRef, type ReactNode } from 'react';
+import { memo, useRef, type ReactNode } from 'react';
 import styles from './VirtualTable.module.css';
 
 export interface VirtualTableColumn<Row> {
@@ -24,8 +24,50 @@ export interface VirtualTableProps<Row> {
   emptyLabel: string;
 }
 
+const cellClass = (column: {
+  align?: 'start' | 'end' | undefined;
+  numeric?: boolean | undefined;
+}) =>
+  [styles.cell, column.align === 'end' && styles.end, column.numeric && styles.numeric]
+    .filter(Boolean)
+    .join(' ');
+
+interface RowProps<Row> {
+  row: Row;
+  index: number;
+  start: number;
+  size: number;
+  template: string;
+  columns: readonly VirtualTableColumn<Row>[];
+}
+
+function TableRow<Row>({ row, index, start, size, template, columns }: RowProps<Row>) {
+  return (
+    <div
+      role="row"
+      aria-rowindex={index + 2}
+      className={styles.row}
+      style={{ height: size, transform: `translateY(${start}px)`, gridTemplateColumns: template }}
+    >
+      {columns.map((column) => (
+        <div key={column.key} role="cell" className={cellClass(column)}>
+          {column.render(row)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Ligne mémorisée : redessinée seulement si sa donnée, sa position ou les colonnes changent.
+ * Avec 1 000 tâches qui évoluent en continu, seules les lignes concernées sont recalculées (§14).
+ */
+const MemoRow = memo(TableRow) as typeof TableRow;
+
 /**
  * Tableau virtualisé : seules les lignes visibles sont dans le DOM (1 000+ lignes fluides, §14).
+ * Les colonnes doivent être mémorisées par l'appelant (`useMemo`) pour profiter de la
+ * mémorisation des lignes.
  */
 export function VirtualTable<Row>({
   label,
@@ -42,13 +84,9 @@ export function VirtualTable<Row>({
     count: rows.length,
     getScrollElement: () => viewportRef.current,
     estimateSize: () => rowHeight,
-    overscan: 8,
+    overscan: 4,
   });
   const template = columns.map((column) => column.width).join(' ');
-  const cellClass = (column: VirtualTableColumn<Row>) =>
-    [styles.cell, column.align === 'end' && styles.end, column.numeric && styles.numeric]
-      .filter(Boolean)
-      .join(' ');
 
   return (
     <div role="table" aria-label={label} aria-rowcount={rows.length + 1} className={styles.table}>
@@ -83,23 +121,15 @@ export function VirtualTable<Row>({
               const row = rows[item.index];
               if (row === undefined) return null;
               return (
-                <div
+                <MemoRow
                   key={getRowKey(row)}
-                  role="row"
-                  aria-rowindex={item.index + 2}
-                  className={styles.row}
-                  style={{
-                    height: item.size,
-                    transform: `translateY(${item.start}px)`,
-                    gridTemplateColumns: template,
-                  }}
-                >
-                  {columns.map((column) => (
-                    <div key={column.key} role="cell" className={cellClass(column)}>
-                      {column.render(row)}
-                    </div>
-                  ))}
-                </div>
+                  row={row}
+                  index={item.index}
+                  start={item.start}
+                  size={item.size}
+                  template={template}
+                  columns={columns}
+                />
               );
             })}
           </div>

@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { binaryNameSchema, binaryStateSchema, binaryStatesSchema } from '../binaries.ts';
 import {
+  absolutePathSchema,
+  addDownloadsInputSchema,
+  torrentInspectionSchema,
+} from '../downloads.ts';
+import {
   jobModuleSchema,
   jobPrioritySchema,
   jobProgressBatchSchema,
@@ -10,6 +15,15 @@ import {
 import { settingsPatchSchema, settingsSchema } from '../settings.ts';
 
 const jobIdInput = z.object({ jobId: z.string().min(1).max(64) }).strict();
+
+const magnetUri = z
+  .string()
+  .max(4096)
+  .regex(/^magnet:\?/i, 'Lien magnet attendu')
+  .refine(
+    (value) => /[?&]xt=urn:btih:[a-z0-9]{32,40}/i.test(value),
+    'Lien magnet sans identifiant',
+  );
 
 /**
  * Contrat IPC unique (§4.2). Chaque canal déclare son entrée et sa sortie ;
@@ -70,6 +84,48 @@ export const ipcContract = {
   'jobs:retry': { input: jobIdInput, output: z.undefined() },
   /** Retire de la liste une tâche terminée, en échec ou annulée. */
   'jobs:remove': { input: jobIdInput, output: z.undefined() },
+  /** Ajoute un ou plusieurs liens (un téléchargement par lien, §7.1). */
+  'downloads:add': {
+    input: addDownloadsInputSchema,
+    output: z.object({ jobIds: z.array(z.string()) }),
+  },
+  /** Dossier proposé par défaut : réglage, sinon dossier Téléchargements du système. */
+  'downloads:default-dir': { input: z.undefined(), output: z.object({ path: z.string() }) },
+  /** Sélecteur de dossier du système ; `null` si l'utilisateur annule. */
+  'downloads:pick-directory': {
+    input: z.object({ defaultPath: absolutePathSchema.optional() }).strict().optional(),
+    output: z.object({ path: z.string().nullable() }),
+  },
+  /** Sélecteur de fichier `.torrent`, puis lecture de son contenu ; `null` si annulé. */
+  'downloads:pick-torrent': { input: z.undefined(), output: torrentInspectionSchema.nullable() },
+  /** Récupère les métadonnées d'un lien magnet (jusqu'à 2 min) pour choisir les fichiers. */
+  'downloads:inspect-magnet': {
+    input: z.object({ uri: magnetUri }).strict(),
+    output: torrentInspectionSchema,
+  },
+  'downloads:cancel-inspection': {
+    input: z.object({ uri: magnetUri }).strict(),
+    output: z.undefined(),
+  },
+  /** Démarre un torrent inspecté avec les fichiers choisis. */
+  'downloads:add-torrent': {
+    input: z
+      .object({
+        inspectionId: z.string().min(1).max(128),
+        dir: absolutePathSchema,
+        selectFiles: z.array(z.number().int().positive()).min(1),
+      })
+      .strict(),
+    output: z.object({ jobId: z.string() }),
+  },
+  'downloads:open-file': { input: jobIdInput, output: z.undefined() },
+  'downloads:open-folder': { input: jobIdInput, output: z.undefined() },
+  'downloads:copy-link': { input: jobIdInput, output: z.undefined() },
+  /** Retire le téléchargement (annulé s'il est en cours) ; fichier mis à la corbeille si demandé. */
+  'downloads:delete': {
+    input: z.object({ jobId: z.string().min(1).max(64), deleteFile: z.boolean() }).strict(),
+    output: z.undefined(),
+  },
   /**
    * Tâche factice (processus qui compte jusqu'à 100) pour vérifier la file : développement et
    * tests uniquement, refusée par l'application empaquetée.

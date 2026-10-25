@@ -48,4 +48,11 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    version: 3,
+    name: 'index de planification des tâches',
+    up: (db) => {
+      db.exec(`CREATE INDEX jobs_queue ON jobs (module, status, priority DESC, created_at, id);`);
+    },
+  },
 ];

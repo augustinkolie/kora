@@ -1,6 +1,7 @@
 import { brand } from '@app/shared';
 import type { BrowserWindow } from 'electron';
 import type { BinaryManager } from '../core/binaries/manager';
+import type { DownloadsService } from '../core/downloads/service';
 import { AppError } from '../core/errors';
 import type { JobQueue } from '../core/jobs/queue';
 import type { SettingsService } from '../core/settings';
@@ -15,6 +16,7 @@ export interface HandlerDeps {
   /** Prêt une fois le manifeste local lu (quelques millisecondes après le démarrage). */
   binaries: Promise<BinaryManager>;
   jobs: JobQueue;
+  downloads: DownloadsService;
   /** Application empaquetée : les canaux `dev:*` sont refusés. */
   isPackaged: boolean;
 }
@@ -30,6 +32,7 @@ export function createHandlers({
   modestHardware,
   binaries,
   jobs,
+  downloads,
   isPackaged,
 }: HandlerDeps): IpcHandlers {
   return {
@@ -80,6 +83,29 @@ export function createHandlers({
     },
     'jobs:remove': ({ jobId }) => {
       jobs.remove(jobId);
+    },
+    'downloads:add': (input) => downloads.add(input),
+    'downloads:default-dir': () => ({ path: downloads.defaultDir() }),
+    'downloads:pick-directory': async (input) => ({
+      path: await downloads.pickDirectory(input?.defaultPath),
+    }),
+    'downloads:pick-torrent': () => downloads.pickTorrent(),
+    'downloads:inspect-magnet': ({ uri }) => downloads.inspectMagnet(uri),
+    'downloads:cancel-inspection': ({ uri }) => {
+      downloads.cancelInspection(uri);
+    },
+    'downloads:add-torrent': (input) => downloads.addTorrent(input),
+    'downloads:open-file': async ({ jobId }) => {
+      await downloads.openFile(jobId);
+    },
+    'downloads:open-folder': async ({ jobId }) => {
+      await downloads.openFolder(jobId);
+    },
+    'downloads:copy-link': ({ jobId }) => {
+      downloads.copyLink(jobId);
+    },
+    'downloads:delete': async (input) => {
+      await downloads.delete(input);
     },
     'dev:create-test-job': ({ durationMs, priority, failAt }) => {
       if (isPackaged) throw new AppError('PERMISSION', 'Réservé au développement.');

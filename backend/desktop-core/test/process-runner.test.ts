@@ -29,6 +29,11 @@ function counterJob(progress?: number, failAt?: number): Job {
   };
 }
 
+/** Contexte de tâche minimal pour appeler un exécuteur directement. */
+function context(signal: AbortSignal, reportProgress: (progress: JobProgress) => void) {
+  return { signal, reportProgress, setTitle: () => {}, setOutput: () => {} };
+}
+
 const alive = (pid: number) => {
   try {
     process.kill(pid, 0);
@@ -95,20 +100,20 @@ describe('compteur de test (processus réel)', () => {
 
   it('compte jusqu’à 100 en publiant sa progression', async () => {
     const progress: JobProgress[] = [];
-    await executor.run(counterJob(), {
-      signal: new AbortController().signal,
-      reportProgress: (p) => progress.push(p),
-    });
+    await executor.run(
+      counterJob(),
+      context(new AbortController().signal, (p) => progress.push(p)),
+    );
     expect(progress).toHaveLength(100);
     expect(progress.at(-1)).toEqual({ ratio: 1 });
   });
 
   it('reprend au pourcentage enregistré', async () => {
     const progress: JobProgress[] = [];
-    await executor.run(counterJob(0.6), {
-      signal: new AbortController().signal,
-      reportProgress: (p) => progress.push(p),
-    });
+    await executor.run(
+      counterJob(0.6),
+      context(new AbortController().signal, (p) => progress.push(p)),
+    );
     expect(progress[0]).toEqual({ ratio: 0.61 });
     expect(progress).toHaveLength(40);
   });
@@ -116,13 +121,13 @@ describe('compteur de test (processus réel)', () => {
   it('s’arrête à l’interruption (pause ou annulation)', async () => {
     const controller = new AbortController();
     const progress: JobProgress[] = [];
-    const run = executor.run(counterJob(), {
-      signal: controller.signal,
-      reportProgress: (p) => {
+    const run = executor.run(
+      counterJob(),
+      context(controller.signal, (p) => {
         progress.push(p);
         if (p.ratio >= 0.1) controller.abort();
-      },
-    });
+      }),
+    );
     await run;
     const count = progress.length;
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -132,10 +137,10 @@ describe('compteur de test (processus réel)', () => {
 
   it('échec du processus : JobFailure avec la dernière ligne d’erreur', async () => {
     await expect(
-      executor.run(counterJob(undefined, 5), {
-        signal: new AbortController().signal,
-        reportProgress: () => {},
-      }),
+      executor.run(
+        counterJob(undefined, 5),
+        context(new AbortController().signal, () => {}),
+      ),
     ).rejects.toSatisfy(
       (error: unknown) =>
         error instanceof JobFailure && /code 3 : échec simulé à 5 %/.test(error.message),

@@ -1,6 +1,6 @@
 import type { Bridge, Job } from '@app/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useJobsStore } from '../src/stores/jobs';
+import { STATUS_FLUSH_MS, useJobsStore } from '../src/stores/jobs';
 
 const job = (id: string, module: Job['module'] = 'test', ratio = 0): Job => ({
   id,
@@ -52,9 +52,17 @@ describe('store des tâches', () => {
     expect(useJobsStore.getState().jobs['01A']?.progress?.ratio).toBe(0.5);
     expect(useJobsStore.getState().jobs.inconnu).toBeUndefined();
 
-    emit('jobs:status', { job: { ...job('01C'), status: 'queued' } });
-    expect(useJobsStore.getState().jobs['01C']?.status).toBe('queued');
+    // Statuts et retraits : appliqués ensemble après un court regroupement.
+    const statusRenders = vi.fn();
+    const off = useJobsStore.subscribe(statusRenders);
+    for (let n = 0; n < 500; n += 1)
+      emit('jobs:status', { job: { ...job(`02${n}`), status: 'queued' } });
     emit('jobs:removed', { jobId: '01A' });
+    expect(useJobsStore.getState().jobs['020']).toBeUndefined();
+    await new Promise((resolve) => setTimeout(resolve, STATUS_FLUSH_MS * 3));
+    off();
+    expect(statusRenders).toHaveBeenCalledTimes(1);
+    expect(useJobsStore.getState().jobs['02499']?.status).toBe('queued');
     expect(useJobsStore.getState().jobs['01A']).toBeUndefined();
   });
 

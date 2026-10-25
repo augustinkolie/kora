@@ -14,6 +14,10 @@ export interface JobContext {
   /** Interrompu à la pause, à l'annulation ou à l'arrêt de l'application. */
   signal: AbortSignal;
   reportProgress: (progress: JobProgress) => void;
+  /** Renomme la tâche (ex. nom de fichier connu une fois le téléchargement lancé). */
+  setTitle: (title: string) => void;
+  /** Enregistre le résultat avant la fin (ex. chemin du fichier, pour reprendre le même). */
+  setOutput: (output: NonNullable<Job['output']>) => void;
 }
 
 /** Exécution des tâches d'un module (enregistrée par le module dans sa phase). */
@@ -41,6 +45,7 @@ export class JobFailure extends Error {
 type StopReason = 'pause' | 'cancel' | 'shutdown';
 
 interface RunningJob {
+  module: JobModule;
   controller: AbortController;
   reason?: StopReason;
 }
@@ -63,8 +68,6 @@ export interface EnqueueOptions {
   input: unknown;
   priority?: JobPriority;
 }
-
-const PRIORITY_ORDER: Record<JobPriority, number> = { high: 0, normal: 1, low: 2 };
 
 const STATUS_LABEL: Record<Job['status'], string> = {
   queued: 'en attente',
@@ -112,20 +115,28 @@ export class JobQueue {
     this.schedule();
   }
 
-  enqueue({ module, title, input, priority = 'normal' }: EnqueueOptions): Job {
-    const job: Job = {
+  enqueue(options: EnqueueOptions): Job {
+    const [job] = this.enqueueMany([options]);
+    if (!job) throw new Error('Tâche non créée');
+    return job;
+  }
+
+  /** Ajout groupé (jusqu'à 500 liens) : une seule transaction, une seule planification. */
+  enqueueMany(list: readonly EnqueueOptions[]): Job[] {
+    const now = Date.now();
+    const jobs = list.map(({ module, title, input, priority = 'normal' }): Job => ({
       id: ulid(),
       module,
       status: 'queued',
       priority,
       title,
       input,
-      createdAt: Date.now(),
-    };
-    this.options.repository.insert(job);
-    this.options.onStatus(job);
+      createdAt: now,
+    }));
+    this.options.repository.insertMany(jobs);
+    for (const job of jobs) this.options.onStatus(job);
     this.schedule();
-    return job;
+    return jobs;
   }
 
   list(module?: JobModule): Job[] {
@@ -190,34 +201,28 @@ export class JobQueue {
     for (const id of this.running.keys()) this.stop(id, 'shutdown');
   }
 
+  /**
+   * Démarre les tâches en attente dans la limite de chaque module. Seuls les modules ayant
+   * des places libres sont interrogés, dans l'ordre priorité puis ancienneté (index SQL) :
+   * le coût ne dépend pas du nombre total de tâches (1 000+ en file, §14).
+   */
   private schedule(): void {
     if (this.stopped) return;
-    const queued = this.options.repository
-      .list()
-      .filter((job) => job.status === 'queued' && this.executors.has(job.module))
-      .sort(
-        (a, b) =>
-          PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority] ||
-          a.createdAt - b.createdAt ||
-          a.id.localeCompare(b.id),
-      );
     const used = new Map<JobModule, number>();
-    for (const id of this.running.keys()) {
-      const module = this.options.repository.get(id)?.module;
-      if (module) used.set(module, (used.get(module) ?? 0) + 1);
+    for (const entry of this.running.values()) {
+      used.set(entry.module, (used.get(entry.module) ?? 0) + 1);
     }
-    for (const job of queued) {
-      const executor = this.executors.get(job.module);
-      if (!executor) continue;
-      const count = used.get(job.module) ?? 0;
-      if (count >= Math.max(1, executor.concurrency())) continue;
-      used.set(job.module, count + 1);
-      void this.execute(job, executor);
+    for (const [module, executor] of this.executors) {
+      const free = Math.max(1, executor.concurrency()) - (used.get(module) ?? 0);
+      if (free <= 0) continue;
+      for (const job of this.options.repository.nextQueued(module, free)) {
+        void this.execute(job, executor);
+      }
     }
   }
 
   private async execute(queued: Job, executor: JobExecutor): Promise<void> {
-    const entry: RunningJob = { controller: new AbortController() };
+    const entry: RunningJob = { module: queued.module, controller: new AbortController() };
     this.running.set(queued.id, entry);
     let job = this.update(queued, { status: 'running', startedAt: queued.startedAt ?? Date.now() });
     if (job.progress) this.liveProgress.set(job.id, job.progress);
@@ -225,6 +230,14 @@ export class JobQueue {
     const context: JobContext = {
       signal: entry.controller.signal,
       reportProgress: (progress) => this.reportProgress(job.id, progress),
+      setTitle: (title) => {
+        if (this.running.has(job.id) && title !== this.get(job.id).title) {
+          job = this.update(this.get(job.id), { title });
+        }
+      },
+      setOutput: (output) => {
+        if (this.running.has(job.id)) job = this.update(this.get(job.id), { output });
+      },
     };
 
     try {

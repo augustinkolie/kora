@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **3**
+Phase en cours : **4**
 
 ---
 
@@ -79,16 +79,22 @@ Phase en cours : **3**
 
 ## Phase 3 — Téléchargements (aria2)
 
-- [ ] Lancement d'aria2 au démarrage (port libre, secret aléatoire, session), redémarrage automatique en cas de plantage
-- [ ] Client JSON-RPC WebSocket + notifications
-- [ ] Ajout de liens multiples, renommage, dossier avec historique, segments
-- [ ] Torrents et magnets avec sélection des fichiers
-- [ ] Liste des tâches virtualisée : nom, taille, progression, vitesse, temps restant, statut, actions
-- [ ] Filtres : En cours / En attente / Terminés / Échecs ; catégories automatiques par extension
-- [ ] Limite de vitesse globale
-- [ ] Actions : ouvrir le fichier, ouvrir le dossier, copier le lien, supprimer (avec ou sans le fichier → corbeille)
-- [ ] Notifications système à la fin d'un téléchargement
-- [ ] **Critères de fin** : télécharger un fichier de 1 Go, couper le courant (tuer le processus), relancer, la tâche reprend sans recommencer ; 1 000 tâches dans la liste restent fluides
+- [x] Lancement d'aria2 au démarrage (port libre, secret aléatoire, session), redémarrage automatique en cas de plantage
+- [x] Client JSON-RPC WebSocket + notifications
+- [x] Ajout de liens multiples, renommage, dossier avec historique, segments
+- [x] Torrents et magnets avec sélection des fichiers
+- [x] Liste des tâches virtualisée : nom, taille, progression, vitesse, temps restant, statut, actions
+- [x] Filtres : En cours / En attente / Terminés / Échecs ; catégories automatiques par extension
+- [x] Limite de vitesse globale
+- [x] Actions : ouvrir le fichier, ouvrir le dossier, copier le lien, supprimer (avec ou sans le fichier → corbeille)
+- [x] Notifications système à la fin d'un téléchargement
+- [x] **Critères de fin** : télécharger un fichier de 1 Go, couper le courant (tuer le processus), relancer, la tâche reprend sans recommencer ; 1 000 tâches dans la liste restent fluides
+
+**Vérifié le 2026-10-25 (Windows 11 x64)** : intégration avec le vrai démon aria2 et un serveur local (téléchargement, pause et reprise sans recommencer, plantage d'aria2 puis redémarrage et reprise, lien introuvable expliqué, renommage, suppression avec corbeille, presse-papiers, limite de vitesse, torrent avec sélection de fichiers) ; `test:e2e` : ajout de liens depuis l'interface, filtres par état et catégorie, copie du lien, pause / reprise, échec expliqué, suppression ; **critère 1 Go** : application entière tuée à ~30 %, relancée, reprise seule, 678 à 722 Mo renvoyés (et non 1 024), fichier final identique octet par octet ; **critère 1 000 tâches** : défilement à 7 200 px/s pendant que les 1 000 téléchargements s'exécutent, image la plus longue 34 à 50 ms (§14 : 50 ms), 15 à 24 lignes dans le DOM. Vérifications réelles sur Internet : métadonnées d'un vrai lien magnet récupérées en 19 s (Big Buck Bunny, libre de droits), puis téléchargement en pair-à-pair des seuls fichiers choisis (sous-titres et affiche ; le film de 276 Mo non téléchargé). Trois défauts trouvés par les tests et corrigés : jeton secret mal placé dans `system.multicall` (lecture groupée jamais fonctionnelle), chemins d'aria2 en `/` sous Windows, erreur de lancement d'aria2 non interceptée (avec le secret RPC dans le message d'erreur Node).
+
+### Reporté
+
+- Fluidité de la liste de 1 000 tâches : conforme mais à la limite (50 ms au pire) sur cette machine ; à mesurer à nouveau sur un PC 4 Go (Phase 14) et à alléger si besoin (lignes plus simples, actions dans un menu).
 
 ## Phase 4 — Médias (yt-dlp)
 

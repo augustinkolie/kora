@@ -58,14 +58,20 @@ export class JobRepository {
   constructor(private readonly db: Db) {}
 
   insert(job: Job): void {
-    this.db
-      .prepare(
-        `INSERT INTO jobs (id, module, status, priority, title, input, output, progress, error,
+    this.insertMany([job]);
+  }
+
+  /** Insertion groupée dans une seule transaction (ajout de centaines de liens). */
+  insertMany(jobs: readonly Job[]): void {
+    const statement = this.db.prepare(
+      `INSERT INTO jobs (id, module, status, priority, title, input, output, progress, error,
                            created_at, started_at, finished_at, updated_at)
          VALUES (@id, @module, @status, @priority, @title, @input, @output, @progress, @error,
                  @createdAt, @startedAt, @finishedAt, @updatedAt)`,
-      )
-      .run(this.params(job));
+    );
+    this.db.transaction(() => {
+      for (const job of jobs) statement.run(this.params(job));
+    })();
   }
 
   /** Enregistre l'état complet de la tâche (statut, progression, résultat, erreur, dates). */
@@ -98,6 +104,17 @@ export class JobRepository {
         ? this.db.prepare('SELECT * FROM jobs WHERE module = ? ORDER BY created_at, id').all(module)
         : this.db.prepare('SELECT * FROM jobs ORDER BY created_at, id').all()
     ) as JobRow[];
+    return rows.map(toJob);
+  }
+
+  /** Prochaines tâches en attente d'un module : priorité décroissante, puis la plus ancienne. */
+  nextQueued(module: JobModule, limit: number): Job[] {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM jobs WHERE status = 'queued' AND module = ?
+         ORDER BY priority DESC, created_at, id LIMIT ?`,
+      )
+      .all(module, limit) as JobRow[];
     return rows.map(toJob);
   }
 

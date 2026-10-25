@@ -150,6 +150,10 @@ test('FFmpeg : coupure réseau en plein téléchargement, puis reprise jusqu’a
 
 test('yt-dlp : un fichier corrompu est rejeté', async () => {
   await page.locator('[data-module="media"]').click();
+  await page
+    .getByRole('dialog', { name: 'Avant de télécharger' })
+    .getByRole('button', { name: 'J’ai compris' })
+    .click();
   const ytdlp = page.locator('[data-binary="yt-dlp"]');
   await ytdlp.getByRole('button', { name: /Installer/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Installer', exact: true }).click();

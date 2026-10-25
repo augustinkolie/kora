@@ -13,12 +13,14 @@ import { startBinaryManager } from './core/binaries';
 import type { BinaryManager } from './core/binaries/manager';
 import { openDatabase, type Db } from './core/db';
 import { DownloadsService } from './core/downloads/service';
+import { JobFiles } from './core/jobs/files';
 import { ProcessRegistry } from './core/jobs/process-registry';
 import { ProcessRunner } from './core/jobs/process-runner';
 import { JobQueue } from './core/jobs/queue';
 import { JobRepository } from './core/jobs/repository';
 import { createTestCounterExecutor } from './core/jobs/test-counter';
 import { createLogger, type Logger } from './core/logger';
+import { MediaService } from './core/media/service';
 import { resolvePaths } from './core/paths';
 import { SettingsService } from './core/settings';
 import { isModestHardware, resolveModestMode } from './core/system';
@@ -179,14 +181,16 @@ function main(): void {
       extraArgs: () => [`--max-overall-download-limit=${settings.get().speedLimit}`],
     });
     aria2 = daemon;
+    const system = createSystemApi({
+      getWindow: () => mainWindow,
+      language: () => settings.get().language,
+    });
+    const files = new JobFiles(queue, system);
     const downloads = new DownloadsService({
       daemon,
       queue,
       settings,
-      system: createSystemApi({
-        getWindow: () => mainWindow,
-        language: () => settings.get().language,
-      }),
+      system,
       torrentsDir: join(paths.userData, 'torrents'),
       logger: log.child('downloads'),
     });
@@ -199,19 +203,50 @@ function main(): void {
     queue.register('downloads', downloads.executor);
     daemon.start();
 
-    queue.start({ resumeInterrupted: settings.get().resumeUnfinishedJobs });
-
     const binaries = startBinaryManager({
       binDir: paths.bin,
       isPackaged: app.isPackaged,
       resourcesPath: process.resourcesPath,
       logger: log.child('binaries'),
       onState: (name, state) => emit('binaries:state', { name, state }),
+      onChecked: (manager) => updateYtDlp(manager),
     });
     binaries.then(
       (manager) => (binaryManager = manager),
       (error: unknown) => log.error('BinaryManager indisponible', error),
     );
+
+    // Médias (§7.2) : yt-dlp et FFmpeg installés à la demande, flux HTTP confiés à aria2.
+    const media = new MediaService({
+      queue,
+      settings,
+      runner,
+      binaries,
+      aria2Path,
+      cacheDir: join(paths.cache, 'yt-dlp'),
+      workDir: join(paths.userData, 'media'),
+      system,
+      logger: log.child('media'),
+    });
+    queue.register('media', media.executor);
+
+    /**
+     * Les sites changent souvent : une version plus récente de yt-dlp (manifeste consulté au plus
+     * une fois par 24 h) est installée sans attendre, mais jamais pendant un téléchargement.
+     */
+    function updateYtDlp(manager: BinaryManager): void {
+      if (manager.state('yt-dlp').status !== 'update-available' || manager.isInstalling('yt-dlp')) {
+        return;
+      }
+      if (queue.list('media').some((job) => job.status === 'running')) return;
+      // TODO(phase-7): jamais sur une connexion mesurée sans l'accord de l'utilisateur (§7.2, §7.8).
+      log.info('Mise à jour de yt-dlp', manager.state('yt-dlp'));
+      manager
+        .install('yt-dlp')
+        .catch((error: unknown) => log.warn('Mise à jour de yt-dlp impossible', error));
+    }
+
+    queue.start({ resumeInterrupted: settings.get().resumeUnfinishedJobs });
 
     const router = createRouter({
       handlers: createHandlers({
@@ -221,7 +256,9 @@ function main(): void {
         modestHardware,
         binaries,
         jobs: queue,
+        files,
         downloads,
+        media,
         isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),

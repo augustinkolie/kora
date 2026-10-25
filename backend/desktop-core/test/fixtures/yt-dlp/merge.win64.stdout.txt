@@ -1,0 +1,14 @@
+[generic] Extracting URL: http://127.0.0.1:52868/clip.mpd
+[generic] clip: Downloading webpage
+[generic] clip: Extracting information
+[info] clip: Downloading 1 format(s): v720+a
+[download] Destination: C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].fv720.mp4
+[download] Writing temporary cookies file to "C:\Users\utilisateur\AppData\Local\Temp\tmpi3tqwwhe.cookies"
+[kora] {"filename": "C:\\Users\\utilisateur\\AppData\\Local\\Temp\\probe2-ZT8RfZ\\clip [clip].fv720.mp4", "status": "finished", "elapsed": 0.7309150695800781, "downloaded_bytes": 347244, "total_bytes": 347244, "speed": 475081.1885702356, "_speed_str": "463.95KiB/s", "_total_bytes_str": " 339.11KiB", "_elapsed_str": "00:00:00", "_percent": 100.0, "_percent_str": "100.0%", "_default_template": "100% of  339.11KiB in 00:00:00 at 463.95KiB/s"}
+[download] Destination: C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].fa.m4a
+[download] Writing temporary cookies file to "C:\Users\utilisateur\AppData\Local\Temp\tmpwb5e8et1.cookies"
+[kora] {"filename": "C:\\Users\\utilisateur\\AppData\\Local\\Temp\\probe2-ZT8RfZ\\clip [clip].fa.m4a", "status": "finished", "elapsed": 0.14720964431762695, "downloaded_bytes": 49992, "total_bytes": 49992, "speed": 339597.31532354455, "_speed_str": "331.64KiB/s", "_total_bytes_str": "  48.82KiB", "_elapsed_str": "00:00:00", "_percent": 100.0, "_percent_str": "100.0%", "_default_template": "100% of   48.82KiB in 00:00:00 at 331.64KiB/s"}
+[Merger] Merging formats into "C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].mp4"
+Deleting original file C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].fv720.mp4 (pass -k to keep)
+Deleting original file C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].fa.m4a (pass -k to keep)
+[info] Writing '%(filepath)s' to: C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\path.txt

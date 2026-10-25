@@ -46,6 +46,8 @@ export interface TestServerOptions {
   /** Octets envoyés par tranche et délai entre tranches : simule une connexion lente. 0 = aussi vite que possible. */
   chunkSize?: number;
   chunkDelayMs?: number;
+  /** Type MIME par chemin (manifestes DASH, flux RSS) ; sinon `application/octet-stream`. */
+  contentTypes?: Record<string, string>;
 }
 
 /**
@@ -57,6 +59,7 @@ export async function startTestServer({
   fallback,
   chunkSize = 16 * 1024,
   chunkDelayMs = 10,
+  contentTypes = {},
 }: TestServerOptions): Promise<TestServer> {
   const sockets = new Set<Socket>();
   const requestedStarts: number[] = [];
@@ -86,7 +89,7 @@ export async function startTestServer({
     res.writeHead(range ? 206 : 200, {
       'Content-Length': end - start + 1,
       'Accept-Ranges': 'bytes',
-      'Content-Type': 'application/octet-stream',
+      'Content-Type': contentTypes[req.url ?? ''] ?? 'application/octet-stream',
       ...(range ? { 'Content-Range': `bytes ${start}-${end}/${body.size}` } : {}),
     });
     let position = start;

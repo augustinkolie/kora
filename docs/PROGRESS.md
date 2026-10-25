@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **4**
+Phase en cours : **5**
 
 ---
 
@@ -98,14 +98,23 @@ Phase en cours : **4**
 
 ## Phase 4 — Médias (yt-dlp)
 
-- [ ] Analyse d'un lien (`-J`) → formats normalisés avec tailles
-- [ ] Boîte de dialogue de choix : onglets Vidéo / Audio, taille affichée par qualité
-- [ ] Téléchargement via aria2 externe + fusion FFmpeg, parsing JSON de progression
-- [ ] Playlists : liste, cases à cocher, une tâche par élément
-- [ ] Bouton « Audio seulement » (MP3 / M4A)
-- [ ] Mise à jour de yt-dlp (max 1 fois / 24 h, jamais sur connexion mesurée sans accord)
-- [ ] Message d'onboarding sur la responsabilité liée aux droits d'auteur
-- [ ] **Critères de fin** : un lien vidéo public est analysé, l'utilisateur choisit 720p, le fichier est téléchargé et fusionné ; une playlist de 10 éléments crée 10 tâches
+- [x] Analyse d'un lien (`-J`) → formats normalisés avec tailles
+- [x] Boîte de dialogue de choix : onglets Vidéo / Audio, taille affichée par qualité
+- [x] Téléchargement via aria2 externe + fusion FFmpeg, parsing JSON de progression
+- [x] Playlists : liste, cases à cocher, une tâche par élément
+- [x] Bouton « Audio seulement » (MP3 / M4A)
+- [x] Mise à jour de yt-dlp (max 1 fois / 24 h, jamais sur connexion mesurée sans accord)
+- [x] Message d'onboarding sur la responsabilité liée aux droits d'auteur
+- [x] **Critères de fin** : un lien vidéo public est analysé, l'utilisateur choisit 720p, le fichier est téléchargé et fusionné ; une playlist de 10 éléments crée 10 tâches
+
+**Vérifié le 2026-10-25 (Windows 11 x64)** : tests unitaires sur de vraies sorties de yt-dlp 2026.10.21 (analyse d'archive.org, de Wikimedia Commons, d'un manifeste DASH et d'un flux RSS ; progression avec aria2 et FFmpeg ; erreurs réelles de YouTube, Vimeo, Dailymotion) ; intégration avec les vrais yt-dlp, FFmpeg et aria2 sur un serveur local : analyse avec tailles, **fusion 720p vérifiée par ffprobe** (H.264 720p + AAC), MP3, playlist de 10 éléments téléchargée, pause puis reprise d'aria2 au milieu du fichier, suppression avec mise à la corbeille des fichiers partiels, lien introuvable expliqué ; `test:e2e` : message sur les droits d'auteur (une seule fois, aussi après relance), **analyse → 720p choisi (taille affichée) → téléchargé et fusionné**, **playlist de 10 éléments → 10 tâches**, « Audio seulement », lien introuvable. Vérification réelle sur Internet : *Elephants Dream* (Wikimedia Commons, libre) analysé en 5 s, 240p annoncé à 22,62 Mo, reçu 22,64 Mo en 1 min 48. Deux défauts trouvés par les sorties réelles et corrigés : la dernière ligne de résumé d'aria2 n'a pas de retour à la ligne (la ligne JSON de yt-dlp s'y collait, progression perdue) ; une vidéo muette sans piste audio séparée était proposée alors que yt-dlp aurait téléchargé une autre qualité.
+
+### Reporté
+
+- Mise à jour de yt-dlp sur connexion mesurée : le réglage « connexion mesurée » arrive en Phase 7 (`TODO(phase-7)` dans `backend/desktop-core/src/index.ts`).
+- Message sur les droits d'auteur : à déplacer dans l'onboarding (Phase 11).
+- YouTube refuse les analyses depuis certaines connexions (« Sign in to confirm you're not a bot ») : message clair affiché ; import de cookies du navigateur non fait (vie privée), à rediscuter avec le porteur du projet.
+- Tailles d'une playlist : non affichées (analyse à plat, une analyse complète par élément coûterait trop de data) ; qualité maximale choisie pour l'ensemble.
 
 ## Phase 5 — Conversion
 

@@ -1,12 +1,18 @@
-import type { Settings } from '@app/shared';
+import type { DownloadCategory, Settings } from '@app/shared';
 import { categoryOf, fileNameFromUrl } from '@app/shared/downloads-values';
 
 /**
- * Dossier proposé (§7.1) : celui mémorisé pour la catégorie du fichier, sinon le dossier par
- * défaut des réglages, sinon le dossier Téléchargements du système.
+ * Dossier proposé (§7.1) : celui mémorisé pour la catégorie (déduite du nom du fichier, ou
+ * donnée : vidéo, audio), sinon le dossier par défaut des réglages, sinon le dossier
+ * Téléchargements du système.
  */
-export function suggestedDir(settings: Settings, systemDefault: string, fileName?: string): string {
-  const category = fileName ? categoryOf(fileName) : 'other';
+export function suggestedDir(
+  settings: Settings,
+  systemDefault: string,
+  file?: string | { category: DownloadCategory },
+): string {
+  const category =
+    typeof file === 'object' ? file.category : file ? categoryOf(file) : ('other' as const);
   return (
     (category !== 'other' ? settings.categoryDirs[category] : undefined) ??
     settings.downloadDir ??

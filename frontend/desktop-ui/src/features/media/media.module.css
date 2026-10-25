@@ -1,0 +1,40 @@
+.analyzeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 880px;
+  padding: var(--space-4) var(--space-8) 0;
+}
+
+.urlField {
+  flex: 1;
+  min-width: 280px;
+}
+
+/* Aligné sur le champ, sous son libellé. */
+.analyzeButtons,
+.analyzing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: 24px;
+}
+
+.analyzing {
+  min-width: 280px;
+}
+
+.analyzing > :first-child {
+  width: 120px;
+}
+
+.tabPanel {
+  padding-top: var(--space-3);
+}
+
+.notice {
+  max-width: 52ch;
+  color: var(--text);
+  line-height: 1.5;
+}

@@ -14,6 +14,7 @@ import {
   PageHeader,
   Pattern,
   ProgressBar,
+  RadioGroup,
   Select,
   Switch,
   Tabs,
@@ -63,6 +64,7 @@ export default function ComponentsPage() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [tab, setTab] = useState<'active' | 'queued' | 'done'>('active');
   const [metered, setMetered] = useState(true);
+  const [quality, setQuality] = useState('720');
   const [files, setFiles] = useState<string[]>([]);
 
   const rows = useMemo<DemoRow[]>(
@@ -168,6 +170,20 @@ export default function ComponentsPage() {
             description="Aucune mise à jour automatique"
             checked={metered}
             onCheckedChange={setMetered}
+          />
+        </Demo>
+
+        <Demo name="RadioGroup">
+          <RadioGroup
+            label="Qualité"
+            value={quality}
+            onValueChange={setQuality}
+            options={[
+              { value: '1080', label: '1080p', detail: 'MP4 · ≈ 412 Mo' },
+              { value: '720', label: '720p', detail: 'MP4 · ≈ 198 Mo' },
+              { value: '360', label: '360p', detail: 'MP4 · ≈ 61 Mo' },
+              { value: '144', label: '144p', detail: 'Taille inconnue', disabled: true },
+            ]}
           />
         </Demo>
 

@@ -159,6 +159,15 @@ export class BinaryManager {
     this.running.get(name)?.abort();
   }
 
+  currentManifest(): BinaryManifest {
+    return this.manifest;
+  }
+
+  /** Une installation (ou mise à jour) de ce binaire est en cours. */
+  isInstalling(name: BinaryName): boolean {
+    return this.running.has(name);
+  }
+
   /**
    * Remplace le manifeste (version distante plus récente) et recalcule les états.
    * Ignoré pendant une installation : il sera pris en compte au prochain démarrage.
@@ -304,10 +313,15 @@ export class BinaryManager {
     await rename(`${recordFile}.tmp`, recordFile);
     this.installed.set(name, record);
 
-    // Anciennes versions et archive : plus utiles.
+    // Anciennes versions et archive : plus utiles. Une ancienne version encore en cours
+    // d'exécution (analyse yt-dlp) ne peut pas être effacée sous Windows : elle le sera à la
+    // prochaine installation, sans faire échouer celle-ci.
     for (const dir of await readdir(join(this.options.binDir, name))) {
       if (dir !== version && dir !== 'installed.json') {
-        await rm(join(this.options.binDir, name, dir), { recursive: true, force: true });
+        await rm(join(this.options.binDir, name, dir), { recursive: true, force: true }).catch(
+          (error: unknown) =>
+            this.options.logger?.warn('Ancienne version non supprimée', { name, dir, error }),
+        );
       }
     }
     await rm(archivePath, { force: true });

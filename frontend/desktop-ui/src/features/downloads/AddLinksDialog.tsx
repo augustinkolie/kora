@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '../../api/bridge';
 import { useSettings } from '../../stores/settings';
-import { DirectoryField } from './DirectoryField';
-import styles from './downloads.module.css';
-import { fileNameFromUrl, parseLinks, suggestedDir } from './suggestedDir';
+import { DirectoryField } from '../../app/transfers/DirectoryField';
+import styles from '../../app/transfers/transfers.module.css';
+import { fileNameFromUrl, parseLinks, suggestedDir } from '../../app/transfers/suggestedDir';
 
 const MAX_LINKS = 500;
 

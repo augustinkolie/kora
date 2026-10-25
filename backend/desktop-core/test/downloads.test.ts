@@ -10,6 +10,7 @@ import { executableFileName } from '../src/core/binaries/platform';
 import { openDatabase, type Db } from '../src/core/db';
 import { DownloadsService, type SystemApi } from '../src/core/downloads/service';
 import { bencode } from '../src/core/downloads/torrent';
+import { JobFiles, type FileSystemApi } from '../src/core/jobs/files';
 import { JobQueue } from '../src/core/jobs/queue';
 import { JobRepository } from '../src/core/jobs/repository';
 import { SettingsService } from '../src/core/settings';
@@ -34,7 +35,9 @@ let daemon: Aria2Daemon;
 let queue: JobQueue;
 let settings: SettingsService;
 let service: DownloadsService;
-let system: SystemApi & { trashed: string[]; clipboard: string[]; notified: string[] };
+let files: JobFiles;
+let system: SystemApi &
+  FileSystemApi & { trashed: string[]; clipboard: string[]; notified: string[] };
 
 const waitFor = async (condition: () => boolean, timeoutMs = 30_000) => {
   const started = Date.now();
@@ -86,6 +89,7 @@ beforeEach(async () => {
     system,
     torrentsDir: join(dir, 'torrents'),
   });
+  files = new JobFiles(queue, system);
   queue.register('downloads', service.executor);
   daemon.start();
   await daemon.ready();
@@ -191,7 +195,7 @@ describe('Téléchargements (intégration aria2)', () => {
         await service.add({ urls: [server.url('/video.mp4')], dir: downloadDir, segments: 4 })
       ).jobIds as [string];
       await waitFor(() => (queue.get(id).progress?.bytesDone ?? 0) > 1024 * 1024);
-      await service.delete({ jobId: id, deleteFile: true });
+      await files.delete({ jobId: id, deleteFile: true });
       expect(() => queue.get(id)).toThrow();
       expect(system.trashed).toContain(join(downloadDir, 'video.mp4'));
       expect(existsSync(join(downloadDir, 'video.mp4'))).toBe(false);
@@ -202,7 +206,7 @@ describe('Téléchargements (intégration aria2)', () => {
     const [id] = (
       await service.add({ urls: [server.url('/doc.pdf')], dir: downloadDir, segments: 1 })
     ).jobIds as [string];
-    service.copyLink(id);
+    files.copyLink(id);
     expect(system.clipboard).toEqual([server.url('/doc.pdf')]);
   });
 

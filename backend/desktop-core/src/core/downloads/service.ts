@@ -3,8 +3,6 @@ import {
   categoryOf,
   downloadInputSchema,
   fileNameFromUrl,
-  finishedJobStatuses,
-  RECENT_DIRS_MAX,
   type DownloadInput,
   type IpcInput,
   type Job,
@@ -17,6 +15,7 @@ import type { z } from 'zod';
 import type { Aria2Daemon } from '../aria2/daemon';
 import type { Aria2Rpc } from '../aria2/rpc';
 import { AppError } from '../errors';
+import { ensureDirectory, rememberDirectory } from '../jobs/directories';
 import { JobFailure, type JobExecutor, type JobQueue } from '../jobs/queue';
 import type { Logger } from '../logger';
 import type { SettingsService } from '../settings';
@@ -24,15 +23,14 @@ import { downloadFailure } from './errors';
 import { magnetInfoHash, parseTorrent, TorrentError, type TorrentInfo } from './torrent';
 import { Aria2Tracker, type Aria2Status } from './tracker';
 
-/** API du système fournies par Electron (injectées : le service reste testable sans Electron). */
+/**
+ * API du système fournies par Electron (injectées : le service reste testable sans Electron).
+ * Les actions sur les fichiers des tâches sont dans `JobFiles`, communes à tous les modules.
+ */
 export interface SystemApi {
   downloadsPath: () => string;
   pickDirectory: (defaultPath?: string) => Promise<string | null>;
   pickTorrentFile: () => Promise<string | null>;
-  openPath: (path: string) => Promise<string>;
-  showItemInFolder: (path: string) => void;
-  trashItem: (path: string) => Promise<void>;
-  writeClipboard: (text: string) => void;
   notifyCompleted: (job: Job) => void;
 }
 
@@ -105,7 +103,7 @@ export class DownloadsService {
   }
 
   async add(input: z.output<typeof addDownloadsInputSchema>): Promise<{ jobIds: string[] }> {
-    const dir = await this.ensureDirectory(input.dir);
+    const dir = await ensureDirectory(input.dir);
     const jobs = this.options.queue.enqueueMany(
       input.urls.map((url) => {
         const fileName = input.fileName ?? fileNameFromUrl(url);
@@ -123,9 +121,10 @@ export class DownloadsService {
         };
       }),
     );
-    this.rememberDirectory(
+    rememberDirectory(
+      this.options.settings,
       dir,
-      input.urls.map((url) => input.fileName ?? fileNameFromUrl(url) ?? ''),
+      input.urls.map((url) => categoryOf(input.fileName ?? fileNameFromUrl(url) ?? '')),
     );
     return { jobIds: jobs.map((job) => job.id) };
   }
@@ -203,7 +202,7 @@ export class DownloadsService {
     if (selectFiles.some((index) => !indices.has(index))) {
       throw new AppError('VALIDATION', 'Sélection de fichiers invalide.');
     }
-    const target = await this.ensureDirectory(dir);
+    const target = await ensureDirectory(dir);
     const all = selectFiles.length === inspection.info.files.length;
     const input: DownloadInput = {
       kind: 'torrent',
@@ -217,53 +216,12 @@ export class DownloadsService {
       title: inspection.info.name,
       input,
     });
-    this.rememberDirectory(
+    rememberDirectory(
+      this.options.settings,
       target,
-      inspection.info.files.map((file) => file.path),
+      inspection.info.files.map((file) => categoryOf(file.path)),
     );
     return { jobId: job.id };
-  }
-
-  async openFile(jobId: string): Promise<void> {
-    const job = this.options.queue.get(jobId);
-    const path = job.output?.path;
-    if (job.status !== 'completed' || !path || !existsSync(path)) {
-      throw new AppError('NOT_FOUND', 'Le fichier n’existe plus à cet emplacement.');
-    }
-    const error = await this.options.system.openPath(path);
-    if (error) throw new AppError('NOT_FOUND', 'Aucun programme ne permet d’ouvrir ce fichier.');
-  }
-
-  async openFolder(jobId: string): Promise<void> {
-    const job = this.options.queue.get(jobId);
-    const path = job.output?.path;
-    if (path && existsSync(path)) {
-      this.options.system.showItemInFolder(path);
-      return;
-    }
-    const dir = this.inputOf(job).dir;
-    if (!existsSync(dir)) throw new AppError('NOT_FOUND', 'Ce dossier n’existe plus.');
-    await this.options.system.openPath(dir);
-  }
-
-  copyLink(jobId: string): void {
-    const input = this.inputOf(this.options.queue.get(jobId));
-    this.options.system.writeClipboard(input.kind === 'uri' ? input.url : input.source);
-  }
-
-  /** Retire le téléchargement ; s'il est en cours, il est d'abord annulé. Corbeille, jamais suppression définitive (§7.6). */
-  async delete({ jobId, deleteFile }: { jobId: string; deleteFile: boolean }): Promise<void> {
-    let job = this.options.queue.get(jobId);
-    if (!finishedJobStatuses.includes(job.status)) {
-      this.options.queue.cancel(jobId);
-      job = await this.waitUntilFinished(jobId);
-    }
-    if (deleteFile && job.output?.path) {
-      for (const path of [job.output.path, `${job.output.path}.aria2`]) {
-        if (existsSync(path)) await this.options.system.trashItem(path);
-      }
-    }
-    this.options.queue.remove(jobId);
   }
 
   /** Applique la limite de vitesse globale (0 = illimitée). */
@@ -403,43 +361,9 @@ export class DownloadsService {
     };
   }
 
-  private async ensureDirectory(dir: string): Promise<string> {
-    try {
-      await mkdir(dir, { recursive: true });
-      if (!(await stat(dir)).isDirectory()) throw new Error('pas un dossier');
-      return dir;
-    } catch {
-      throw new AppError('PERMISSION', 'Ce dossier n’est pas accessible. Choisissez-en un autre.');
-    }
-  }
-
-  /** Historique des 5 derniers dossiers et dossier mémorisé par catégorie (§7.1). */
-  private rememberDirectory(dir: string, fileNames: readonly string[]): void {
-    const current = this.options.settings.get();
-    const recentDirs = [dir, ...current.recentDirs.filter((entry) => entry !== dir)].slice(
-      0,
-      RECENT_DIRS_MAX,
-    );
-    const categoryDirs = { ...current.categoryDirs };
-    for (const name of fileNames) {
-      const category = categoryOf(name);
-      if (category !== 'other') categoryDirs[category] = dir;
-    }
-    this.options.settings.set({ recentDirs, categoryDirs });
-  }
-
   private inputOf(job: Job): DownloadInput {
     const parsed = downloadInputSchema.safeParse(job.input);
     if (!parsed.success) throw new AppError('VALIDATION', 'Téléchargement illisible.');
     return parsed.data;
-  }
-
-  private async waitUntilFinished(jobId: string): Promise<Job> {
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-      const job = this.options.queue.get(jobId);
-      if (finishedJobStatuses.includes(job.status)) return job;
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    throw new AppError('INTERNAL', 'Le téléchargement ne s’arrête pas. Réessayez.');
   }
 }

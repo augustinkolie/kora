@@ -12,6 +12,7 @@ import {
   jobSchema,
   jobStatusChangeSchema,
 } from '../jobs.ts';
+import { addMediaInputSchema, mediaAnalysisSchema, mediaUrlSchema } from '../media.ts';
 import { settingsPatchSchema, settingsSchema } from '../settings.ts';
 
 const jobIdInput = z.object({ jobId: z.string().min(1).max(64) }).strict();
@@ -84,6 +85,17 @@ export const ipcContract = {
   'jobs:retry': { input: jobIdInput, output: z.undefined() },
   /** Retire de la liste une tâche terminée, en échec ou annulée. */
   'jobs:remove': { input: jobIdInput, output: z.undefined() },
+  /** Ouvre le fichier produit par une tâche terminée (téléchargement, média…). */
+  'jobs:open-file': { input: jobIdInput, output: z.undefined() },
+  /** Montre le fichier dans son dossier, ou ouvre le dossier de destination. */
+  'jobs:open-folder': { input: jobIdInput, output: z.undefined() },
+  /** Copie le lien d'origine dans le presse-papiers du système. */
+  'jobs:copy-link': { input: jobIdInput, output: z.undefined() },
+  /** Retire la tâche (annulée si elle est en cours) ; fichier mis à la corbeille si demandé. */
+  'jobs:delete': {
+    input: z.object({ jobId: z.string().min(1).max(64), deleteFile: z.boolean() }).strict(),
+    output: z.undefined(),
+  },
   /** Ajoute un ou plusieurs liens (un téléchargement par lien, §7.1). */
   'downloads:add': {
     input: addDownloadsInputSchema,
@@ -118,13 +130,19 @@ export const ipcContract = {
       .strict(),
     output: z.object({ jobId: z.string() }),
   },
-  'downloads:open-file': { input: jobIdInput, output: z.undefined() },
-  'downloads:open-folder': { input: jobIdInput, output: z.undefined() },
-  'downloads:copy-link': { input: jobIdInput, output: z.undefined() },
-  /** Retire le téléchargement (annulé s'il est en cours) ; fichier mis à la corbeille si demandé. */
-  'downloads:delete': {
-    input: z.object({ jobId: z.string().min(1).max(64), deleteFile: z.boolean() }).strict(),
+  /** Analyse un lien avec yt-dlp (§7.2) : qualités et tailles, ou éléments d'une playlist. */
+  'media:analyze': {
+    input: z.object({ url: mediaUrlSchema }).strict(),
+    output: mediaAnalysisSchema,
+  },
+  'media:cancel-analysis': {
+    input: z.object({ url: mediaUrlSchema }).strict(),
     output: z.undefined(),
+  },
+  /** Une tâche par vidéo (élément coché d'une playlist), avec la qualité choisie. */
+  'media:add': {
+    input: addMediaInputSchema,
+    output: z.object({ jobIds: z.array(z.string()) }),
   },
   /**
    * Tâche factice (processus qui compte jusqu'à 100) pour vérifier la file : développement et

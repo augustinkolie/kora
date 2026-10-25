@@ -209,14 +209,6 @@
     "addTorrent": "Torrent ou magnet",
     "emptyTitle": "Aucun téléchargement",
     "emptyDescription": "Collez un ou plusieurs liens : le téléchargement reprend tout seul après une coupure.",
-    "filters": {
-      "label": "Filtrer les téléchargements",
-      "all": "Tous",
-      "running": "En cours",
-      "waiting": "En attente",
-      "completed": "Terminés",
-      "failed": "Échecs"
-    },
     "category": {
       "label": "Catégorie",
       "all": "Toutes les catégories",
@@ -230,26 +222,6 @@
     "speedLimit": {
       "label": "Vitesse maximale",
       "unlimited": "Illimitée"
-    },
-    "columns": {
-      "name": "Nom",
-      "size": "Taille",
-      "progress": "Progression",
-      "speed": "Vitesse",
-      "eta": "Restant",
-      "status": "État",
-      "actions": "Actions"
-    },
-    "actions": {
-      "pause": "Mettre en pause « {{name}} »",
-      "resume": "Reprendre « {{name}} »",
-      "retry": "Relancer « {{name}} »",
-      "open": "Ouvrir « {{name}} »",
-      "folder": "Ouvrir le dossier de « {{name}} »",
-      "copy": "Copier le lien de « {{name}} »",
-      "delete": "Supprimer « {{name}} »",
-      "copied": "Lien copié.",
-      "error": "Action impossible."
     },
     "addDialog": {
       "title": "Ajouter des liens",
@@ -272,11 +244,6 @@
       "added_other": "{{count}} téléchargements ajoutés.",
       "error": "Les liens n’ont pas pu être ajoutés."
     },
-    "directory": {
-      "label": "Dossier",
-      "browse": "Parcourir…",
-      "hint": "Le dossier est mémorisé pour ce type de fichier."
-    },
     "torrent": {
       "title": "Torrent ou magnet",
       "description": "Choisissez les fichiers à télécharger avant de commencer.",
@@ -296,6 +263,41 @@
       "submit": "Télécharger",
       "added": "Torrent ajouté.",
       "error": "Le torrent n’a pas pu être lu."
+    }
+  },
+  "transfers": {
+    "filters": {
+      "label": "Filtrer la liste",
+      "all": "Tous",
+      "running": "En cours",
+      "waiting": "En attente",
+      "completed": "Terminés",
+      "failed": "Échecs"
+    },
+    "columns": {
+      "name": "Nom",
+      "size": "Taille",
+      "progress": "Progression",
+      "speed": "Vitesse",
+      "eta": "Restant",
+      "status": "État",
+      "actions": "Actions"
+    },
+    "actions": {
+      "pause": "Mettre en pause « {{name}} »",
+      "resume": "Reprendre « {{name}} »",
+      "retry": "Relancer « {{name}} »",
+      "open": "Ouvrir « {{name}} »",
+      "folder": "Ouvrir le dossier de « {{name}} »",
+      "copy": "Copier le lien de « {{name}} »",
+      "delete": "Supprimer « {{name}} »",
+      "copied": "Lien copié.",
+      "error": "Action impossible."
+    },
+    "directory": {
+      "label": "Dossier",
+      "browse": "Parcourir…",
+      "hint": "Le dossier est mémorisé pour ce type de fichier."
     },
     "deleteDialog": {
       "title": "Supprimer ce téléchargement ?",
@@ -305,5 +307,57 @@
       "cancel": "Annuler"
     },
     "unknownSize": "—"
+  },
+  "media": {
+    "urlLabel": "Lien de la vidéo ou de la playlist",
+    "urlPlaceholder": "https://…",
+    "urlInvalid": "Collez un lien qui commence par http:// ou https://.",
+    "analyze": "Analyser",
+    "audioOnly": "Audio seulement",
+    "analyzing": "Analyse du lien…",
+    "cancel": "Annuler",
+    "analyzeError": "Le lien n’a pas pu être analysé.",
+    "emptyTitle": "Aucun média",
+    "emptyDescription": "Collez le lien d’une vidéo ou d’une playlist : la taille de chaque qualité s’affiche avant de télécharger.",
+    "pasteLink": "Coller un lien",
+    "notice": {
+      "title": "Avant de télécharger",
+      "body": "Ne téléchargez que des contenus que vous avez le droit de copier : les vôtres, ceux sous licence libre ou ceux dont l’auteur l’autorise. Vous êtes responsable du respect des droits d’auteur et des conditions d’utilisation des sites.",
+      "confirm": "J’ai compris"
+    },
+    "choice": {
+      "tabs": "Type de téléchargement",
+      "video": "Vidéo",
+      "audio": "Audio",
+      "quality": "Qualité",
+      "format": "Format",
+      "best": "Meilleure qualité",
+      "unknownSize": "Taille inconnue",
+      "approx": "≈ {{size}}",
+      "mp3": "MP3 — lu partout",
+      "m4a": "M4A (AAC) — même qualité, souvent plus léger",
+      "noVideo": "Ce lien ne propose pas de vidéo : choisissez un format audio.",
+      "noAudio": "Ce lien ne propose pas d’audio.",
+      "submit": "Télécharger",
+      "added": "Téléchargement ajouté.",
+      "error": "Le téléchargement n’a pas pu être ajouté."
+    },
+    "playlist": {
+      "description_one": "Playlist · {{count}} élément",
+      "description_other": "Playlist · {{count}} éléments",
+      "truncated": "Seuls les 1 000 premiers éléments sont proposés.",
+      "items": "Éléments de la playlist",
+      "selectAll": "Tout sélectionner",
+      "selected_one": "{{count}} élément sélectionné",
+      "selected_other": "{{count}} éléments sélectionnés",
+      "noneSelected": "Sélectionnez au moins un élément.",
+      "quality": "Qualité maximale",
+      "qualityHint": "Chaque vidéo est téléchargée dans cette qualité, ou la plus proche en dessous.",
+      "upTo": "Jusqu’à {{label}}",
+      "submit_one": "Télécharger {{count}} élément",
+      "submit_other": "Télécharger {{count}} éléments",
+      "added_one": "{{count}} téléchargement ajouté.",
+      "added_other": "{{count}} téléchargements ajoutés."
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { brand, type BinaryName, type BinaryState } from '@app/shared';
-import { readFile } from 'node:fs/promises';
+import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import embeddedManifest from '../../../resources/binaries/manifest.json';
 import type { Logger } from '../logger';
@@ -14,6 +14,35 @@ export interface StartBinariesOptions {
   resourcesPath: string;
   logger: Logger;
   onState: (name: BinaryName, state: BinaryState) => void;
+  /** Après le démarrage, puis après chaque consultation du manifeste distant (mises à jour). */
+  onChecked?: (manager: BinaryManager) => void;
+}
+
+/** Le manifeste distant est consulté au plus une fois par 24 h (§7.2 : mises à jour de yt-dlp). */
+export const MANIFEST_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** L'échéance est réévaluée toutes les heures quand l'application reste ouverte. */
+const RECHECK_TIMER_MS = 60 * 60 * 1000;
+
+export function isCheckDue(lastCheckedAt: number | undefined, now: number): boolean {
+  return (
+    lastCheckedAt === undefined ||
+    now - lastCheckedAt >= MANIFEST_CHECK_INTERVAL_MS ||
+    now < lastCheckedAt
+  );
+}
+
+async function readLastCheck(file: string): Promise<number | undefined> {
+  try {
+    const value = (JSON.parse(await readFile(file, 'utf8')) as { checkedAt?: unknown }).checkedAt;
+    return typeof value === 'number' ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function writeLastCheck(file: string, checkedAt: number): Promise<void> {
+  await writeFile(`${file}.tmp`, JSON.stringify({ checkedAt }));
+  await rename(`${file}.tmp`, file);
 }
 
 /** aria2c embarqué : `resources/bin/` une fois empaqueté, `resources/bin/<cible>/` en développement. */
@@ -41,7 +70,7 @@ function remoteManifestUrl(): string | undefined {
 
 /**
  * Démarre le BinaryManager à partir du manifeste local (immédiat), puis consulte le manifeste
- * distant en arrière-plan sans jamais retarder l'interface.
+ * distant en arrière-plan (au plus une fois par 24 h) sans jamais retarder l'interface.
  */
 export async function startBinaryManager(options: StartBinariesOptions): Promise<BinaryManager> {
   const { logger, binDir } = options;
@@ -61,21 +90,37 @@ export async function startBinaryManager(options: StartBinariesOptions): Promise
   await manager.init();
   logger.info(`Binaires : manifeste révision ${manifest.revision}`, manager.status());
 
+  options.onChecked?.(manager);
+
   const url = override ? undefined : remoteManifestUrl();
   if (url) {
-    fetchNewerManifest({ url, cacheFile, current: manifest })
-      .then((newer) => {
-        if (!newer)
-          logger.info(`Manifeste distant consulté : révision ${manifest.revision} à jour`);
+    const stampFile = join(binDir, 'manifest-checked.json');
+    let checking = false;
+    const check = async () => {
+      if (checking || !isCheckDue(await readLastCheck(stampFile), Date.now())) return;
+      checking = true;
+      try {
+        const current = manager.currentManifest();
+        const newer = await fetchNewerManifest({ url, cacheFile, current });
+        // Hors ligne : nouvel essai à la prochaine échéance horaire, l'horodatage n'est pas écrit.
+        await writeLastCheck(stampFile, Date.now());
+        if (!newer) logger.info(`Manifeste distant consulté : révision ${current.revision} à jour`);
         else if (manager.setManifest(newer)) {
           logger.info(`Manifeste distant révision ${newer.revision} appliqué`);
         }
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         logger.info('Manifeste distant indisponible, copie locale utilisée', {
           reason: error instanceof Error ? error.message : String(error),
         });
-      });
+      } finally {
+        checking = false;
+      }
+    };
+    // Chaque heure : nouvelle consultation si elle est due, puis nouvel essai des mises à jour
+    // reportées (ex. yt-dlp, jamais remplacé pendant un téléchargement).
+    const tick = () => void check().finally(() => options.onChecked?.(manager));
+    tick();
+    setInterval(tick, RECHECK_TIMER_MS).unref();
   }
   return manager;
 }

@@ -1,6 +1,7 @@
 import type { Job, Language } from '@app/shared';
 import { app, clipboard, dialog, Notification, shell, type BrowserWindow } from 'electron';
 import type { SystemApi } from './core/downloads/service';
+import type { FileSystemApi } from './core/jobs/files';
 
 /** Textes des notifications du système (le processus principal n'a pas l'i18n du frontend). */
 const TEXTS: Record<Language, { completed: string; torrent: string; pickFolder: string }> = {
@@ -12,11 +13,11 @@ const TEXTS: Record<Language, { completed: string; torrent: string; pickFolder: 
   en: { completed: 'Download complete', torrent: 'Torrent file', pickFolder: 'Choose the folder' },
 };
 
-/** API du système (dialogues, shell, presse-papiers, notifications) pour le module Téléchargements. */
+/** API du système (dialogues, shell, corbeille, presse-papiers, notifications) pour les modules. */
 export function createSystemApi(options: {
   getWindow: () => BrowserWindow | undefined;
   language: () => Language;
-}): SystemApi {
+}): SystemApi & FileSystemApi {
   const texts = () => TEXTS[options.language()];
   return {
     downloadsPath: () => app.getPath('downloads'),

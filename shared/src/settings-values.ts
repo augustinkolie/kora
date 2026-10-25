@@ -32,6 +32,8 @@ export interface Settings {
   segments: number;
   /** Notification du système à la fin d'un téléchargement. */
   notifyOnComplete: boolean;
+  /** Message sur les droits d'auteur du module Médias déjà lu (affiché une seule fois, §7.2). */
+  mediaNoticeSeen: boolean;
 }
 
 export const defaultSettings: Readonly<Settings> = {
@@ -46,4 +48,5 @@ export const defaultSettings: Readonly<Settings> = {
   speedLimit: 0,
   segments: 16,
   notifyOnComplete: true,
+  mediaNoticeSeen: false,
 };

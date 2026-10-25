@@ -209,14 +209,6 @@
     "addTorrent": "Torrent or magnet",
     "emptyTitle": "No downloads",
     "emptyDescription": "Paste one or more links: downloads resume on their own after an interruption.",
-    "filters": {
-      "label": "Filter downloads",
-      "all": "All",
-      "running": "Running",
-      "waiting": "Waiting",
-      "completed": "Completed",
-      "failed": "Failed"
-    },
     "category": {
       "label": "Category",
       "all": "All categories",
@@ -230,26 +222,6 @@
     "speedLimit": {
       "label": "Maximum speed",
       "unlimited": "Unlimited"
-    },
-    "columns": {
-      "name": "Name",
-      "size": "Size",
-      "progress": "Progress",
-      "speed": "Speed",
-      "eta": "Left",
-      "status": "Status",
-      "actions": "Actions"
-    },
-    "actions": {
-      "pause": "Pause “{{name}}”",
-      "resume": "Resume “{{name}}”",
-      "retry": "Retry “{{name}}”",
-      "open": "Open “{{name}}”",
-      "folder": "Open the folder of “{{name}}”",
-      "copy": "Copy the link of “{{name}}”",
-      "delete": "Delete “{{name}}”",
-      "copied": "Link copied.",
-      "error": "Action not possible."
     },
     "addDialog": {
       "title": "Add links",
@@ -272,11 +244,6 @@
       "added_other": "{{count}} downloads added.",
       "error": "The links could not be added."
     },
-    "directory": {
-      "label": "Folder",
-      "browse": "Browse…",
-      "hint": "The folder is remembered for this type of file."
-    },
     "torrent": {
       "title": "Torrent or magnet",
       "description": "Choose the files to download before starting.",
@@ -296,6 +263,41 @@
       "submit": "Download",
       "added": "Torrent added.",
       "error": "The torrent could not be read."
+    }
+  },
+  "transfers": {
+    "filters": {
+      "label": "Filter the list",
+      "all": "All",
+      "running": "Running",
+      "waiting": "Waiting",
+      "completed": "Completed",
+      "failed": "Failed"
+    },
+    "columns": {
+      "name": "Name",
+      "size": "Size",
+      "progress": "Progress",
+      "speed": "Speed",
+      "eta": "Left",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "pause": "Pause “{{name}}”",
+      "resume": "Resume “{{name}}”",
+      "retry": "Retry “{{name}}”",
+      "open": "Open “{{name}}”",
+      "folder": "Open the folder of “{{name}}”",
+      "copy": "Copy the link of “{{name}}”",
+      "delete": "Delete “{{name}}”",
+      "copied": "Link copied.",
+      "error": "Action not possible."
+    },
+    "directory": {
+      "label": "Folder",
+      "browse": "Browse…",
+      "hint": "The folder is remembered for this type of file."
     },
     "deleteDialog": {
       "title": "Delete this download?",
@@ -305,5 +307,57 @@
       "cancel": "Cancel"
     },
     "unknownSize": "—"
+  },
+  "media": {
+    "urlLabel": "Video or playlist link",
+    "urlPlaceholder": "https://…",
+    "urlInvalid": "Paste a link that starts with http:// or https://.",
+    "analyze": "Analyze",
+    "audioOnly": "Audio only",
+    "analyzing": "Analyzing the link…",
+    "cancel": "Cancel",
+    "analyzeError": "The link could not be analyzed.",
+    "emptyTitle": "No media",
+    "emptyDescription": "Paste a video or playlist link: the size of each quality is shown before downloading.",
+    "pasteLink": "Paste a link",
+    "notice": {
+      "title": "Before you download",
+      "body": "Only download content you have the right to copy: your own, content under a free license, or content whose author allows it. You are responsible for respecting copyright and the terms of use of websites.",
+      "confirm": "I understand"
+    },
+    "choice": {
+      "tabs": "Download type",
+      "video": "Video",
+      "audio": "Audio",
+      "quality": "Quality",
+      "format": "Format",
+      "best": "Best quality",
+      "unknownSize": "Unknown size",
+      "approx": "≈ {{size}}",
+      "mp3": "MP3 — plays everywhere",
+      "m4a": "M4A (AAC) — same quality, often smaller",
+      "noVideo": "This link has no video: choose an audio format.",
+      "noAudio": "This link has no audio.",
+      "submit": "Download",
+      "added": "Download added.",
+      "error": "The download could not be added."
+    },
+    "playlist": {
+      "description_one": "Playlist · {{count}} item",
+      "description_other": "Playlist · {{count}} items",
+      "truncated": "Only the first 1,000 items are offered.",
+      "items": "Playlist items",
+      "selectAll": "Select all",
+      "selected_one": "{{count}} item selected",
+      "selected_other": "{{count}} items selected",
+      "noneSelected": "Select at least one item.",
+      "quality": "Maximum quality",
+      "qualityHint": "Each video is downloaded in this quality, or the closest one below.",
+      "upTo": "Up to {{label}}",
+      "submit_one": "Download {{count}} item",
+      "submit_other": "Download {{count}} items",
+      "added_one": "{{count}} download added.",
+      "added_other": "{{count}} downloads added."
+    }
   }
 }

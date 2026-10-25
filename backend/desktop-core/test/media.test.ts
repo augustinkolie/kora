@@ -1,0 +1,245 @@
+// Intégration du module Médias : vrais yt-dlp, FFmpeg et aria2, vraie file des tâches, serveur local.
+import type { Job } from '@app/shared';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { BinaryManager } from '../src/core/binaries/manager';
+import { executableFileName } from '../src/core/binaries/platform';
+import { openDatabase, type Db } from '../src/core/db';
+import { AppError } from '../src/core/errors';
+import { JobFiles } from '../src/core/jobs/files';
+import { ProcessRunner } from '../src/core/jobs/process-runner';
+import { JobQueue } from '../src/core/jobs/queue';
+import { JobRepository } from '../src/core/jobs/repository';
+import { MediaService } from '../src/core/media/service';
+import { SettingsService } from '../src/core/settings';
+import { startMediaServer, testTool } from './helpers/media';
+import type { TestServer } from './helpers/server';
+
+const aria2Path = join(
+  __dirname,
+  '..',
+  'resources',
+  'bin',
+  `${process.platform}-${process.arch}`,
+  executableFileName('aria2c'),
+);
+
+/** Le BinaryManager réel n'est pas nécessaire : yt-dlp et FFmpeg viennent de `.cache/tools`. */
+const binaries = Promise.resolve({
+  executablePath: (name: 'yt-dlp' | 'ffmpeg', executable?: string) =>
+    testTool(name, executable ?? name),
+} as unknown as BinaryManager);
+
+let dir: string;
+let downloadDir: string;
+let db: Db;
+let server: TestServer;
+let queue: JobQueue;
+let service: MediaService;
+let files: JobFiles;
+let trashed: string[];
+let notified: string[];
+
+const waitFor = async (condition: () => boolean, timeoutMs = 60_000) => {
+  const started = Date.now();
+  while (!condition()) {
+    if (Date.now() - started > timeoutMs) throw new Error('délai dépassé');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+};
+const statusOf = (id: string) => queue.get(id).status;
+
+/** Flux d'un fichier (codec et définition) lus par le vrai ffprobe. */
+function probe(path: string): { codec_type: string; codec_name: string; height?: number }[] {
+  const result = spawnSync(
+    testTool('ffmpeg', 'ffprobe'),
+    ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,height', '-of', 'json', path],
+    { encoding: 'utf8' },
+  );
+  return (JSON.parse(result.stdout) as { streams: never[] }).streams;
+}
+
+beforeEach(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'media-test-'));
+  downloadDir = join(dir, 'Vidéos');
+  db = openDatabase(join(dir, 'data.db'));
+  const settings = new SettingsService(db);
+  // ~320 Kio/s par connexion : un clip de 4 s arrive en ~1 s, celui de 20 s en ~6 s.
+  server = await startMediaServer({ chunkSize: 16 * 1024, chunkDelayMs: 50 });
+  queue = new JobQueue({
+    repository: new JobRepository(db),
+    onStatus: () => {},
+    onProgress: () => {},
+    onRemoved: () => {},
+  });
+  trashed = [];
+  notified = [];
+  service = new MediaService({
+    queue,
+    settings,
+    runner: new ProcessRunner(),
+    binaries,
+    aria2Path,
+    cacheDir: join(dir, 'cache', 'yt-dlp'),
+    workDir: join(dir, 'media'),
+    system: { notifyCompleted: (job: Job) => notified.push(job.title) },
+  });
+  files = new JobFiles(queue, {
+    openPath: async () => '',
+    showItemInFolder: () => {},
+    trashItem: async (path) => {
+      trashed.push(path);
+      rmSync(path, { force: true });
+    },
+    writeClipboard: () => {},
+  });
+  queue.register('media', service.executor);
+  queue.start({ resumeInterrupted: false });
+});
+
+afterEach(async () => {
+  queue.shutdown();
+  await server.close();
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  db.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe('Médias (intégration yt-dlp + FFmpeg + aria2)', () => {
+  it(
+    'analyse : qualités 720p et 360p avec taille (vidéo + audio), audio MP3 / M4A',
+    { timeout: 60_000 },
+    async () => {
+      const analysis = await service.analyze(server.url('/clip.mpd'));
+      if (analysis.kind !== 'video') throw new Error('vidéo attendue');
+      expect(analysis.site).toBe('Generic');
+      // Tailles demandées au serveur (le manifeste DASH ne les donne pas).
+      const audio = 49_992;
+      expect(analysis.video.map(({ height, ext }) => ({ height, ext }))).toEqual([
+        { height: 720, ext: 'mp4' },
+        { height: 360, ext: 'mp4' },
+      ]);
+      for (const option of analysis.video) expect(option.size).toBeGreaterThan(audio);
+      expect(analysis.audio.map((option) => option.format)).toEqual(['mp3', 'm4a']);
+    },
+  );
+
+  it(
+    'choix 720p : vidéo et audio téléchargés par aria2 puis fusionnés en MP4',
+    { timeout: 120_000 },
+    async () => {
+      const url = server.url('/clip.mpd');
+      const { jobIds } = await service.add({
+        items: [{ url, title: 'Clip de test' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const id = jobIds[0] as string;
+      await waitFor(() => ['completed', 'failed'].includes(statusOf(id)));
+      const job = queue.get(id);
+      expect(job.error).toBeUndefined();
+      expect(job.status).toBe('completed');
+      const path = job.output?.path ?? '';
+      expect(path).toBe(join(downloadDir, 'clip [clip].mp4'));
+      const streams = probe(path);
+      expect(streams).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ codec_type: 'video', codec_name: 'h264', height: 720 }),
+          expect.objectContaining({ codec_type: 'audio', codec_name: 'aac' }),
+        ]),
+      );
+      // Fichiers intermédiaires supprimés par yt-dlp après la fusion.
+      expect(readdirSync(downloadDir)).toEqual(['clip [clip].mp4']);
+      expect(notified).toEqual(['Clip de test']);
+    },
+  );
+
+  it('audio seulement : MP3', { timeout: 120_000 }, async () => {
+    const { jobIds } = await service.add({
+      items: [{ url: server.url('/clip.mpd'), title: 'Clip' }],
+      dir: downloadDir,
+      choice: { kind: 'audio', format: 'mp3' },
+    });
+    const id = jobIds[0] as string;
+    await waitFor(() => ['completed', 'failed'].includes(statusOf(id)));
+    const path = queue.get(id).output?.path ?? '';
+    expect(path.endsWith('.mp3')).toBe(true);
+    expect(probe(path)).toEqual([
+      expect.objectContaining({ codec_type: 'audio', codec_name: 'mp3' }),
+    ]);
+  });
+
+  it('playlist de 10 éléments : 10 tâches, toutes téléchargées', { timeout: 180_000 }, async () => {
+    const analysis = await service.analyze(server.url('/podcast.rss'));
+    if (analysis.kind !== 'playlist') throw new Error('playlist attendue');
+    expect(analysis.entries).toHaveLength(10);
+    const { jobIds } = await service.add({
+      items: analysis.entries.map(({ url, title }) => ({ url, title })),
+      dir: downloadDir,
+      choice: { kind: 'audio', format: 'm4a' },
+    });
+    expect(jobIds).toHaveLength(10);
+    expect(queue.list('media').map((job) => job.title)).toEqual(
+      Array.from({ length: 10 }, (_, index) => `Épisode ${index + 1}`),
+    );
+    await waitFor(() => jobIds.every((id) => statusOf(id) === 'completed'), 150_000);
+    expect(readdirSync(downloadDir).sort()).toHaveLength(10);
+    // Nom du fichier : métadonnées du média lui-même (ici le nom du fichier audio du flux).
+    expect(readdirSync(downloadDir)).toContain('ep-1 [ep-1].m4a');
+  });
+
+  it(
+    'pause pendant le téléchargement, puis reprise sans recommencer',
+    { timeout: 120_000 },
+    async () => {
+      const { jobIds } = await service.add({
+        items: [{ url: server.url('/long.mpd'), title: 'Long' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const id = jobIds[0] as string;
+      await waitFor(() => (queue.get(id).progress?.ratio ?? 0) > 0.15);
+      queue.pause(id);
+      await waitFor(() => statusOf(id) === 'paused');
+      // Fichier partiel et contrôle d'aria2 conservés pour la reprise.
+      const partials = queue.get(id).output?.paths ?? [];
+      expect(partials.length).toBeGreaterThan(0);
+      expect(existsSync(`${partials[0]}.part`)).toBe(true);
+      const startsBefore = server.requestedStarts.length;
+      queue.resume(id);
+      await waitFor(() => statusOf(id) === 'completed', 100_000);
+      // aria2 a repris le fichier vidéo au milieu (plage `bytes=<début>-` non nulle).
+      expect(server.requestedStarts.slice(startsBefore).some((start) => start > 0)).toBe(true);
+      expect(probe(queue.get(id).output?.path ?? '')).toHaveLength(2);
+    },
+  );
+
+  it(
+    'suppression d’une tâche en cours avec ses fichiers : annulée, partiels à la corbeille',
+    { timeout: 120_000 },
+    async () => {
+      const { jobIds } = await service.add({
+        items: [{ url: server.url('/long.mpd'), title: 'Long' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const id = jobIds[0] as string;
+      await waitFor(() => (queue.get(id).progress?.ratio ?? 0) > 0.1);
+      await files.delete({ jobId: id, deleteFile: true });
+      expect(() => queue.get(id)).toThrow();
+      expect(trashed.some((path) => path.endsWith('.part'))).toBe(true);
+      expect(readdirSync(downloadDir).filter((name) => name.includes('.part'))).toEqual([]);
+    },
+  );
+
+  it('lien introuvable : erreur claire à l’analyse', { timeout: 60_000 }, async () => {
+    const error = await service.analyze(server.url('/absent.mpd')).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AppError);
+    expect((error as AppError).message).toBe(
+      'Cette vidéo est introuvable ou n’est plus disponible.',
+    );
+  });
+});

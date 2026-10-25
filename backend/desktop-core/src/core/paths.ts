@@ -8,6 +8,8 @@ export interface AppPaths {
   /** Binaires téléchargés à la demande : `bin/<nom>/<version>/` (§5.3). */
   bin: string;
   temp: string;
+  /** Caches des outils (ex. `cache/yt-dlp`), reconstructibles. */
+  cache: string;
   database: string;
 }
 
@@ -18,9 +20,10 @@ export function resolvePaths(userData: string): AppPaths {
     logs: join(userData, 'logs'),
     bin: join(userData, 'bin'),
     temp: join(userData, 'temp'),
+    cache: join(userData, 'cache'),
     database: join(userData, 'data.db'),
   };
-  for (const dir of [paths.userData, paths.logs, paths.bin, paths.temp]) {
+  for (const dir of [paths.userData, paths.logs, paths.bin, paths.temp, paths.cache]) {
     mkdirSync(dir, { recursive: true });
   }
   return paths;

@@ -76,6 +76,13 @@ test('navigue entre tous les modules', async () => {
     const link = links.nth(index);
     const name = (await link.getAttribute('data-module')) ?? '';
     await link.click();
+    if (name === 'media') {
+      // Message sur les droits d'auteur à la première ouverture du module Médias (Phase 4).
+      await page
+        .getByRole('dialog', { name: 'Avant de télécharger' })
+        .getByRole('button', { name: 'J’ai compris' })
+        .click();
+    }
     await expect(link).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('main h1')).toBeVisible();
     expect(page.url()).toContain(`#/${name}`);

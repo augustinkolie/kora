@@ -357,8 +357,9 @@ Le manifeste est hébergé sur le serveur propre (`https://<domaine>/binaries/ma
 - États exposés à l'UI : `absent`, `downloading(progress)`, `installing`, `ready(version)`, `update-available`, `error(code)`, et `unsupported` (aucun build pour la plateforme). Chaque page de module affiche un badge d'état (« Prêt », « Installer — 163 Mo »).
 - Téléchargement par `aria2c` en ligne de commande (`--continue`, `--auto-save-interval=1` pour ne rien perdre à une coupure de courant, `--stop-with-process`) ; le démon RPC du module Téléchargements arrive en Phase 3.
 - Extraction par le `tar` du système dans un dossier temporaire, contrôle qu'aucun fichier ne sort du dossier, puis renommage atomique ; `installed.json` est écrit en dernier.
-- yt-dlp : vérification de mise à jour au plus **une fois par 24 h**, jamais sur connexion mesurée sans accord.
-- Aucune installation silencieuse : l'utilisateur confirme toujours un téléchargement de binaire.
+- Manifeste distant consulté au plus **une fois par 24 h** (horodatage `bin/manifest-checked.json`, échéance réévaluée toutes les heures quand l'application reste ouverte).
+- yt-dlp : une version plus récente du manifeste est installée sans attendre (les sites changent souvent), **jamais pendant un téléchargement média** et jamais sur connexion mesurée sans accord (réglage en Phase 7).
+- Aucune installation silencieuse : l'utilisateur confirme toujours la **première** installation d'un binaire ; seule la mise à jour de yt-dlp, déjà accepté, est automatique.
 
 ---
 
@@ -409,11 +410,14 @@ interface Job {
 
 ### 7.2 Médias (yt-dlp)
 
-- Analyse d'un lien : `yt-dlp -J --no-warnings <url>` → liste des formats normalisée (vidéo / audio, définition, codec, **taille estimée affichée**).
-- Téléchargement : yt-dlp avec `--external-downloader aria2c` pour les flux HTTP, `--ffmpeg-location` pointé sur le binaire géré, `--newline --progress-template` en JSON pour le parsing.
-- Playlists : `--flat-playlist -J` pour lister, l'utilisateur coche les éléments, chaque élément devient une tâche.
-- Option « audio seulement » (MP3 / M4A) en un clic.
-- Le module affiche clairement que l'utilisateur est responsable du respect des droits d'auteur (texte court, une fois, dans l'onboarding).
+- Options communes : `--ignore-config --no-warnings --encoding utf-8 --cache-dir userData/cache/yt-dlp -S res,ext:mp4:m4a` (même tri des formats à l'analyse et au téléchargement : définition d'abord, puis MP4 / M4A).
+- Analyse d'un lien : `yt-dlp -J --flat-playlist --playlist-items :1001 -- <url>` (un seul appel pour une vidéo ou une playlist) → qualités normalisées : pour chaque définition, meilleure vidéo + meilleur audio quand le site les sépare (fusion en MP4), **taille affichée** = `filesize`, sinon `filesize_approx`, sinon débit × durée, sinon longueur annoncée par le serveur (requête `HEAD`, puis plage d'un octet) ; audio seul MP3 (192 kbit/s) et M4A. Une vidéo muette n'est proposée que si le site a une piste audio séparée.
+- Téléchargement (une tâche par vidéo, 2 en parallèle) : `-f "bv*[height<=H]+ba/b[height<=H]/wv*+ba/w" --merge-output-format mp4` (jamais une qualité supérieure au choix), `--downloader <aria2c géré>` pour les flux HTTP (segments, reprise par `.aria2`), `--downloader dash,m3u8:native` pour les fragments, `--ffmpeg-location` sur le binaire géré, `--no-playlist --max-downloads 1`, `--no-mtime`, `-o "%(title).150B [%(id)s].%(ext)s"`, limite de vitesse transmise à aria2 et à yt-dlp.
+- Progression : résumés d'aria2 (`--summary-interval=1`) et lignes JSON de `--progress-template "download:[kora] %(progress)j"` ; une vidéo + son séparés comptent deux fichiers, la fusion / conversion occupe les 5 derniers %. Chemin final lu dans `--print-to-file after_move:filepath userData/media/<tâche>.path`. Fichiers partiels (`.part`, `.part.aria2`) gardés à la pause, mis à la corbeille avec la tâche si demandé.
+- Erreurs : dernières lignes `ERROR:` de yt-dlp → message clair (vérification « robot », vidéo privée, géobloquée, introuvable, lien non pris en charge, direct, disque plein, réseau).
+- Playlists : entrées à plat (titre, durée, lien), 1 000 au plus, l'utilisateur coche les éléments et choisit une qualité maximale ou l'audio seul ; chaque élément devient une tâche.
+- Option « audio seulement » (MP3 / M4A) en un clic : la boîte de choix s'ouvre sur l'onglet Audio.
+- Le module affiche clairement que l'utilisateur est responsable du respect des droits d'auteur (texte court, une fois, à la première ouverture du module ; il rejoindra l'onboarding en Phase 11).
 
 ### 7.3 Conversion (FFmpeg)
 

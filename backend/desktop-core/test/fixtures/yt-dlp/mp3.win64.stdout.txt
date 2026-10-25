@@ -1,0 +1,11 @@
+[generic] Extracting URL: http://127.0.0.1:52868/clip.mpd
+[generic] clip: Downloading webpage
+[generic] clip: Extracting information
+[info] clip: Downloading 1 format(s): a
+[download] Destination: C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].m4a
+[download] Writing temporary cookies file to "C:\Users\utilisateur\AppData\Local\Temp\tmp6m7v_k7o.cookies"
+[kora] {"filename": "C:\\Users\\utilisateur\\AppData\\Local\\Temp\\probe2-ZT8RfZ\\clip [clip].m4a", "status": "finished", "elapsed": 0.14740920066833496, "downloaded_bytes": 49992, "total_bytes": 49992, "speed": 339137.58281940676, "_speed_str": "331.19KiB/s", "_total_bytes_str": "  48.82KiB", "_elapsed_str": "00:00:00", "_percent": 100.0, "_percent_str": "100.0%", "_default_template": "100% of   48.82KiB in 00:00:00 at 331.19KiB/s"}
+[FixupM4a] Correcting container of "C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].m4a"
+[ExtractAudio] Destination: C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].mp3
+Deleting original file C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\clip [clip].m4a (pass -k to keep)
+[info] Writing '%(filepath)s' to: C:\Users\utilisateur\AppData\Local\Temp\probe2-ZT8RfZ\path.txt

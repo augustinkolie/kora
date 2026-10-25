@@ -7,22 +7,15 @@ import {
   type BadgeTone,
   type VirtualTableColumn,
 } from '@app/design-system';
-import type { DownloadCategory, Job } from '@app/shared';
-import { categoryOf } from '@app/shared/downloads-values';
+import type { Job } from '@app/shared';
 import {
-  AppWindow,
-  Archive,
   Copy,
-  File,
-  FileText,
   FolderOpen,
-  Music,
   Pause,
   Play,
   RotateCcw,
   SquareArrowOutUpRight,
   Trash2,
-  Video,
   type LucideIcon,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -30,18 +23,9 @@ import { useTranslation } from 'react-i18next';
 import { invoke } from '../../api/bridge';
 import { formatBytes, formatDuration, formatSpeed } from '../../lib/format';
 import { useJobsStore } from '../../stores/jobs';
-import styles from './downloads.module.css';
+import styles from './transfers.module.css';
 
 const ICON = { size: 16, strokeWidth: 1.75 } as const;
-
-const CATEGORY_ICON: Record<DownloadCategory, LucideIcon> = {
-  video: Video,
-  audio: Music,
-  document: FileText,
-  archive: Archive,
-  program: AppWindow,
-  other: File,
-};
 
 const STATUS_TONE: Record<Job['status'], BadgeTone> = {
   queued: 'neutral',
@@ -64,7 +48,7 @@ function Actions({ job, onDelete }: { job: Job; onDelete: (job: Job) => void }) 
       .then(() => success && toast.show({ title: success, tone: 'success', duration: 2000 }))
       .catch((error: unknown) =>
         toast.show({
-          title: t('downloads.actions.error'),
+          title: t('transfers.actions.error'),
           message: error instanceof Error ? error.message : undefined,
           tone: 'danger',
         }),
@@ -76,28 +60,28 @@ function Actions({ job, onDelete }: { job: Job; onDelete: (job: Job) => void }) 
     job.status === 'running' || job.status === 'queued' ? (
       <IconButton
         size="sm"
-        label={t('downloads.actions.pause', { name })}
+        label={t('transfers.actions.pause', { name })}
         icon={<Pause {...ICON} />}
         onClick={run(() => pause(job.id))}
       />
     ) : job.status === 'paused' ? (
       <IconButton
         size="sm"
-        label={t('downloads.actions.resume', { name })}
+        label={t('transfers.actions.resume', { name })}
         icon={<Play {...ICON} />}
         onClick={run(() => resume(job.id))}
       />
     ) : job.status === 'completed' ? (
       <IconButton
         size="sm"
-        label={t('downloads.actions.open', { name })}
+        label={t('transfers.actions.open', { name })}
         icon={<SquareArrowOutUpRight {...ICON} />}
-        onClick={run(() => invoke('downloads:open-file', { jobId: job.id }))}
+        onClick={run(() => invoke('jobs:open-file', { jobId: job.id }))}
       />
     ) : (
       <IconButton
         size="sm"
-        label={t('downloads.actions.retry', { name })}
+        label={t('transfers.actions.retry', { name })}
         icon={<RotateCcw {...ICON} />}
         onClick={run(() => retry(job.id))}
       />
@@ -108,22 +92,22 @@ function Actions({ job, onDelete }: { job: Job; onDelete: (job: Job) => void }) 
       {primary}
       <IconButton
         size="sm"
-        label={t('downloads.actions.folder', { name })}
+        label={t('transfers.actions.folder', { name })}
         icon={<FolderOpen {...ICON} />}
-        onClick={run(() => invoke('downloads:open-folder', { jobId: job.id }))}
+        onClick={run(() => invoke('jobs:open-folder', { jobId: job.id }))}
       />
       <IconButton
         size="sm"
-        label={t('downloads.actions.copy', { name })}
+        label={t('transfers.actions.copy', { name })}
         icon={<Copy {...ICON} />}
         onClick={run(
-          () => invoke('downloads:copy-link', { jobId: job.id }),
-          t('downloads.actions.copied'),
+          () => invoke('jobs:copy-link', { jobId: job.id }),
+          t('transfers.actions.copied'),
         )}
       />
       <IconButton
         size="sm"
-        label={t('downloads.actions.delete', { name })}
+        label={t('transfers.actions.delete', { name })}
         icon={<Trash2 {...ICON} />}
         onClick={() => onDelete(job)}
       />
@@ -131,14 +115,20 @@ function Actions({ job, onDelete }: { job: Job; onDelete: (job: Job) => void }) 
   );
 }
 
-/** Liste virtualisée des téléchargements (§7.1, §14 : 1 000 lignes fluides). */
-export function DownloadList({
-  jobs,
-  onDelete,
-}: {
+export interface TransferListProps {
+  /** Nom accessible du tableau. */
+  label: string;
   jobs: readonly Job[];
+  /** Icône de la ligne (catégorie du fichier, vidéo ou audio…). */
+  iconFor: (job: Job) => LucideIcon;
   onDelete: (job: Job) => void;
-}) {
+}
+
+/**
+ * Liste virtualisée des tâches qui produisent un fichier — téléchargements (§7.1), médias
+ * (§7.2) — avec leurs actions (§14 : 1 000 lignes fluides).
+ */
+export function TransferList({ label, jobs, iconFor, onDelete }: TransferListProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
 
@@ -146,10 +136,10 @@ export function DownloadList({
     () => [
       {
         key: 'name',
-        header: t('downloads.columns.name'),
+        header: t('transfers.columns.name'),
         width: 'minmax(200px, 1fr)',
         render: (job) => {
-          const Icon = CATEGORY_ICON[categoryOf(job.title)];
+          const Icon = iconFor(job);
           return (
             <span className={styles.name} data-download={job.title}>
               <Icon {...ICON} aria-hidden="true" className={styles.categoryIcon} />
@@ -169,18 +159,18 @@ export function DownloadList({
       },
       {
         key: 'size',
-        header: t('downloads.columns.size'),
+        header: t('transfers.columns.size'),
         width: '88px',
         align: 'end',
         numeric: true,
         render: (job) =>
           job.progress?.bytesTotal
             ? formatBytes(job.progress.bytesTotal, locale)
-            : t('downloads.unknownSize'),
+            : t('transfers.unknownSize'),
       },
       {
         key: 'progress',
-        header: t('downloads.columns.progress'),
+        header: t('transfers.columns.progress'),
         width: 'minmax(120px, 180px)',
         render: (job) => {
           const ratio = job.progress?.ratio ?? 0;
@@ -202,7 +192,7 @@ export function DownloadList({
       },
       {
         key: 'speed',
-        header: t('downloads.columns.speed'),
+        header: t('transfers.columns.speed'),
         width: '96px',
         align: 'end',
         numeric: true,
@@ -213,7 +203,7 @@ export function DownloadList({
       },
       {
         key: 'eta',
-        header: t('downloads.columns.eta'),
+        header: t('transfers.columns.eta'),
         width: '96px',
         align: 'end',
         numeric: true,
@@ -224,7 +214,7 @@ export function DownloadList({
       },
       {
         key: 'status',
-        header: t('downloads.columns.status'),
+        header: t('transfers.columns.status'),
         width: '112px',
         render: (job) => (
           <span data-job-status={job.status}>
@@ -236,19 +226,19 @@ export function DownloadList({
       },
       {
         key: 'actions',
-        header: t('downloads.columns.actions'),
+        header: t('transfers.columns.actions'),
         width: '136px',
         align: 'end',
         render: (job) => <Actions job={job} onDelete={onDelete} />,
       },
     ],
-    [t, locale, onDelete],
+    [t, locale, iconFor, onDelete],
   );
 
   return (
     <div className={styles.listHost}>
       <VirtualTable
-        label={t('modules.downloads.label')}
+        label={label}
         columns={columns}
         rows={jobs}
         getRowKey={(job) => job.id}

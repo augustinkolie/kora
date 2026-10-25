@@ -3,7 +3,9 @@ import type { BrowserWindow } from 'electron';
 import type { BinaryManager } from '../core/binaries/manager';
 import type { DownloadsService } from '../core/downloads/service';
 import { AppError } from '../core/errors';
+import type { JobFiles } from '../core/jobs/files';
 import type { JobQueue } from '../core/jobs/queue';
+import type { MediaService } from '../core/media/service';
 import type { SettingsService } from '../core/settings';
 import { resolveModestMode } from '../core/system';
 import type { IpcHandlers } from './router';
@@ -16,14 +18,16 @@ export interface HandlerDeps {
   /** Prêt une fois le manifeste local lu (quelques millisecondes après le démarrage). */
   binaries: Promise<BinaryManager>;
   jobs: JobQueue;
+  files: JobFiles;
   downloads: DownloadsService;
+  media: MediaService;
   /** Application empaquetée : les canaux `dev:*` sont refusés. */
   isPackaged: boolean;
 }
 
 /**
  * Handlers : informations, réglages, fenêtre (Phase 0), binaires externes (Phase 1),
- * tâches (Phase 2).
+ * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4).
  */
 export function createHandlers({
   settings,
@@ -32,7 +36,9 @@ export function createHandlers({
   modestHardware,
   binaries,
   jobs,
+  files,
   downloads,
+  media,
   isPackaged,
 }: HandlerDeps): IpcHandlers {
   return {
@@ -84,6 +90,18 @@ export function createHandlers({
     'jobs:remove': ({ jobId }) => {
       jobs.remove(jobId);
     },
+    'jobs:open-file': async ({ jobId }) => {
+      await files.openFile(jobId);
+    },
+    'jobs:open-folder': async ({ jobId }) => {
+      await files.openFolder(jobId);
+    },
+    'jobs:copy-link': ({ jobId }) => {
+      files.copyLink(jobId);
+    },
+    'jobs:delete': async (input) => {
+      await files.delete(input);
+    },
     'downloads:add': (input) => downloads.add(input),
     'downloads:default-dir': () => ({ path: downloads.defaultDir() }),
     'downloads:pick-directory': async (input) => ({
@@ -95,18 +113,11 @@ export function createHandlers({
       downloads.cancelInspection(uri);
     },
     'downloads:add-torrent': (input) => downloads.addTorrent(input),
-    'downloads:open-file': async ({ jobId }) => {
-      await downloads.openFile(jobId);
+    'media:analyze': ({ url }) => media.analyze(url),
+    'media:cancel-analysis': ({ url }) => {
+      media.cancelAnalysis(url);
     },
-    'downloads:open-folder': async ({ jobId }) => {
-      await downloads.openFolder(jobId);
-    },
-    'downloads:copy-link': ({ jobId }) => {
-      downloads.copyLink(jobId);
-    },
-    'downloads:delete': async (input) => {
-      await downloads.delete(input);
-    },
+    'media:add': (input) => media.add(input),
     'dev:create-test-job': ({ durationMs, priority, failAt }) => {
       if (isPackaged) throw new AppError('PERMISSION', 'Réservé au développement.');
       const count = jobs.list('test').length + 1;

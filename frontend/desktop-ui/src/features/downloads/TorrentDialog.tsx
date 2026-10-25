@@ -6,9 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { invoke } from '../../api/bridge';
 import { formatBytes } from '../../lib/format';
 import { useSettings } from '../../stores/settings';
-import { DirectoryField } from './DirectoryField';
-import styles from './downloads.module.css';
-import { suggestedDir } from './suggestedDir';
+import { DirectoryField } from '../../app/transfers/DirectoryField';
+import styles from '../../app/transfers/transfers.module.css';
+import { suggestedDir } from '../../app/transfers/suggestedDir';
 
 const ICON = { size: 16, strokeWidth: 1.75 } as const;
 const MAGNET = /^magnet:\?.*xt=urn:btih:[a-z0-9]{32,40}/i;

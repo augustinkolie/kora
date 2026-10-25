@@ -5,6 +5,7 @@ import {
   Checkbox,
   filterCommands,
   ProgressBar,
+  RadioGroup,
   Switch,
   Tabs,
   ToastProvider,
@@ -103,6 +104,28 @@ describe('Switch et Checkbox', () => {
     render(<Checkbox label="Tout sélectionner" description="10 éléments" />);
     const box = screen.getByRole('checkbox', { name: 'Tout sélectionner' });
     expect(box.getAttribute('aria-describedby')).toBeTruthy();
+  });
+});
+
+describe('RadioGroup', () => {
+  it('choix unique au clavier et à la souris, détail annoncé avec l’option', () => {
+    const onChange = vi.fn();
+    render(
+      <RadioGroup
+        label="Qualité"
+        value="720"
+        onValueChange={onChange}
+        options={[
+          { value: '1080', label: '1080p', detail: '120 Mo' },
+          { value: '720', label: '720p', detail: '64 Mo' },
+        ]}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Qualité' });
+    expect(group).toBeTruthy();
+    expect((screen.getByRole('radio', { name: /720p/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: /1080p/ }));
+    expect(onChange).toHaveBeenCalledWith('1080');
   });
 });
 

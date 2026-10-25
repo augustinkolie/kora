@@ -1,7 +1,18 @@
-import { Button, EmptyState, PageHeader, Select, Tabs, useToast } from '@app/design-system';
+import { Button, EmptyState, PageHeader, Select, useToast } from '@app/design-system';
 import type { DownloadCategory, Job } from '@app/shared';
 import { categoryOf, downloadCategories, speedLimitOptions } from '@app/shared/downloads-values';
-import { Link2, Magnet, Plus } from 'lucide-react';
+import {
+  AppWindow,
+  Archive,
+  File,
+  FileText,
+  Link2,
+  Magnet,
+  Music,
+  Plus,
+  Video,
+  type LucideIcon,
+} from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BinaryGate } from '../../app/binaries/BinaryGate';
@@ -10,23 +21,22 @@ import { formatSpeed } from '../../lib/format';
 import { useModuleJobs } from '../../stores/jobs';
 import { useSettings } from '../../stores/settings';
 import { AddLinksDialog } from './AddLinksDialog';
-import { DeleteDialog } from './DeleteDialog';
-import { DownloadList } from './DownloadList';
-import styles from './downloads.module.css';
+import { DeleteDialog } from '../../app/transfers/DeleteDialog';
+import styles from '../../app/transfers/transfers.module.css';
+import { TransferView } from '../../app/transfers/TransferView';
 import { TorrentDialog } from './TorrentDialog';
 
 const ICON = { size: 16, strokeWidth: 1.75 } as const;
 
-type Filter = 'all' | 'running' | 'waiting' | 'completed' | 'failed';
-
-/** Filtres de la liste (§7.1) : en cours, en attente (dont en pause), terminés, échecs (dont annulés). */
-const FILTERS: Record<Filter, (job: Job) => boolean> = {
-  all: () => true,
-  running: (job) => job.status === 'running',
-  waiting: (job) => job.status === 'queued' || job.status === 'paused',
-  completed: (job) => job.status === 'completed',
-  failed: (job) => job.status === 'failed' || job.status === 'canceled',
+const CATEGORY_ICON: Record<DownloadCategory, LucideIcon> = {
+  video: Video,
+  audio: Music,
+  document: FileText,
+  archive: Archive,
+  program: AppWindow,
+  other: File,
 };
+const iconFor = (job: Job) => CATEGORY_ICON[categoryOf(job.title)];
 
 export default function DownloadsPage() {
   const { t, i18n } = useTranslation();
@@ -34,7 +44,6 @@ export default function DownloadsPage() {
   const jobs = useModuleJobs('downloads');
   const speedLimit = useSettings((state) => state.settings.speedLimit);
   const updateSettings = useSettings((state) => state.update);
-  const [filter, setFilter] = useState<Filter>('all');
   const [category, setCategory] = useState<DownloadCategory | 'all'>('all');
   const [adding, setAdding] = useState(false);
   const [addingTorrent, setAddingTorrent] = useState(false);
@@ -45,18 +54,6 @@ export default function DownloadsPage() {
     () => (category === 'all' ? jobs : jobs.filter((job) => categoryOf(job.title) === category)),
     [jobs, category],
   );
-  const counts = useMemo(
-    () =>
-      Object.fromEntries(
-        (Object.keys(FILTERS) as Filter[]).map((key) => [
-          key,
-          inCategory.filter(FILTERS[key]).length,
-        ]),
-      ) as Record<Filter, number>,
-    [inCategory],
-  );
-  const visible = useMemo(() => inCategory.filter(FILTERS[filter]), [inCategory, filter]);
-
   const setSpeedLimit = (value: number) =>
     updateSettings({ speedLimit: value }).catch(() =>
       toast.show({ title: t('settings.saveError'), tone: 'danger' }),
@@ -122,20 +119,12 @@ export default function DownloadsPage() {
               onChange={(event) => void setSpeedLimit(Number(event.target.value))}
             />
           </div>
-          <div className={styles.tabs}>
-            <Tabs
-              label={t('downloads.filters.label')}
-              value={filter}
-              onValueChange={setFilter}
-              items={(Object.keys(FILTERS) as Filter[]).map((id) => ({
-                id,
-                label: t(`downloads.filters.${id}`),
-                count: counts[id],
-              }))}
-            >
-              <DownloadList jobs={visible} onDelete={onDelete} />
-            </Tabs>
-          </div>
+          <TransferView
+            label={t('modules.downloads.label')}
+            jobs={inCategory}
+            iconFor={iconFor}
+            onDelete={onDelete}
+          />
         </div>
       )}
 

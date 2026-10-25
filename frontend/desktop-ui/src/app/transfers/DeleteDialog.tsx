@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { invoke } from '../../api/bridge';
 
 /**
- * Suppression d'un téléchargement ; le fichier n'est mis qu'à la corbeille (§7.6).
- * Monté pour un téléchargement donné (clé = identifiant) : la case repart décochée.
+ * Suppression d'une tâche (téléchargement, média) ; le fichier n'est mis qu'à la corbeille
+ * (§7.6). Monté pour une tâche donnée (clé = identifiant) : la case repart décochée.
  */
 export function DeleteDialog({ job, onClose }: { job: Job; onClose: () => void }) {
   const { t } = useTranslation();
@@ -16,11 +16,11 @@ export function DeleteDialog({ job, onClose }: { job: Job; onClose: () => void }
 
   const confirm = () => {
     setBusy(true);
-    invoke('downloads:delete', { jobId: job.id, deleteFile: withFile })
+    invoke('jobs:delete', { jobId: job.id, deleteFile: withFile })
       .then(onClose)
       .catch((error: unknown) =>
         toast.show({
-          title: t('downloads.actions.error'),
+          title: t('transfers.actions.error'),
           message: error instanceof Error ? error.message : undefined,
           tone: 'danger',
         }),
@@ -32,20 +32,20 @@ export function DeleteDialog({ job, onClose }: { job: Job; onClose: () => void }
     <Dialog
       open
       onClose={onClose}
-      title={t('downloads.deleteDialog.title')}
-      description={t('downloads.deleteDialog.description', { name: job.title })}
+      title={t('transfers.deleteDialog.title')}
+      description={t('transfers.deleteDialog.description', { name: job.title })}
       closeLabel={t('common.close')}
       footer={
         <>
-          <Button onClick={onClose}>{t('downloads.deleteDialog.cancel')}</Button>
+          <Button onClick={onClose}>{t('transfers.deleteDialog.cancel')}</Button>
           <Button variant="danger" disabled={busy} onClick={confirm}>
-            {t('downloads.deleteDialog.confirm')}
+            {t('transfers.deleteDialog.confirm')}
           </Button>
         </>
       }
     >
       <Checkbox
-        label={t('downloads.deleteDialog.withFile')}
+        label={t('transfers.deleteDialog.withFile')}
         checked={withFile}
         onChange={(event) => setWithFile(event.target.checked)}
       />

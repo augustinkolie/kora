@@ -33,6 +33,7 @@ export const settingsShape = {
     .max(1024 ** 3),
   segments: z.number().int().min(1).max(64),
   notifyOnComplete: z.boolean(),
+  mediaNoticeSeen: z.boolean(),
 } as const satisfies { [K in keyof Settings]: z.ZodType<Settings[K]> };
 
 export type SettingKey = keyof Settings;
@@ -55,6 +56,7 @@ export const settingsSchema = z.object({
   speedLimit: settingsShape.speedLimit.default(defaultSettings.speedLimit),
   segments: settingsShape.segments.default(defaultSettings.segments),
   notifyOnComplete: settingsShape.notifyOnComplete.default(defaultSettings.notifyOnComplete),
+  mediaNoticeSeen: settingsShape.mediaNoticeSeen.default(defaultSettings.mediaNoticeSeen),
 } satisfies { [K in SettingKey]: z.ZodType<Settings[K]> });
 
 /** Modification partielle : seules les clés fournies, aucune valeur par défaut injectée. */

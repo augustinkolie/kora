@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import embedded from '../resources/binaries/manifest.json';
+import { isCheckDue, MANIFEST_CHECK_INTERVAL_MS } from '../src/core/binaries';
 import { fetchNewerManifest, loadLocalManifest } from '../src/core/binaries/manifest';
 
 let dir: string;
@@ -128,5 +129,18 @@ describe('fetchNewerManifest', () => {
       }),
     ).rejects.toThrow(/503/);
     expect(existsSync(cacheFile)).toBe(false);
+  });
+});
+
+describe('consultation du manifeste distant', () => {
+  const day = MANIFEST_CHECK_INTERVAL_MS;
+  it('au plus une fois par 24 h', () => {
+    expect(isCheckDue(undefined, 1_000)).toBe(true);
+    expect(isCheckDue(10_000, 10_000 + day - 1)).toBe(false);
+    expect(isCheckDue(10_000, 10_000 + day)).toBe(true);
+  });
+
+  it('horloge revenue en arrière : nouvelle consultation', () => {
+    expect(isCheckDue(10_000 + day, 10_000)).toBe(true);
   });
 });

@@ -1,0 +1,39 @@
+[generic] Extracting URL: http://127.0.0.1:57542/clip.mp4
+[generic] clip: Downloading webpage
+[info] clip: Downloading 1 format(s): 0
+[download] Destination: C:\Users\utilisateur\AppData\Local\Temp\probe-JsQfoj\clip [clip].mp4
+[download] Writing temporary cookies file to "C:\Users\utilisateur\AppData\Local\Temp\tmppkqfuzm9.cookies"
+
+                                                                               
+ *** Download Progress Summary as of Sun Oct 25 05:23:37 2026 *** 
+===============================================================================
+[#4c1b89 1.7MiB/6.0MiB(29%) CN:4 DL:1.6MiB ETA:2s]
+FILE: C:/Users/utilisateur/AppData/Local/Temp/probe-JsQfoj//./clip [clip].mp4.part
+-------------------------------------------------------------------------------
+
+[#4c1b89 1.7MiB/6.0MiB(29%) CN:4 DL:1.6MiB ETA:2s]
+                                                                               
+ *** Download Progress Summary as of Sun Oct 25 05:23:38 2026 *** 
+===============================================================================
+[#4c1b89 3.5MiB/6.0MiB(58%) CN:4 DL:1.6MiB ETA:1s]
+FILE: C:/Users/utilisateur/AppData/Local/Temp/probe-JsQfoj//./clip [clip].mp4.part
+-------------------------------------------------------------------------------
+
+[#4c1b89 3.5MiB/6.0MiB(58%) CN:4 DL:1.6MiB ETA:1s]
+                                                                               
+ *** Download Progress Summary as of Sun Oct 25 05:23:39 2026 *** 
+===============================================================================
+[#4c1b89 4.6MiB/6.0MiB(78%) CN:2 DL:1.4MiB]
+FILE: C:/Users/utilisateur/AppData/Local/Temp/probe-JsQfoj//./clip [clip].mp4.part
+-------------------------------------------------------------------------------
+
+[#4c1b89 4.6MiB/6.0MiB(78%) CN:2 DL:1.4MiB]
+                                                                               
+ *** Download Progress Summary as of Sun Oct 25 05:23:41 2026 *** 
+===============================================================================
+[#4c1b89 5.5MiB/6.0MiB(92%) CN:2 DL:1.2MiB]
+FILE: C:/Users/utilisateur/AppData/Local/Temp/probe-JsQfoj//./clip [clip].mp4.part
+-------------------------------------------------------------------------------
+
+[#4c1b89 5.5MiB/6.0MiB(92%) CN:2 DL:1.2MiB][kora] {"filename": "C:\\Users\\utilisateur\\AppData\\Local\\Temp\\probe-JsQfoj\\clip [clip].mp4", "status": "finished", "elapsed": 4.86655068397522, "downloaded_bytes": 6291456, "total_bytes": 6291456, "speed": 1292795.7414923813, "_speed_str": "1.23MiB/s", "_total_bytes_str": "   6.00MiB", "_elapsed_str": "00:00:04", "_percent": 100.0, "_percent_str": "100.0%", "_default_template": "100% of    6.00MiB in 00:00:04 at 1.23MiB/s"}
+[info] Writing '%(filepath)s' to: C:\Users\utilisateur\AppData\Local\Temp\probe-JsQfoj\path.txt

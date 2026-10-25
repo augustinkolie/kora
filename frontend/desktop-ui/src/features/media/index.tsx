@@ -1,6 +1,219 @@
-import { ModulePlaceholder } from '../../app/ModulePlaceholder';
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  Input,
+  PageHeader,
+  ProgressBar,
+  useToast,
+} from '@app/design-system';
+import type { Job, MediaAnalysis } from '@app/shared';
+import { parseMediaUrl } from '@app/shared/media-values';
+import { Link2, Music, Search, Video } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { invoke } from '../../api/bridge';
+import { BinaryGate } from '../../app/binaries/BinaryGate';
+import pageStyles from '../../app/page.module.css';
+import { DeleteDialog } from '../../app/transfers/DeleteDialog';
+import transferStyles from '../../app/transfers/transfers.module.css';
+import { TransferView } from '../../app/transfers/TransferView';
+import { useBinaries } from '../../stores/binaries';
+import { useModuleJobs } from '../../stores/jobs';
+import { useSettings } from '../../stores/settings';
+import styles from './media.module.css';
+import { PlaylistDialog } from './PlaylistDialog';
+import { VideoDialog, type MediaTab } from './VideoDialog';
 
-/** Module développé en phase ultérieure (voir docs/PROGRESS.md). */
+const ICON = { size: 16, strokeWidth: 1.75 } as const;
+const TOOLS = ['yt-dlp', 'ffmpeg'] as const;
+
+const iconFor = (job: Job) =>
+  (job.input as { choice?: { kind?: string } } | undefined)?.choice?.kind === 'audio'
+    ? Music
+    : Video;
+
+/**
+ * Module Médias (§7.2) : un lien est analysé par yt-dlp, l'utilisateur choisit la qualité
+ * (taille affichée) ou les éléments d'une playlist, puis chaque vidéo devient une tâche.
+ */
 export default function MediaPage() {
-  return <ModulePlaceholder module="media" binaries={['yt-dlp', 'ffmpeg']} />;
+  const { t } = useTranslation();
+  const toast = useToast();
+  const jobs = useModuleJobs('media');
+  const noticeSeen = useSettings((state) => state.settings.mediaNoticeSeen);
+  const updateSettings = useSettings((state) => state.update);
+  const states = useBinaries((state) => state.states);
+  const ready = TOOLS.every((name) => {
+    const status = states[name]?.status;
+    return status === 'ready' || status === 'update-available';
+  });
+
+  const [text, setText] = useState('');
+  const [analyzing, setAnalyzing] = useState<string | null>(null);
+  const [result, setResult] = useState<{ analysis: MediaAnalysis; tab: MediaTab } | null>(null);
+  const [deleting, setDeleting] = useState<Job | null>(null);
+  const [systemDefault, setSystemDefault] = useState('');
+  const canceled = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const onDelete = useCallback((job: Job) => setDeleting(job), []);
+
+  useEffect(() => {
+    invoke('downloads:default-dir')
+      .then(({ path }) => setSystemDefault(path))
+      .catch(() => undefined);
+  }, []);
+
+  const url = parseMediaUrl(text);
+  const urlError = text.trim() && !url ? t('media.urlInvalid') : undefined;
+
+  const analyze = (tab: MediaTab) => {
+    if (!url || !ready || analyzing) return;
+    canceled.current = false;
+    setAnalyzing(url);
+    invoke('media:analyze', { url })
+      .then((analysis) => setResult({ analysis, tab }))
+      .catch((error: unknown) => {
+        if (canceled.current) return;
+        toast.show({
+          title: t('media.analyzeError'),
+          message: error instanceof Error ? error.message : undefined,
+          tone: 'danger',
+        });
+      })
+      .finally(() => setAnalyzing(null));
+  };
+
+  const cancelAnalysis = () => {
+    if (!analyzing) return;
+    canceled.current = true;
+    void invoke('media:cancel-analysis', { url: analyzing }).catch(() => undefined);
+  };
+
+  const closeResult = () => {
+    setResult(null);
+    setText('');
+  };
+
+  return (
+    <div className={transferStyles.page}>
+      <PageHeader
+        title={t('modules.media.label')}
+        description={t('modules.media.description')}
+        actions={<BinaryGate names={TOOLS} />}
+      />
+
+      <form
+        className={styles.analyzeBar}
+        onSubmit={(event) => {
+          event.preventDefault();
+          analyze('video');
+        }}
+      >
+        <div className={styles.urlField}>
+          <Input
+            ref={inputRef}
+            label={t('media.urlLabel')}
+            placeholder={t('media.urlPlaceholder')}
+            value={text}
+            error={urlError}
+            spellCheck={false}
+            disabled={analyzing !== null}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </div>
+        {analyzing ? (
+          <div className={styles.analyzing}>
+            <ProgressBar label={t('media.analyzing')} />
+            <span className={transferStyles.muted}>{t('media.analyzing')}</span>
+            <Button onClick={cancelAnalysis}>{t('media.cancel')}</Button>
+          </div>
+        ) : (
+          <div className={styles.analyzeButtons}>
+            <Button
+              type="submit"
+              variant="primary"
+              icon={<Search {...ICON} />}
+              disabled={!url || !ready}
+            >
+              {t('media.analyze')}
+            </Button>
+            <Button
+              icon={<Music {...ICON} />}
+              disabled={!url || !ready}
+              onClick={() => analyze('audio')}
+            >
+              {t('media.audioOnly')}
+            </Button>
+          </div>
+        )}
+      </form>
+
+      {jobs.length === 0 ? (
+        <div className={pageStyles.content}>
+          <EmptyState
+            title={t('media.emptyTitle')}
+            description={t('media.emptyDescription')}
+            action={
+              <Button icon={<Link2 {...ICON} />} onClick={() => inputRef.current?.focus()}>
+                {t('media.pasteLink')}
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <div className={transferStyles.body}>
+          <TransferView
+            label={t('modules.media.label')}
+            jobs={jobs}
+            iconFor={iconFor}
+            onDelete={onDelete}
+          />
+        </div>
+      )}
+
+      {result?.analysis.kind === 'video' ? (
+        <VideoDialog
+          analysis={result.analysis}
+          initialTab={result.tab}
+          systemDefault={systemDefault}
+          onClose={closeResult}
+        />
+      ) : null}
+      {result?.analysis.kind === 'playlist' ? (
+        <PlaylistDialog
+          analysis={result.analysis}
+          initialTab={result.tab}
+          systemDefault={systemDefault}
+          onClose={closeResult}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteDialog key={deleting.id} job={deleting} onClose={() => setDeleting(null)} />
+      ) : null}
+      {/* Droits d'auteur (§7.2) : affiché une seule fois, à la première ouverture du module. */}
+      {noticeSeen ? null : (
+        <Dialog
+          open
+          onClose={() => void updateSettings({ mediaNoticeSeen: true })}
+          title={t('media.notice.title')}
+          closeLabel={t('common.close')}
+          footer={
+            <Button
+              variant="primary"
+              onClick={() =>
+                updateSettings({ mediaNoticeSeen: true }).catch(() =>
+                  toast.show({ title: t('settings.saveError'), tone: 'danger' }),
+                )
+              }
+            >
+              {t('media.notice.confirm')}
+            </Button>
+          }
+        >
+          <p className={styles.notice}>{t('media.notice.body')}</p>
+        </Dialog>
+      )}
+    </div>
+  );
 }

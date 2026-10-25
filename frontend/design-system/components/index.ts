@@ -18,6 +18,7 @@ export { Kbd, type KbdProps } from './Kbd';
 export { PageHeader, type PageHeaderProps } from './PageHeader';
 export { Pattern, type PatternProps } from './Pattern';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
+export { RadioGroup, type RadioGroupProps, type RadioOption } from './RadioGroup';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { Switch, type SwitchProps } from './Switch';
 export { Tabs, type TabItem, type TabsProps } from './Tabs';

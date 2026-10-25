@@ -32,6 +32,8 @@ export interface TestServer {
   url: (path: string) => string;
   /** Débuts de plage demandés (`Range: bytes=<start>-`), 0 pour une requête complète. */
   requestedStarts: number[];
+  /** Chemins demandés, dans l'ordre. */
+  requestedPaths: string[];
   bytesSent: () => number;
   /** Coupe le réseau : connexions en cours fermées, nouvelles refusées. */
   goOffline: () => void;
@@ -63,6 +65,7 @@ export async function startTestServer({
 }: TestServerOptions): Promise<TestServer> {
   const sockets = new Set<Socket>();
   const requestedStarts: number[] = [];
+  const requestedPaths: string[] = [];
   let sent = 0;
   let offline = false;
 
@@ -73,6 +76,7 @@ export async function startTestServer({
   };
 
   const server: Server = createServer((req, res) => {
+    requestedPaths.push(req.url ?? '');
     const body = bodyFor(req.url ?? '');
     if (!body) {
       res.writeHead(404).end();
@@ -126,6 +130,7 @@ export async function startTestServer({
   return {
     url: (path) => `http://127.0.0.1:${port}${path}`,
     requestedStarts,
+    requestedPaths,
     bytesSent: () => sent,
     goOffline: () => {
       offline = true;

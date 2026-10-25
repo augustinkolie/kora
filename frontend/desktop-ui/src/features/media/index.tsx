@@ -10,7 +10,7 @@ import {
 import type { Job, MediaAnalysis } from '@app/shared';
 import { parseMediaUrl } from '@app/shared/media-values';
 import { KeyRound, Link2, Music, Search, Video } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke, IpcRequestError } from '../../api/bridge';
 import { BinaryGate } from '../../app/binaries/BinaryGate';
@@ -19,7 +19,7 @@ import { DeleteDialog } from '../../app/transfers/DeleteDialog';
 import transferStyles from '../../app/transfers/transfers.module.css';
 import { TransferView } from '../../app/transfers/TransferView';
 import { useBinaries } from '../../stores/binaries';
-import { useModuleJobs } from '../../stores/jobs';
+import { useJobsStore, useModuleJobs } from '../../stores/jobs';
 import { useSettings } from '../../stores/settings';
 import styles from './media.module.css';
 import { BrowserSessionDialog } from './BrowserSessionDialog';
@@ -28,6 +28,8 @@ import { VideoDialog, type MediaTab } from './VideoDialog';
 
 const ICON = { size: 16, strokeWidth: 1.75 } as const;
 const TOOLS = ['yt-dlp', 'ffmpeg'] as const;
+/** Échecs dus à un site qui exige une session (voir core/media/errors.ts). */
+const SESSION_CODES = new Set(['BOT_CHECK', 'PRIVATE', 'COOKIES']);
 
 const iconFor = (job: Job) =>
   (job.input as { choice?: { kind?: string } } | undefined)?.choice?.kind === 'audio'
@@ -56,6 +58,11 @@ export default function MediaPage() {
   const [failure, setFailure] = useState<{ message: string; code?: string } | null>(null);
   const [choosingSession, setChoosingSession] = useState(false);
   const sessionBrowser = useSettings((state) => state.settings.mediaCookiesBrowser);
+  const retry = useJobsStore((state) => state.retry);
+  const blocked = useMemo(
+    () => jobs.filter((job) => job.status === 'failed' && SESSION_CODES.has(job.error?.code ?? '')),
+    [jobs],
+  );
   const [result, setResult] = useState<{ analysis: MediaAnalysis; tab: MediaTab } | null>(null);
   const [deleting, setDeleting] = useState<Job | null>(null);
   const [systemDefault, setSystemDefault] = useState('');
@@ -181,6 +188,17 @@ export default function MediaPage() {
         </div>
       ) : (
         <div className={transferStyles.body}>
+          {blocked.length > 0 ? (
+            <div className={styles.banner} role="status">
+              <div className={styles.bannerText}>
+                <strong>{t('media.session.banner', { count: blocked.length })}</strong>
+                <span className={transferStyles.muted}>{t('media.session.bannerHint')}</span>
+              </div>
+              <Button icon={<KeyRound {...ICON} />} onClick={() => setChoosingSession(true)}>
+                {t(sessionBrowser ? 'media.session.change' : 'media.session.use')}
+              </Button>
+            </div>
+          ) : null}
           <TransferView
             label={t('modules.media.label')}
             jobs={jobs}
@@ -211,7 +229,9 @@ export default function MediaPage() {
           onClose={() => setChoosingSession(false)}
           onChosen={() => {
             setChoosingSession(false);
-            analyze(lastTab.current);
+            // Relance de ce qui était bloqué : analyse en échec et téléchargements en échec.
+            if (failure?.code === 'AUTH_REQUIRED') analyze(lastTab.current);
+            for (const job of blocked) void retry(job.id).catch(() => undefined);
           }}
         />
       ) : null}

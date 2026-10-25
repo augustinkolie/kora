@@ -20,7 +20,16 @@ export async function launchApp(
   userData: string,
   extra: Record<string, string> = {},
 ): Promise<{ app: ElectronApplication; page: Page }> {
-  const app = await electron.launch({ args: [appDir], env: launchEnv(userData, extra) });
+  const app = await electron.launch({
+    // Une fenêtre recouverte par une autre (bureau de l'utilisateur pendant les tests) voit ses
+    // images ralenties à 1 par seconde par Windows : mesures de fluidité faussées.
+    args: [
+      appDir,
+      '--disable-features=CalculateNativeWinOcclusion',
+      '--disable-backgrounding-occluded-windows',
+    ],
+    env: launchEnv(userData, extra),
+  });
   const page = await app.firstWindow();
   await page.getByRole('navigation').waitFor();
   return { app, page };

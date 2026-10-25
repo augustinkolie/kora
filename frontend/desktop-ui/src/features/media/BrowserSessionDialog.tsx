@@ -17,7 +17,7 @@ export function BrowserSessionDialog({
   onChosen,
 }: {
   onClose: () => void;
-  /** Session enregistrée : l'analyse peut être relancée. */
+  /** Réglage enregistré (navigateur choisi ou session désactivée) : ce qui était bloqué est relancé. */
   onChosen: () => void;
 }) {
   const { t } = useTranslation();
@@ -40,7 +40,7 @@ export function BrowserSessionDialog({
   const save = (value: CookieBrowser | null) => {
     setSaving(true);
     update({ mediaCookiesBrowser: value })
-      .then(() => (value ? onChosen() : onClose()))
+      .then(onChosen)
       .catch(() => toast.show({ title: t('settings.saveError'), tone: 'danger' }))
       .finally(() => setSaving(false));
   };

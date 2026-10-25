@@ -376,7 +376,10 @@
       "stepClose": "Fully close the browser before analyzing (required for Chrome, Edge, Brave and Opera).",
       "privacy": "Your session stays on this computer: it is only used to open videos, and each site only receives its own information. Your passwords are never read. You can turn this option off at any time in Settings.",
       "confirm": "Use and retry",
-      "disable": "Stop using a session"
+      "disable": "Stop using a session",
+      "banner_one": "{{count}} download blocked: the site requires a session.",
+      "banner_other": "{{count}} downloads blocked: the site requires a session.",
+      "bannerHint": "Choose the browser where you are signed in: blocked downloads will be retried."
     }
   }
 }

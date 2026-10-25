@@ -184,7 +184,7 @@ test('lien introuvable : message clair sous le champ, aucune tâche créée', as
   await field.fill('');
 });
 
-test('session de navigateur illisible : message clair, puis désactivation et nouvel essai', async () => {
+test('session de navigateur illisible : message clair, puis désactivation et nouvel essai automatique', async () => {
   await bridgeInvoke(page, 'settings:set', { mediaCookiesBrowser: 'firefox' });
   await analyze('/clip.mpd');
   const field = page.getByLabel('Lien de la vidéo ou de la playlist');
@@ -203,11 +203,37 @@ test('session de navigateur illisible : message clair, puis désactivation et no
   await expect(dialog).toHaveCount(0);
   const settings = await bridgeInvoke<{ mediaCookiesBrowser: string | null }>(page, 'settings:get');
   expect(settings.mediaCookiesBrowser).toBeNull();
-  // Sans session, le même lien s'analyse normalement.
-  await page.getByRole('button', { name: 'Analyser' }).click();
+  // Analyse relancée automatiquement, sans session : la boîte de choix s'ouvre.
   const choice = page.getByRole('dialog', { name: 'clip' });
   await expect(choice).toBeVisible({ timeout: 30_000 });
   await choice.getByRole('button', { name: 'Annuler' }).click();
+});
+
+test('téléchargement bloqué par la session : bandeau, puis relance après le changement', async () => {
+  test.setTimeout(120_000);
+  await bridgeInvoke(page, 'settings:set', { mediaCookiesBrowser: 'firefox' });
+  // Ajout direct (sans analyse préalable) : l'échec se produit au téléchargement.
+  await bridgeInvoke(page, 'media:add', {
+    items: [{ url: server.url('/clip.mpd'), title: 'bloqué' }],
+    dir: downloadDir,
+    choice: { kind: 'audio', format: 'm4a' },
+  });
+  const banner = page.getByRole('status').filter({ hasText: 'le site exige une session' });
+  await expect(banner).toContainText('1 téléchargement bloqué', { timeout: 60_000 });
+  await banner.getByRole('button', { name: 'Changer de navigateur…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Utiliser la session de votre navigateur' });
+  await dialog.getByRole('button', { name: 'Ne plus utiliser de session' }).click();
+  // Relancée automatiquement, sans session : terminée.
+  await expect
+    .poll(
+      async () =>
+        (await bridgeInvoke<Job[]>(page, 'jobs:list', { module: 'media' })).find(
+          (job) => job.title === 'bloqué',
+        )?.status,
+      { timeout: 60_000 },
+    )
+    .toBe('completed');
+  await expect(banner).toHaveCount(0);
 });
 
 test('Réglages : session de navigateur proposée pour les navigateurs installés', async () => {

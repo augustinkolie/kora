@@ -376,7 +376,10 @@
       "stepClose": "Fermez complètement le navigateur avant d’analyser (nécessaire pour Chrome, Edge, Brave et Opera).",
       "privacy": "Votre session reste sur cet ordinateur : elle sert uniquement à ouvrir les vidéos, et chaque site ne reçoit que ses propres informations. Vos mots de passe ne sont jamais lus. Vous pouvez désactiver cette option à tout moment dans les Réglages.",
       "confirm": "Utiliser et réessayer",
-      "disable": "Ne plus utiliser de session"
+      "disable": "Ne plus utiliser de session",
+      "banner_one": "{{count}} téléchargement bloqué : le site exige une session.",
+      "banner_other": "{{count}} téléchargements bloqués : le site exige une session.",
+      "bannerHint": "Choisissez le navigateur où vous êtes connecté : les téléchargements bloqués seront relancés."
     }
   }
 }

@@ -84,6 +84,11 @@ export interface DownloadArgsOptions {
   speedLimit: number;
   /** Navigateur dont la session est utilisée (`null` = aucun). */
   browser?: CookieBrowser | null;
+  /**
+   * Résultat de l'analyse (`-J`) enregistré : le site n'est pas interrogé une seconde fois,
+   * les flux sont téléchargés directement.
+   */
+  infoJson?: string;
 }
 
 /**
@@ -128,8 +133,7 @@ export function downloadArgs(options: DownloadArgsOptions): string[] {
     'after_move:filepath',
     options.pathFile,
     ...(options.speedLimit > 0 ? ['--limit-rate', String(options.speedLimit)] : []),
-    '--',
-    options.url,
+    ...(options.infoJson ? ['--load-info-json', options.infoJson] : ['--', options.url]),
   ];
 }
 

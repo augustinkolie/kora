@@ -15,8 +15,7 @@ import { JobQueue } from '../src/core/jobs/queue';
 import { JobRepository } from '../src/core/jobs/repository';
 import { MediaService } from '../src/core/media/service';
 import { SettingsService } from '../src/core/settings';
-import { startMediaServer, testTool } from './helpers/media';
-import type { TestServer } from './helpers/server';
+import { dashManifest, startMediaServer, testTool } from './helpers/media';
 
 const aria2Path = join(
   __dirname,
@@ -36,7 +35,7 @@ const binaries = Promise.resolve({
 let dir: string;
 let downloadDir: string;
 let db: Db;
-let server: TestServer;
+let server: Awaited<ReturnType<typeof startMediaServer>>;
 let queue: JobQueue;
 let service: MediaService;
 let files: JobFiles;
@@ -154,6 +153,50 @@ describe('Médias (intégration yt-dlp + FFmpeg + aria2)', () => {
       // Fichiers intermédiaires supprimés par yt-dlp après la fusion.
       expect(readdirSync(downloadDir)).toEqual(['clip [clip].mp4']);
       expect(notified).toEqual(['Clip de test']);
+    },
+  );
+
+  it(
+    'téléchargement juste après l’analyse : le site n’est pas interrogé une seconde fois',
+    { timeout: 120_000 },
+    async () => {
+      const url = server.url('/clip.mpd');
+      await service.analyze(url);
+      const { jobIds } = await service.add({
+        items: [{ url, title: 'clip' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 360 },
+      });
+      const id = jobIds[0] as string;
+      await waitFor(() => ['completed', 'failed'].includes(statusOf(id)));
+      expect(queue.get(id).status).toBe('completed');
+      // Le manifeste (la « page » du site) n'a été lu qu'une fois : à l'analyse.
+      expect(server.requestedPaths.filter((path) => path === '/clip.mpd')).toHaveLength(1);
+      expect(probe(queue.get(id).output?.path ?? '').map((s) => s.height)).toContain(360);
+    },
+  );
+
+  it(
+    'liens de l’analyse expirés : nouvel essai depuis la page, tâche terminée',
+    { timeout: 120_000 },
+    async () => {
+      const url = server.url('/moved.mpd');
+      server.files['/moved.mpd'] = Buffer.from(dashManifest(['v720.mp4'], 4));
+      await service.analyze(url);
+      // Après l'analyse, le site déplace ses flux : les liens enregistrés renvoient 404.
+      server.files['/v720-new.mp4'] = server.files['/v720.mp4'] as Buffer;
+      server.files['/moved.mpd'] = Buffer.from(dashManifest(['v720-new.mp4'], 4));
+      delete server.files['/v720.mp4'];
+      const { jobIds } = await service.add({
+        items: [{ url, title: 'moved' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const id = jobIds[0] as string;
+      await waitFor(() => ['completed', 'failed'].includes(statusOf(id)), 100_000);
+      expect(queue.get(id).error).toBeUndefined();
+      expect(server.requestedPaths.filter((path) => path === '/moved.mpd')).toHaveLength(2);
+      expect(server.requestedPaths).toContain('/v720-new.mp4');
     },
   );
 

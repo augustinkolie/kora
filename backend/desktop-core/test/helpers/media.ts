@@ -136,9 +136,11 @@ function mpd(video: string[], duration: number): string {
  * Serveur local : `/clip.mpd` (vidéo 720p et 360p sans son + audio séparé), `/long.mpd`
  * (20 s, pour la pause), `/podcast.rss` (playlist de 10 épisodes audio).
  */
+export { mpd as dashManifest };
+
 export async function startMediaServer(
   options: Pick<TestServerOptions, 'chunkSize' | 'chunkDelayMs'> = {},
-): Promise<TestServer> {
+): Promise<TestServer & { files: Record<string, Buffer> }> {
   const media = testMedia();
   const audio = media['a.m4a'] as Buffer;
   const files: Record<string, Buffer> = {
@@ -168,5 +170,6 @@ export async function startMediaServer(
   files['/podcast.rss'] = Buffer.from(
     `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Podcast de test</title><link>${base}/</link>${items}</channel></rss>`,
   );
-  return server;
+  // Contenus modifiables par un test (ex. flux déplacés après l'analyse).
+  return Object.assign(server, { files });
 }

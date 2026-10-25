@@ -7,7 +7,7 @@ import {
   type MediaAnalysis,
   type MediaInput,
 } from '@app/shared';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { BinaryManager } from '../binaries/manager';
 import { AppError } from '../errors';
@@ -59,6 +59,9 @@ export interface MediaServiceOptions {
 /** Vidéos téléchargées en même temps (chacune utilise aria2 puis FFmpeg). */
 export const MEDIA_CONCURRENCY = 2;
 const PROBE_TIMEOUT_MS = 8000;
+/** Les liens de flux d'une analyse restent valables quelques heures (YouTube : ~6 h). */
+const INFO_MAX_AGE_MS = 60 * 60 * 1000;
+const INFO_CACHE_MAX = 20;
 const PROBE_PARALLEL = 6;
 
 /** `HEAD`, puis à défaut une plage d'un octet (serveurs qui refusent `HEAD`). */
@@ -82,6 +85,8 @@ export const httpSizeProbe: SizeProbe = async (url, headers, signal) => {
  */
 export class MediaService {
   private readonly analyses = new Map<string, AbortController>();
+  /** Résultats récents de `-J` par lien, réutilisés au téléchargement (pas de seconde interrogation). */
+  private readonly infos = new Map<string, { json: string; at: number }>();
 
   constructor(private readonly options: MediaServiceOptions) {}
 
@@ -128,6 +133,7 @@ export class MediaService {
         });
         throw new AppError(failure.ipcCode, failure.message);
       }
+      if (info._type !== 'playlist') this.rememberInfo(url, stdout.join(''));
       const sizes = await this.probeSizes(formatsWithoutSize(info), controller.signal);
       return normalizeInfo(info, url, sizes);
     } finally {
@@ -170,24 +176,44 @@ export class MediaService {
     const pathFile = join(this.options.workDir, `${job.id}.path`);
     await rm(pathFile, { force: true });
 
-    const parser = new MediaProgressParser((paths) => context.setOutput({ paths: [...paths] }));
-    const result = await this.options.runner.run({
-      command: ytdlp,
-      args: downloadArgs({
-        url: input.url,
-        choice: input.choice,
-        dir: input.dir,
-        cacheDir: this.options.cacheDir,
-        aria2Path: this.options.aria2Path,
-        ffmpegDir: dirname(ffmpeg),
-        pathFile,
-        speedLimit: this.options.settings.get().speedLimit,
-        browser: this.browser(),
-      }),
-      parser: (line, stream) => (stream === 'stdout' ? parser.parse(line) : undefined),
-      onProgress: context.reportProgress,
-      signal: context.signal,
-    });
+    const infoFile = join(this.options.workDir, `${job.id}.info.json`);
+    const info = this.freshInfo(input.url);
+    if (info) await writeFile(infoFile, info);
+    const run = (fromInfo: boolean) => {
+      const parser = new MediaProgressParser((paths) => context.setOutput({ paths: [...paths] }));
+      return this.options.runner.run({
+        command: ytdlp,
+        args: downloadArgs({
+          url: input.url,
+          choice: input.choice,
+          dir: input.dir,
+          cacheDir: this.options.cacheDir,
+          aria2Path: this.options.aria2Path,
+          ffmpegDir: dirname(ffmpeg),
+          pathFile,
+          speedLimit: this.options.settings.get().speedLimit,
+          browser: this.browser(),
+          ...(fromInfo ? { infoJson: infoFile } : {}),
+        }),
+        parser: (line, stream) => (stream === 'stdout' ? parser.parse(line) : undefined),
+        onProgress: context.reportProgress,
+        signal: context.signal,
+      });
+    };
+    let result = await run(info !== undefined);
+    if (info) {
+      await rm(infoFile, { force: true });
+      // Échec = aucun fichier final, quel que soit le code de sortie.
+      if (!result.aborted && !(await this.finalPath(pathFile))) {
+        // Liens de l'analyse expirés ou refusés : nouvel essai depuis la page de la vidéo.
+        this.infos.delete(input.url);
+        this.options.logger?.info('Résultat de l’analyse inutilisable, nouvel essai', {
+          jobId: job.id,
+          stderr: result.stderrTail.slice(-2),
+        });
+        result = await run(false);
+      }
+    }
     // Pause ou annulation : les fichiers partiels restent (`.part` et `.aria2`) pour la reprise.
     if (result.aborted) return undefined;
 
@@ -204,6 +230,23 @@ export class MediaService {
     await rm(pathFile, { force: true });
     if (this.options.settings.get().notifyOnComplete) this.options.system.notifyCompleted(job);
     return { path };
+  }
+
+  private rememberInfo(url: string, json: string): void {
+    this.infos.delete(url);
+    this.infos.set(url, { json, at: Date.now() });
+    // Quelques analyses récentes suffisent (une boîte de choix à la fois).
+    while (this.infos.size > INFO_CACHE_MAX) {
+      const oldest = this.infos.keys().next().value;
+      if (oldest === undefined) break;
+      this.infos.delete(oldest);
+    }
+  }
+
+  private freshInfo(url: string): string | undefined {
+    const entry = this.infos.get(url);
+    if (!entry || Date.now() - entry.at > INFO_MAX_AGE_MS) return undefined;
+    return entry.json;
   }
 
   /** Dernière ligne du fichier écrit par `--print-to-file after_move:filepath`. */

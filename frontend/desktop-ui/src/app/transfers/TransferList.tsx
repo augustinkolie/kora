@@ -16,6 +16,7 @@ import {
   RotateCcw,
   SquareArrowOutUpRight,
   Trash2,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -36,12 +37,23 @@ const STATUS_TONE: Record<Job['status'], BadgeTone> = {
   canceled: 'neutral',
 };
 
-function Actions({ job, onDelete }: { job: Job; onDelete: (job: Job) => void }) {
+function Actions({
+  job,
+  copyLink,
+  stop,
+  onDelete,
+}: {
+  job: Job;
+  copyLink: boolean;
+  stop: 'pause' | 'cancel';
+  onDelete: (job: Job) => void;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const pause = useJobsStore((state) => state.pause);
   const resume = useJobsStore((state) => state.resume);
   const retry = useJobsStore((state) => state.retry);
+  const cancel = useJobsStore((state) => state.cancel);
   const name = job.title;
   const run = (action: () => Promise<unknown>, success?: string) => () => {
     action()
@@ -57,7 +69,14 @@ function Actions({ job, onDelete }: { job: Job; onDelete: (job: Job) => void }) 
 
   // Action principale selon l'état, puis dossier, lien et suppression.
   const primary =
-    job.status === 'running' || job.status === 'queued' ? (
+    stop === 'cancel' && (job.status === 'running' || job.status === 'queued') ? (
+      <IconButton
+        size="sm"
+        label={t('transfers.actions.cancel', { name })}
+        icon={<X {...ICON} />}
+        onClick={run(() => cancel(job.id))}
+      />
+    ) : job.status === 'running' || job.status === 'queued' ? (
       <IconButton
         size="sm"
         label={t('transfers.actions.pause', { name })}
@@ -96,15 +115,17 @@ function Actions({ job, onDelete }: { job: Job; onDelete: (job: Job) => void }) 
         icon={<FolderOpen {...ICON} />}
         onClick={run(() => invoke('jobs:open-folder', { jobId: job.id }))}
       />
-      <IconButton
-        size="sm"
-        label={t('transfers.actions.copy', { name })}
-        icon={<Copy {...ICON} />}
-        onClick={run(
-          () => invoke('jobs:copy-link', { jobId: job.id }),
-          t('transfers.actions.copied'),
-        )}
-      />
+      {copyLink ? (
+        <IconButton
+          size="sm"
+          label={t('transfers.actions.copy', { name })}
+          icon={<Copy {...ICON} />}
+          onClick={run(
+            () => invoke('jobs:copy-link', { jobId: job.id }),
+            t('transfers.actions.copied'),
+          )}
+        />
+      ) : null}
       <IconButton
         size="sm"
         label={t('transfers.actions.delete', { name })}
@@ -122,13 +143,27 @@ export interface TransferListProps {
   /** Icône de la ligne (catégorie du fichier, vidéo ou audio…). */
   iconFor: (job: Job) => LucideIcon;
   onDelete: (job: Job) => void;
+  /** Action « Copier le lien » (tâches issues d'un lien) ; absente pour les fichiers locaux. */
+  copyLink?: boolean;
+  /**
+   * Action sur une tâche en cours : pause (reprise là où elle s'est arrêtée) ou annulation
+   * (travail qui ne reprend pas en cours de route, comme une conversion).
+   */
+  stop?: 'pause' | 'cancel';
 }
 
 /**
  * Liste virtualisée des tâches qui produisent un fichier — téléchargements (§7.1), médias
  * (§7.2) — avec leurs actions (§14 : 1 000 lignes fluides).
  */
-export function TransferList({ label, jobs, iconFor, onDelete }: TransferListProps) {
+export function TransferList({
+  label,
+  jobs,
+  iconFor,
+  onDelete,
+  copyLink = true,
+  stop = 'pause',
+}: TransferListProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
 
@@ -229,10 +264,10 @@ export function TransferList({ label, jobs, iconFor, onDelete }: TransferListPro
         header: t('transfers.columns.actions'),
         width: '136px',
         align: 'end',
-        render: (job) => <Actions job={job} onDelete={onDelete} />,
+        render: (job) => <Actions job={job} copyLink={copyLink} stop={stop} onDelete={onDelete} />,
       },
     ],
-    [t, locale, iconFor, onDelete],
+    [t, locale, iconFor, onDelete, copyLink, stop],
   );
 
   return (

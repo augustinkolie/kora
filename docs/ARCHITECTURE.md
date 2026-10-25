@@ -303,6 +303,7 @@ export type IpcEvents = {
 - **Requête / réponse** : `ipcRenderer.invoke` ↔ `ipcMain.handle`. Le `router.ts` valide l'entrée avec zod, appelle le handler, valide la sortie, et renvoie `{ ok: true, data } | { ok: false, error: { code, message } }`. Jamais d'exception brute vers le frontend.
 - **Événements** : `webContents.send`, uniquement les canaux de `IpcEvents`.
 - Le preload (`backend/desktop-core/src/preload/`) expose **une seule** API : `window.bridge.invoke(channel, input)` et `window.bridge.on(event, cb)` (retourne une fonction de désabonnement). Rien d'autre.
+- Glisser-déposer de fichiers : le preload écoute les dépôts sur les zones marquées `data-drop-target`, lit le chemin de chaque fichier (`webUtils.getPathForFile`, vide pour un fichier fabriqué par la page) et l'envoie au processus principal (`drop:files`). Celui-ci vérifie l'émetteur et les fichiers, les **accorde** pour la session, puis émet l'événement `files:dropped` { target, paths }. Les modules qui lisent des fichiers locaux n'acceptent que des fichiers accordés (déposés ou choisis dans le sélecteur du système).
 - Codes d'erreur normalisés : `VALIDATION`, `NOT_FOUND`, `BINARY_MISSING`, `NETWORK`, `DISK_FULL`, `PERMISSION`, `LICENSE_REQUIRED`, `LIMIT_REACHED`, `INTERNAL`.
 
 ### 4.3 Règle de performance IPC
@@ -423,10 +424,12 @@ interface Job {
 
 ### 7.3 Conversion (FFmpeg)
 
-- Glisser-déposer d'un ou plusieurs fichiers → `ffprobe` (durée, codecs, résolution) → choix du format de sortie.
-- Préréglages dans `shared/src/presets/` : MP4 (H.264/AAC), MKV, WEBM, MP3, M4A, WAV, OGG, FLAC ; qualité **Élevée / Moyenne / Légère** (« Légère » = optimisée pour WhatsApp et le partage sur data mobile).
-- Progression via `-progress pipe:1 -nostats` ramenée à la durée de `ffprobe`.
-- Mode lot ; « Relancer les échecs » ; « Ouvrir le dossier » ; historique des conversions.
+- Glisser-déposer d'un ou plusieurs fichiers (ou « Choisir des fichiers », sélecteur du système) → `ffprobe -print_format json -show_format -show_streams` (durée, codecs, définition ; pochette d'album ignorée) → choix du format de sortie.
+- Préréglages dans `shared/src/presets/` : MP4 (H.264 libopenh264 / AAC), MKV (idem), WEBM (VP9 / Opus), MP3 (libmp3lame), M4A (AAC), WAV (PCM 16 bits), OGG (Vorbis), FLAC ; qualité **Élevée** (définition d'origine) / **Moyenne** (720p au plus) / **Légère** (480p au plus, débits réduits : WhatsApp, data mobile) ; débits par qualité et définition ; **taille estimée** affichée avant de convertir.
+- Fichier écrit en `<nom>.part` (format `-f` explicite) puis renommé ; jamais d'écrasement (« nom (1).ext ») ; à côté de l'original ou dans un dossier choisi. Une conversion arrêtée ne reprend pas en cours de route : l'action de la ligne est « Annuler », la relance repart du début.
+- Progression via `-progress pipe:1 -nostats` ramenée à la durée de `ffprobe` (99 % au plus avant `progress=end`), temps restant d'après la vitesse.
+- 2 conversions simultanées, 1 en mode PC modeste (et `-threads 2`).
+- Mode lot ; « Extraire l'audio (MP3) » ; « Relancer les échecs » ; « Ouvrir le dossier » ; historique = liste des tâches du module (filtre « Terminés »).
 
 ### 7.4 Découpage
 

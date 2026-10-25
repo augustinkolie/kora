@@ -70,6 +70,56 @@ const CLIPS: Clip[] = [
     name: 'a.m4a',
     args: ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=4', '-c:a', 'aac', '-b:a', '96k'],
   },
+  // Vidéos avec son pour le module Conversion : courte, et longue (10 min, petite définition)
+  // pour avoir le temps d'annuler pendant la conversion.
+  {
+    name: 'av-short.mp4',
+    args: [
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=640x360:rate=25',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=330',
+      '-t',
+      '6',
+      '-c:v',
+      'libopenh264',
+      '-b:v',
+      '500k',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '96k',
+      '-shortest',
+    ],
+  },
+  {
+    name: 'av-long.mp4',
+    args: [
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=160x90:rate=10',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=220',
+      '-t',
+      '600',
+      '-c:v',
+      'libopenh264',
+      '-b:v',
+      '60k',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '64k',
+      '-shortest',
+    ],
+  },
   // 20 s : le temps de mettre en pause pendant le téléchargement.
   {
     name: 'long720.mp4',
@@ -90,6 +140,12 @@ const CLIPS: Clip[] = [
 ];
 
 /** Génère (une fois, en cache) les médias de test avec le vrai FFmpeg. */
+/** Chemin d'un média de test généré (voir `testMedia`). */
+export function testMediaPath(name: string): string {
+  testMedia();
+  return join(mediaDir, name);
+}
+
 export function testMedia(): Record<string, Buffer> {
   mkdirSync(mediaDir, { recursive: true });
   const ffmpeg = testTool('ffmpeg');

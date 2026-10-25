@@ -298,7 +298,8 @@
       "copy": "Copy the link of “{{name}}”",
       "delete": "Delete “{{name}}”",
       "copied": "Link copied.",
-      "error": "Action not possible."
+      "error": "Action not possible.",
+      "cancel": "Cancel “{{name}}”"
     },
     "directory": {
       "label": "Folder",
@@ -381,5 +382,56 @@
       "banner_other": "{{count}} downloads blocked: the site requires a session.",
       "bannerHint": "Choose the browser where you are signed in: blocked downloads will be retried."
     }
+  },
+  "converter": {
+    "drop": "Drop videos or audio files here, or click to choose them",
+    "dropHint": "Several files at once. Originals are never modified.",
+    "reading": "Reading files…",
+    "files_one": "{{count}} file to convert",
+    "files_other": "{{count}} files to convert",
+    "clear": "Remove all",
+    "remove": "Remove “{{name}}”",
+    "noDuration": "unknown duration",
+    "tabs": "Type of output file",
+    "video": "Video",
+    "audio": "Audio",
+    "format": "Format",
+    "quality": "Quality",
+    "formats": {
+      "mp4": "MP4 — plays everywhere (H.264 / AAC)",
+      "mkv": "MKV — computer players",
+      "webm": "WEBM — browsers, smaller (VP9 / Opus)",
+      "mp3": "MP3 — plays everywhere",
+      "m4a": "M4A (AAC) — small, phones",
+      "wav": "WAV — lossless, very large",
+      "ogg": "OGG (Vorbis)",
+      "flac": "FLAC — lossless, compressed"
+    },
+    "qualities": {
+      "high": "High — original resolution",
+      "medium": "Medium — up to 720p",
+      "light": "Light — WhatsApp and mobile data, up to 480p"
+    },
+    "audioQualities": {
+      "high": "High",
+      "medium": "Medium",
+      "light": "Light — mobile data"
+    },
+    "lossless": "Lossless format: the original quality is kept.",
+    "estimate": "≈ {{size}} in total",
+    "estimateUnknown": "Unknown size",
+    "nextToSource": "Save next to each original file",
+    "skipped_one": "{{count}} file cannot be converted to this format and will be skipped.",
+    "skipped_other": "{{count}} files cannot be converted to this format and will be skipped.",
+    "submit_one": "Convert {{count}} file",
+    "submit_other": "Convert {{count}} files",
+    "extractAudio": "Extract audio (MP3)",
+    "added_one": "{{count}} conversion added.",
+    "added_other": "{{count}} conversions added.",
+    "addError": "The conversions could not be added.",
+    "readError": "The files could not be read.",
+    "retryFailed": "Retry failed ({{count}})",
+    "emptyTitle": "No conversions",
+    "emptyDescription": "Finished conversions stay here: this is the module history."
   }
 }

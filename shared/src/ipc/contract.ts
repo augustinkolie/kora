@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { addConversionsInputSchema, droppedFilesSchema, mediaProbeSchema } from '../converter.ts';
 import { binaryNameSchema, binaryStateSchema, binaryStatesSchema } from '../binaries.ts';
 import {
   absolutePathSchema,
@@ -150,6 +151,21 @@ export const ipcContract = {
     input: addMediaInputSchema,
     output: z.object({ jobIds: z.array(z.string()) }),
   },
+  /** Sélecteur de fichiers audio / vidéo du système ; chemins accordés au module Conversion. */
+  'converter:pick-files': {
+    input: z.undefined(),
+    output: z.object({ paths: z.array(z.string()) }),
+  },
+  /** Lit chaque fichier avec `ffprobe` (durée, vidéo, audio) ; fichiers accordés uniquement. */
+  'converter:inspect': {
+    input: z.object({ paths: z.array(z.string().min(1).max(1024)).min(1).max(200) }).strict(),
+    output: z.array(mediaProbeSchema),
+  },
+  /** Une tâche de conversion par fichier, avec le format et la qualité choisis. */
+  'converter:add': {
+    input: addConversionsInputSchema,
+    output: z.object({ jobIds: z.array(z.string()) }),
+  },
   /**
    * Tâche factice (processus qui compte jusqu'à 100) pour vérifier la file : développement et
    * tests uniquement, refusée par l'application empaquetée.
@@ -189,6 +205,8 @@ export const ipcEvents = {
   'settings:changed': settingsSchema,
   'window:state': z.object({ maximized: z.boolean() }),
   'binaries:state': z.object({ name: binaryNameSchema, state: binaryStateSchema }),
+  /** Fichiers déposés sur une zone `data-drop-target` (chemins vérifiés et accordés). */
+  'files:dropped': droppedFilesSchema,
 } as const;
 
 export type IpcEventName = keyof typeof ipcEvents;

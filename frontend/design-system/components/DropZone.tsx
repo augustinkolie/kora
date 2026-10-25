@@ -10,7 +10,14 @@ export interface DropZoneProps {
   accept?: string;
   multiple?: boolean;
   disabled?: boolean;
-  onFiles: (files: File[]) => void;
+  /**
+   * Identifiant de la zone pour l'application de bureau : les chemins des fichiers déposés sont
+   * lus hors de la page (preload) et signalés avec cet identifiant.
+   */
+  dropTarget?: string;
+  /** Remplace le sélecteur de fichiers de la page au clic (ex. sélecteur du système). */
+  onBrowse?: () => void;
+  onFiles?: (files: File[]) => void;
 }
 
 /**
@@ -22,6 +29,8 @@ export function DropZone({
   accept,
   multiple = true,
   disabled,
+  dropTarget,
+  onBrowse,
   onFiles,
 }: DropZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -43,7 +52,7 @@ export function DropZone({
     setActive(false);
     if (disabled) return;
     const files = Array.from(event.dataTransfer.files);
-    if (files.length > 0) onFiles(multiple ? files : files.slice(0, 1));
+    if (files.length > 0) onFiles?.(multiple ? files : files.slice(0, 1));
   };
 
   return (
@@ -52,7 +61,8 @@ export function DropZone({
         type="button"
         className={`${styles.zone} ${active ? styles.active : ''}`}
         disabled={disabled}
-        onClick={() => inputRef.current?.click()}
+        data-drop-target={dropTarget}
+        onClick={() => (onBrowse ? onBrowse() : inputRef.current?.click())}
         onDragEnter={onDragEnter}
         onDragOver={(event) => event.preventDefault()}
         onDragLeave={onDragLeave}
@@ -74,7 +84,7 @@ export function DropZone({
         aria-hidden="true"
         onChange={(event) => {
           const files = Array.from(event.target.files ?? []);
-          if (files.length > 0) onFiles(files);
+          if (files.length > 0) onFiles?.(files);
           event.target.value = '';
         }}
       />

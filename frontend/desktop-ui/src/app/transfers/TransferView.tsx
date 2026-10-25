@@ -24,11 +24,15 @@ export function TransferView({
   jobs,
   iconFor,
   onDelete,
+  copyLink,
+  stop,
 }: {
   label: string;
   jobs: readonly Job[];
   iconFor: (job: Job) => LucideIcon;
   onDelete: (job: Job) => void;
+  copyLink?: boolean;
+  stop?: 'pause' | 'cancel';
 }) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>('all');
@@ -53,7 +57,14 @@ export function TransferView({
           count: counts[id],
         }))}
       >
-        <TransferList label={label} jobs={visible} iconFor={iconFor} onDelete={onDelete} />
+        <TransferList
+          label={label}
+          jobs={visible}
+          iconFor={iconFor}
+          onDelete={onDelete}
+          {...(copyLink === undefined ? {} : { copyLink })}
+          {...(stop === undefined ? {} : { stop })}
+        />
       </Tabs>
     </div>
   );

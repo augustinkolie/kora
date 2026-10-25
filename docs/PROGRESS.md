@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **5**
+Phase en cours : **6**
 
 ---
 
@@ -118,11 +118,18 @@ Phase en cours : **5**
 
 ## Phase 5 — Conversion
 
-- [ ] Glisser-déposer multiple, `ffprobe` sur chaque fichier
-- [ ] Préréglages partagés (formats + Élevée / Moyenne / Légère)
-- [ ] Progression via `-progress pipe:1`
-- [ ] Mode lot, Relancer les échecs, Extraire l'audio, Ouvrir le dossier, Historique
-- [ ] **Critères de fin** : 5 vidéos converties en MP3 en lot, une annulée en cours, une relancée après échec
+- [x] Glisser-déposer multiple, `ffprobe` sur chaque fichier
+- [x] Préréglages partagés (formats + Élevée / Moyenne / Légère)
+- [x] Progression via `-progress pipe:1`
+- [x] Mode lot, Relancer les échecs, Extraire l'audio, Ouvrir le dossier, Historique
+- [x] **Critères de fin** : 5 vidéos converties en MP3 en lot, une annulée en cours, une relancée après échec
+
+**Vérifié le 2026-10-25 (Windows 11 x64)** : tests unitaires sur de vraies sorties de FFmpeg 8.1.3 (progression vidéo et MP3, `ffprobe`) ; intégration avec les vrais FFmpeg et ffprobe : **les 8 formats produits et vérifiés par ffprobe** (H.264 + AAC, VP9 + Opus, MP3, AAC, PCM, Vorbis, FLAC), 720p ramené à 480p en « Légère », dossier choisi sans écraser un fichier existant, fichier illisible signalé, fichier non accordé refusé ; `test:e2e` : **dépôt réel de 5 vidéos (chemins lus par le preload) → MP3 en lot, la plus longue annulée pendant sa conversion (aucun fichier partiel laissé), une en échec expliqué (« Le fichier d’origine n’existe plus ») puis relancée par « Relancer les échecs »**, sélecteur du système puis MP4 « Légère » dans un dossier choisi, dépôt d'un fichier fabriqué par la page ignoré.
+
+### Reporté
+
+- Quota « 15 conversions par mois » de l'offre Gratuit (§10.1) : avec les licences, Phase 8.
+- Dépôt d'un dossier entier (ses fichiers seraient ajoutés) : non fait, seuls les fichiers sont acceptés.
 
 ## Phase 6 — Découpage
 

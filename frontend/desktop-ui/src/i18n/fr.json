@@ -298,7 +298,8 @@
       "copy": "Copier le lien de « {{name}} »",
       "delete": "Supprimer « {{name}} »",
       "copied": "Lien copié.",
-      "error": "Action impossible."
+      "error": "Action impossible.",
+      "cancel": "Annuler « {{name}} »"
     },
     "directory": {
       "label": "Dossier",
@@ -381,5 +382,56 @@
       "banner_other": "{{count}} téléchargements bloqués : le site exige une session.",
       "bannerHint": "Choisissez le navigateur où vous êtes connecté : les téléchargements bloqués seront relancés."
     }
+  },
+  "converter": {
+    "drop": "Déposez des vidéos ou des audios ici, ou cliquez pour les choisir",
+    "dropHint": "Plusieurs fichiers à la fois. Les originaux ne sont jamais modifiés.",
+    "reading": "Lecture des fichiers…",
+    "files_one": "{{count}} fichier à convertir",
+    "files_other": "{{count}} fichiers à convertir",
+    "clear": "Tout retirer",
+    "remove": "Retirer « {{name}} »",
+    "noDuration": "durée inconnue",
+    "tabs": "Type de fichier produit",
+    "video": "Vidéo",
+    "audio": "Audio",
+    "format": "Format",
+    "quality": "Qualité",
+    "formats": {
+      "mp4": "MP4 — lu partout (H.264 / AAC)",
+      "mkv": "MKV — lecteurs d’ordinateur",
+      "webm": "WEBM — navigateurs, plus léger (VP9 / Opus)",
+      "mp3": "MP3 — lu partout",
+      "m4a": "M4A (AAC) — léger, téléphones",
+      "wav": "WAV — sans perte, très lourd",
+      "ogg": "OGG (Vorbis)",
+      "flac": "FLAC — sans perte, compressé"
+    },
+    "qualities": {
+      "high": "Élevée — définition d’origine",
+      "medium": "Moyenne — 720p au plus",
+      "light": "Légère — WhatsApp et data mobile, 480p au plus"
+    },
+    "audioQualities": {
+      "high": "Élevée",
+      "medium": "Moyenne",
+      "light": "Légère — data mobile"
+    },
+    "lossless": "Format sans perte : la qualité d’origine est conservée.",
+    "estimate": "≈ {{size}} au total",
+    "estimateUnknown": "Taille inconnue",
+    "nextToSource": "Enregistrer à côté de chaque fichier d’origine",
+    "skipped_one": "{{count}} fichier ne peut pas être converti dans ce format et sera ignoré.",
+    "skipped_other": "{{count}} fichiers ne peuvent pas être convertis dans ce format et seront ignorés.",
+    "submit_one": "Convertir {{count}} fichier",
+    "submit_other": "Convertir {{count}} fichiers",
+    "extractAudio": "Extraire l’audio (MP3)",
+    "added_one": "{{count}} conversion ajoutée.",
+    "added_other": "{{count}} conversions ajoutées.",
+    "addError": "Les conversions n’ont pas pu être ajoutées.",
+    "readError": "Les fichiers n’ont pas pu être lus.",
+    "retryFailed": "Relancer les échecs ({{count}})",
+    "emptyTitle": "Aucune conversion",
+    "emptyDescription": "Les conversions terminées restent ici : c’est l’historique du module."
   }
 }

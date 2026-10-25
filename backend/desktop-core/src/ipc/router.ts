@@ -20,6 +20,8 @@ export type IpcHandlers = { [C in IpcChannel]: IpcHandler<C> };
 
 /** Préfixe des canaux Electron : seuls ces canaux sont accessibles depuis le preload. */
 export const INVOKE_PREFIX = 'invoke:';
+/** Fichiers déposés, envoyés par le preload (pas un canal d'appel du contrat). */
+export const DROP_CHANNEL = 'drop:files';
 export const EVENT_PREFIX = 'event:';
 
 export interface RouterOptions {

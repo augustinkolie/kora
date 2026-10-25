@@ -1,6 +1,7 @@
 import { brand } from '@app/shared';
 import type { BrowserWindow } from 'electron';
 import type { BinaryManager } from '../core/binaries/manager';
+import type { ConverterService } from '../core/converter/service';
 import type { DownloadsService } from '../core/downloads/service';
 import { AppError } from '../core/errors';
 import type { JobFiles } from '../core/jobs/files';
@@ -21,13 +22,14 @@ export interface HandlerDeps {
   files: JobFiles;
   downloads: DownloadsService;
   media: MediaService;
+  converter: ConverterService;
   /** Application empaquetée : les canaux `dev:*` sont refusés. */
   isPackaged: boolean;
 }
 
 /**
  * Handlers : informations, réglages, fenêtre (Phase 0), binaires externes (Phase 1),
- * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4).
+ * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4), conversion (Phase 5).
  */
 export function createHandlers({
   settings,
@@ -39,6 +41,7 @@ export function createHandlers({
   files,
   downloads,
   media,
+  converter,
   isPackaged,
 }: HandlerDeps): IpcHandlers {
   return {
@@ -119,6 +122,9 @@ export function createHandlers({
     },
     'media:browsers': () => ({ browsers: media.browsers() }),
     'media:add': (input) => media.add(input),
+    'converter:pick-files': () => converter.pickFiles(),
+    'converter:inspect': ({ paths }) => converter.inspect(paths),
+    'converter:add': (input) => converter.add(input),
     'dev:create-test-job': ({ durationMs, priority, failAt }) => {
       if (isPackaged) throw new AppError('PERMISSION', 'Réservé au développement.');
       const count = jobs.list('test').length + 1;

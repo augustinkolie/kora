@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   Checkbox,
+  DropZone,
   filterCommands,
   ProgressBar,
   RadioGroup,
@@ -104,6 +105,17 @@ describe('Switch et Checkbox', () => {
     render(<Checkbox label="Tout sélectionner" description="10 éléments" />);
     const box = screen.getByRole('checkbox', { name: 'Tout sélectionner' });
     expect(box.getAttribute('aria-describedby')).toBeTruthy();
+  });
+});
+
+describe('DropZone', () => {
+  it('zone marquée pour le bureau, sélecteur remplacé au clic', () => {
+    const onBrowse = vi.fn();
+    render(<DropZone label="Déposez vos fichiers" dropTarget="converter" onBrowse={onBrowse} />);
+    const zone = screen.getByRole('button', { name: /Déposez vos fichiers/ });
+    expect(zone.getAttribute('data-drop-target')).toBe('converter');
+    fireEvent.click(zone);
+    expect(onBrowse).toHaveBeenCalledOnce();
   });
 });
 

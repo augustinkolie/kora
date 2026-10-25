@@ -1,5 +1,6 @@
 import {
   brand,
+  droppedFilesSchema,
   ipcContract,
   windowBackground,
   type ResolvedTheme,
@@ -13,7 +14,9 @@ import { startBinaryManager } from './core/binaries';
 import type { BinaryManager } from './core/binaries/manager';
 import { openDatabase, type Db } from './core/db';
 import { DownloadsService } from './core/downloads/service';
+import { ConverterService } from './core/converter/service';
 import { JobFiles } from './core/jobs/files';
+import { GrantedFiles } from './core/jobs/granted-files';
 import { ProcessRegistry } from './core/jobs/process-registry';
 import { ProcessRunner } from './core/jobs/process-runner';
 import { JobQueue } from './core/jobs/queue';
@@ -26,7 +29,7 @@ import { SettingsService } from './core/settings';
 import { isModestHardware, resolveModestMode } from './core/system';
 import { batchModeFor, createEventEmitter, ProgressBatcher } from './ipc/events';
 import { createHandlers } from './ipc/handlers';
-import { createRouter, EVENT_PREFIX, INVOKE_PREFIX } from './ipc/router';
+import { createRouter, DROP_CHANNEL, EVENT_PREFIX, INVOKE_PREFIX } from './ipc/router';
 import { createSystemApi } from './system-api';
 import { createMainWindow, isUiUrl, type UiSource } from './window';
 
@@ -246,6 +249,30 @@ function main(): void {
         .catch((error: unknown) => log.warn('Mise à jour de yt-dlp impossible', error));
     }
 
+    // Conversion (§7.3) : FFmpeg, fichiers désignés par l'utilisateur uniquement.
+    const grants = new GrantedFiles();
+    const converter = new ConverterService({
+      queue,
+      settings,
+      runner,
+      binaries,
+      grants,
+      isModest: () => resolveModestMode(settings.get().modestMode, modestHardware),
+      system,
+      logger: log.child('converter'),
+    });
+    queue.register('converter', converter.executor);
+
+    // Fichiers déposés sur une zone de l'interface : chemins lus par le preload (§4.2).
+    ipcMain.on(DROP_CHANNEL, (event, payload: unknown) => {
+      if (!isUiUrl(ui, event.senderFrame?.url ?? '')) return;
+      const parsed = droppedFilesSchema.safeParse(payload);
+      if (!parsed.success) return;
+      void grants.grantDropped(parsed.data.paths).then((paths) => {
+        if (paths.length > 0) emit('files:dropped', { target: parsed.data.target, paths });
+      });
+    });
+
     queue.start({ resumeInterrupted: settings.get().resumeUnfinishedJobs });
 
     const router = createRouter({
@@ -259,6 +286,7 @@ function main(): void {
         files,
         downloads,
         media,
+        converter,
         isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),

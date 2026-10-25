@@ -1,0 +1,9 @@
+bitrate= 192.8kbits/s
+total_size=482263
+out_time_us=20015601
+out_time_ms=20015601
+out_time=00:00:20.015601
+dup_frames=0
+drop_frames=0
+speed=  41x
+progress=end

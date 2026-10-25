@@ -4,20 +4,67 @@ import type { SystemApi } from './core/downloads/service';
 import type { FileSystemApi } from './core/jobs/files';
 
 /** Textes des notifications du système (le processus principal n'a pas l'i18n du frontend). */
-const TEXTS: Record<Language, { completed: string; torrent: string; pickFolder: string }> = {
+const TEXTS: Record<
+  Language,
+  {
+    completed: string;
+    converted: string;
+    torrent: string;
+    pickFolder: string;
+    pickMedia: string;
+    media: string;
+  }
+> = {
   fr: {
     completed: 'Téléchargement terminé',
+    converted: 'Conversion terminée',
     torrent: 'Fichier torrent',
     pickFolder: 'Choisir le dossier',
+    pickMedia: 'Choisir des fichiers à convertir',
+    media: 'Vidéos et audios',
   },
-  en: { completed: 'Download complete', torrent: 'Torrent file', pickFolder: 'Choose the folder' },
+  en: {
+    completed: 'Download complete',
+    converted: 'Conversion complete',
+    torrent: 'Torrent file',
+    pickFolder: 'Choose the folder',
+    pickMedia: 'Choose files to convert',
+    media: 'Videos and audio',
+  },
 };
+
+/** Extensions proposées par le sélecteur du module Conversion (« Tous les fichiers » en plus). */
+const MEDIA_EXTENSIONS = [
+  'mp4',
+  'mkv',
+  'webm',
+  'mov',
+  'avi',
+  'wmv',
+  'flv',
+  '3gp',
+  'm4v',
+  'mpg',
+  'mpeg',
+  'ts',
+  'ogv',
+  'mp3',
+  'm4a',
+  'aac',
+  'wav',
+  'ogg',
+  'oga',
+  'opus',
+  'flac',
+  'wma',
+  'amr',
+];
 
 /** API du système (dialogues, shell, corbeille, presse-papiers, notifications) pour les modules. */
 export function createSystemApi(options: {
   getWindow: () => BrowserWindow | undefined;
   language: () => Language;
-}): SystemApi & FileSystemApi {
+}): SystemApi & FileSystemApi & { pickMediaFiles: () => Promise<string[]> } {
   const texts = () => TEXTS[options.language()];
   return {
     downloadsPath: () => app.getPath('downloads'),
@@ -49,6 +96,22 @@ export function createSystemApi(options: {
       return result.canceled ? null : (result.filePaths[0] ?? null);
     },
 
+    async pickMediaFiles() {
+      const window = options.getWindow();
+      const settings = {
+        title: texts().pickMedia,
+        properties: ['openFile', 'multiSelections'] as Array<'openFile' | 'multiSelections'>,
+        filters: [
+          { name: texts().media, extensions: MEDIA_EXTENSIONS },
+          { name: '*', extensions: ['*'] },
+        ],
+      };
+      const result = window
+        ? await dialog.showOpenDialog(window, settings)
+        : await dialog.showOpenDialog(settings);
+      return result.canceled ? [] : result.filePaths;
+    },
+
     openPath: (path) => shell.openPath(path),
     showItemInFolder: (path) => shell.showItemInFolder(path),
     trashItem: (path) => shell.trashItem(path),
@@ -57,7 +120,7 @@ export function createSystemApi(options: {
     notifyCompleted(job: Job) {
       if (!Notification.isSupported()) return;
       const notification = new Notification({
-        title: texts().completed,
+        title: job.module === 'converter' ? texts().converted : texts().completed,
         body: job.title,
         silent: false,
       });

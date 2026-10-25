@@ -33,7 +33,7 @@ async function testManifest(options: StartBinariesOptions): Promise<unknown> {
   return JSON.parse(await readFile(file, 'utf8')) as unknown;
 }
 
-/** Le domaine n'est pas encore choisi : une URL en `.invalid` n'est jamais consultée. */
+/** Une URL en `.invalid` (domaine réservé, jamais résolu) n'est pas consultée. */
 function remoteManifestUrl(): string | undefined {
   const url = new URL(brand.urls.binariesManifest);
   return url.hostname.endsWith('.invalid') ? undefined : url.href;
@@ -65,7 +65,9 @@ export async function startBinaryManager(options: StartBinariesOptions): Promise
   if (url) {
     fetchNewerManifest({ url, cacheFile, current: manifest })
       .then((newer) => {
-        if (newer && manager.setManifest(newer)) {
+        if (!newer)
+          logger.info(`Manifeste distant consulté : révision ${manifest.revision} à jour`);
+        else if (manager.setManifest(newer)) {
           logger.info(`Manifeste distant révision ${newer.revision} appliqué`);
         }
       })

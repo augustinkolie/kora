@@ -42,6 +42,21 @@ describe('manifeste embarqué', () => {
     }
   });
 
+  it('chaque fichier : miroir du dépôt de binaires d’abord, source officielle ensuite', () => {
+    for (const [name, entry] of Object.entries(manifest.binaries)) {
+      for (const artifact of Object.values(entry.platforms)) {
+        expect(artifact.urls).toHaveLength(2);
+        const mirror = new URL(artifact.urls[0]!);
+        expect(mirror.hostname).toBe('github.com');
+        expect(mirror.pathname).toMatch(/-binaries\/releases\/download\//);
+        expect(mirror.pathname).toContain(`/download/${name}-${entry.version}/`);
+        expect(artifact.urls[1]).not.toContain('-binaries/');
+        // Même nom de fichier sur le miroir et à la source.
+        expect(artifact.urls[0]!.split('/').at(-1)).toBe(artifact.urls[1]!.split('/').at(-1));
+      }
+    }
+  });
+
   it('FFmpeg n’a pas de build Windows 32 bits (voir DECISIONS)', () => {
     expect(manifest.binaries.ffmpeg.platforms['win32-ia32']).toBeUndefined();
   });

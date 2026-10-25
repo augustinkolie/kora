@@ -57,7 +57,7 @@ Phase en cours : **2**
 - [x] Tests : SHA-256 invalide refusé, reprise après interruption
 - [x] **Critères de fin** : installer FFmpeg depuis l'UI, couper le réseau au milieu, le rétablir, l'installation reprend et se termine ; un fichier corrompu est rejeté
 
-**Vérifié le 2026-10-24 (Windows 11 x64)** : `check:all` vert (118 tests, dont l'intégration avec le vrai aria2 et un serveur local : reprise après arrêt brutal, coupure réseau, fichier introuvable, empreinte invalide), `test:e2e` vert (10 tests, dont le critère de fin : coupure réseau de 4 s pendant l'installation de FFmpeg depuis l'interface, reprise jusqu'au bout, fichier corrompu rejeté, installation conservée au redémarrage). Installation réelle depuis GitHub avec le manifeste embarqué : yt-dlp 2026.10.21 et FFmpeg 8.1.3 (170 Mo) installés et exécutés (`ffmpeg -version`, `ffprobe -version`, `yt-dlp --version`). Application empaquetée : aria2 embarqué détecté. Le manifeste distant est implémenté et testé (faux serveur), mais pas encore consulté réellement faute de domaine.
+**Vérifié le 2026-10-24 (Windows 11 x64)** : `check:all` vert (118 tests, dont l'intégration avec le vrai aria2 et un serveur local : reprise après arrêt brutal, coupure réseau, fichier introuvable, empreinte invalide), `test:e2e` vert (10 tests, dont le critère de fin : coupure réseau de 4 s pendant l'installation de FFmpeg depuis l'interface, reprise jusqu'au bout, fichier corrompu rejeté, installation conservée au redémarrage). Installation réelle depuis GitHub avec le manifeste embarqué : yt-dlp 2026.10.21 et FFmpeg 8.1.3 (170 Mo) installés et exécutés (`ffmpeg -version`, `ffprobe -version`, `yt-dlp --version`). Application empaquetée : aria2 embarqué détecté. Miroir public `augustinkolie/kora-binaries` (2026-10-25) : 15 fichiers publiés par GitHub Actions et conformes au manifeste (taille et SHA-256 recalculées par GitHub), manifeste distant consulté au démarrage.
 
 ### Reporté
 
@@ -184,6 +184,7 @@ Phase en cours : **2**
 - [ ] `THIRD_PARTY_NOTICES.md` complet (aria2, FFmpeg, yt-dlp, whisper.cpp, polices, dépendances npm)
 - [ ] electron-builder : NSIS + portable (x64, ia32), .deb + AppImage (x64, arm64) — cibles Linux construites sur Linux (CI)
 - [ ] better-sqlite3 pour win32-ia32 : aucun binaire précompilé fourni, compilation en CI (Windows + outils Visual Studio)
+- [ ] Build FFmpeg minimal LGPL (ffmpeg + ffprobe, codecs utiles) produit par la CI et publié sur le miroir, pour réduire les 163 Mo actuels
 - [ ] Signature de code Windows si un certificat est disponible (sinon consigner dans DECISIONS)
 - [ ] electron-updater générique + différentiel, respect de la connexion mesurée
 - [ ] Onboarding (3 écrans max) : dossier par défaut, budget data, thème
@@ -199,7 +200,7 @@ Phase en cours : **2**
 
 ## Questions ouvertes (à trancher par le porteur du projet)
 
-- Domaine et hébergement : `brand.ts` contient des URLs provisoires en `.invalid`, à remplacer avant la Phase 1 (manifeste distant).
+- Domaine et hébergement du site et de l'API : `brand.ts` contient des URLs provisoires en `.invalid` (à choisir avant les Phases 8 et 9). Les binaires et leur manifeste sont hébergés sur GitHub (`augustinkolie/kora-binaries`).
 - Prestataire de paiement mobile money (Phase 8).
 - Valeurs définitives des offres Gratuit / PRO (Phase 8).
 - Textes juridiques (Phase 9).

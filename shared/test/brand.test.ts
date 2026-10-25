@@ -9,9 +9,14 @@ describe('brand', () => {
     expect(brand.licenseKeyPrefix).toMatch(/^[A-Z0-9]+$/);
   });
 
-  it('les URLs provisoires ne pointent vers aucun domaine réel', () => {
-    for (const url of Object.values(brand.urls)) {
-      expect(new URL(url).hostname.endsWith('.invalid')).toBe(true);
-    }
+  it('site et API : URLs provisoires qui ne pointent vers aucun domaine réel', () => {
+    expect(new URL(brand.urls.website).hostname.endsWith('.invalid')).toBe(true);
+    expect(new URL(brand.urls.api).hostname.endsWith('.invalid')).toBe(true);
+  });
+
+  it('manifeste des binaires : HTTPS, dépôt de miroir dérivé de l’identifiant', () => {
+    const url = new URL(brand.urls.binariesManifest);
+    expect(url.protocol).toBe('https:');
+    expect(url.pathname).toContain(`/${brand.id}-binaries/`);
   });
 });

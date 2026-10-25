@@ -115,6 +115,22 @@ describe('aria2 en ligne de commande (intégration)', () => {
     expect(server.bytesSent() - sentAtCut).toBeLessThan(payload.length);
   });
 
+  it(
+    'un miroir introuvable ne bloque pas : la source suivante est utilisée',
+    { timeout: 60_000 },
+    async () => {
+      expect(
+        await downloadWithAria2({
+          aria2Path,
+          urls: [server.url('/miroir-absent.bin'), server.url('/payload.bin')],
+          dir,
+          fileName: 'payload.bin',
+        }),
+      ).toEqual({ aborted: false });
+      expect(sha(readFileSync(join(dir, 'payload.bin')))).toBe(sha(payload));
+    },
+  );
+
   it('fichier introuvable : erreur réseau explicite', { timeout: 30_000 }, async () => {
     await expect(
       downloadWithAria2({ aria2Path, urls: [server.url('/absent.bin')], dir, fileName: 'x.bin' }),

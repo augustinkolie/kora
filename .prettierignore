@@ -6,3 +6,4 @@ frontend/design-system/fonts
 docs
 CLAUDE.md
 backend/desktop-core/test/fixtures
+.cache

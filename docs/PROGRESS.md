@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **9**
+Phase en cours : **10**
 
 ---
 
@@ -185,12 +185,21 @@ Phase en cours : **9**
 
 ## Phase 9 — Site vitrine
 
-- [ ] Next.js dans `frontend/site`, avec le paquet `frontend/design-system`, polices auto-hébergées, aucun dégradé
-- [ ] Pages listées dans §11
-- [ ] Page Télécharger : détection OS / architecture, versions et tailles depuis `GET /releases/latest`
-- [ ] Paiement relié à `/checkout`, page de retour, page « Retrouver ma clé »
-- [ ] Confidentialité et CGU cohérentes avec les données réellement collectées
-- [ ] **Critères de fin** : Lighthouse mobile ≥ 90 (performance, accessibilité, SEO) ; parcours d'achat complet en sandbox
+- [x] Next.js dans `frontend/site`, avec le paquet `frontend/design-system`, polices auto-hébergées, aucun dégradé
+- [x] Pages listées dans §11
+- [x] Page Télécharger : détection OS / architecture, versions et tailles depuis `GET /releases/latest`
+- [x] Paiement relié à `/checkout`, page de retour, page « Retrouver ma clé »
+- [x] Confidentialité et CGU cohérentes avec les données réellement collectées
+- [x] **Critères de fin** : Lighthouse mobile ≥ 90 (performance, accessibilité, SEO) ; parcours d'achat complet en sandbox
+
+**Vérifié le 2026-10-27 (Windows 11 x64)** : contrôles statiques (lint, stylelint, dégradés, couleurs, typage) ; tests unitaires du site (détection du système sur de vrais agents utilisateurs, textes français / anglais de même forme, gabarits, aucun nom de produit en dur) ; tests d'intégration de l'API (retour du paiement dans la langue du site, CORS limité à l'origine du site) ; tests de bout en bout du site dans Chromium (`frontend/site/e2e/site.spec.ts`) contre le vrai serveur de licences de test : **Tarifs → Paiement (bouton actif seulement avec e-mail et conditions acceptées) → page CinetPay → paiement accepté → retour sur `/fr/checkout/done/` → clé reçue dans Mailpit → « Retrouver ma clé » : code reçu, nouvelle clé affichée** ; page Télécharger (version 0.1.0 lue sur l'API, fichier conseillé « Windows 64 bits », 2 autres fichiers) ; changement de langue ; serveur injoignable → message clair ; aucun script de Next.js chargé. **Lighthouse mobile (Chromium 156, 4G lente simulée, CPU ×4)** sur 12 pages : performance 98 à 100, accessibilité 100, bonnes pratiques 100, SEO 100 (la page « merci », exclue de l'indexation à dessein, n'est pas mesurée). Rendu vérifié en captures (ordinateur thème sombre, mobile thème clair). `check:all` complet et `test:e2e` complet reportés à la Phase 14 (DECISIONS 2026-10-27).
+
+### Reporté
+
+- Textes juridiques (Confidentialité, CGU) : rédigés d'après les données réellement collectées, **à valider par le porteur du projet** ; durées de conservation et politique de remboursement à confirmer ; hébergeur et service d'e-mail à nommer quand ils seront choisis.
+- Domaine et hébergement : le site affiche `contact@<id>.invalid` et garde paiement / récupération fermés tant que `brand.ts` pointe vers `.invalid`.
+- Guide de l'extension : la page annonce l'extension et son fonctionnement ; le guide d'installation et d'association sera écrit en Phase 10.
+- Pas d'image en AVIF/WebP : le site n'affiche que l'icône (PNG de 4 Ko) et un motif en SVG.
 
 ## Phase 10 — Extension navigateur
 
@@ -235,7 +244,7 @@ Phase en cours : **9**
 - [ ] Signature de code Windows si un certificat est disponible (sinon consigner dans DECISIONS)
 - [ ] electron-updater générique + différentiel, respect de la connexion mesurée
 - [ ] Onboarding (3 écrans max) : dossier par défaut, budget data, thème
-- [ ] Suite complète `pnpm test:e2e` au vert (toutes phases ; lancée seulement ici, voir DECISIONS 2026-10-26)
+- [ ] `pnpm check:all` complet (tous les tests unitaires) et suite complète `pnpm test:e2e` au vert (toutes phases ; lancés seulement ici, voir DECISIONS 2026-10-26 et 2026-10-27)
 - [ ] Vérification des budgets de performance §14 sur un PC 4 Go
 - [ ] Taille de l'installateur Windows x64 sous 110 Mo : 115 Mo mesurés en Phase 0, 117 Mo en Phase 1 avec aria2 (Electron 44, langues réduites à fr / en-US, better-sqlite3 allégé ; `compression: maximum` sans effet avec le paquet différentiel)
 - [ ] **Critères de fin** : installation propre sur Windows 10 x64, Windows 10 ia32, Ubuntu x64 ; mise à jour de 1.0.0 vers 1.0.1 réussie
@@ -251,7 +260,7 @@ Phase en cours : **9**
 - Domaine et hébergement du site et de l'API : `brand.ts` contient des URLs provisoires en `.invalid` (à choisir avant les Phases 8 et 9). Les binaires et leur manifeste sont hébergés sur GitHub (`augustinkolie/kora-binaries`).
 - Prestataire de paiement mobile money (Phase 8).
 - Valeurs définitives des offres Gratuit / PRO (Phase 8).
-- Textes juridiques (Phase 9).
+- Textes juridiques : brouillons de la Phase 9 à valider (voir Reporté de la Phase 9).
 
 ## TODO présents dans le code
 

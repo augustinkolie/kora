@@ -5,7 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 export const root = fileURLToPath(new URL('../..', import.meta.url));
 
-const IGNORED_DIRS = new Set(['node_modules', 'dist', 'release', '.vite', 'fonts', 'test-results']);
+// Fichiers construits (dont le site Next.js : .next, out) et rapports : jamais contrôlés.
+const IGNORED_DIRS = new Set([
+  'node_modules',
+  'dist',
+  'release',
+  '.vite',
+  'fonts',
+  'test-results',
+  '.next',
+  'out',
+  '.lighthouse',
+]);
 
 /** Liste les fichiers de `dirs` (relatifs à la racine) ayant une des `extensions`. */
 export function listFiles(dirs, extensions) {

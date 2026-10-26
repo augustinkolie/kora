@@ -4,6 +4,29 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node -e \"console.error('Site vitrine : pas encore implémenté (Phase 9, voir docs/PROGRESS.md).'); process.exit(1)\""
+    "dev": "node scripts/build-islands.mjs && next dev --port 3400",
+    "build": "node scripts/build-islands.mjs && next build && node scripts/strip-runtime.mjs",
+    "serve": "node scripts/serve.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "lighthouse": "node scripts/lighthouse.mjs",
+    "test:e2e": "playwright test",
+    "test": "vitest run",
+    "build:e2e": "node scripts/build-e2e.mjs"
+  },
+  "dependencies": {
+    "@app/design-system": "workspace:*",
+    "@app/shared": "workspace:*",
+    "lucide-react": "1.61.0",
+    "next": "16.4.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "lighthouse": "13.5.0",
+    "vitest": "5.0.5"
   }
 }

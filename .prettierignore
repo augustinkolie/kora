@@ -9,3 +9,8 @@ backend/desktop-core/test/fixtures
 .cache
 backend/api/src/generated/
 backend/api/prisma/migrations/
+frontend/site/.next
+frontend/site/out
+frontend/site/next-env.d.ts
+frontend/site/.lighthouse
+frontend/site/public/islands

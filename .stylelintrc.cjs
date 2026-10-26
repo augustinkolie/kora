@@ -13,7 +13,14 @@ const gradients = [
 module.exports = {
   extends: ['stylelint-config-standard'],
   // Fichiers construits (dont la copie de tokens.css dans share-page/dist) : jamais contrôlés.
-  ignoreFiles: ['**/dist/**', '**/release/**', '**/node_modules/**'],
+  ignoreFiles: [
+    '**/dist/**',
+    '**/release/**',
+    '**/node_modules/**',
+    '**/.next/**',
+    'frontend/site/out/**',
+    '**/.lighthouse/**',
+  ],
   rules: {
     'function-disallowed-list': [
       ...gradients,

@@ -15,3 +15,10 @@ backend/desktop-core/resources/bin/
 # Serveur de licences : secrets locaux et client Prisma généré
 .env
 backend/api/src/generated/
+
+# Site vitrine : fichiers construits par Next.js
+frontend/site/.next/
+frontend/site/out/
+frontend/site/next-env.d.ts
+frontend/site/.lighthouse/
+frontend/site/public/islands/

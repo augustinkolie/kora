@@ -6,6 +6,11 @@ const productName = 'Kora';
 const id = productName.toLowerCase();
 /** Compte GitHub qui héberge le code et le miroir des binaires. */
 const githubOwner = 'augustinkolie';
+/**
+ * Domaine du site et de l'API : pas encore choisi (voir « Questions ouvertes » dans PROGRESS).
+ * `.invalid` est un domaine réservé qui ne se résout jamais.
+ */
+const domain = `${id}.invalid`;
 
 export const brand = {
   productName,
@@ -22,13 +27,11 @@ export const brand = {
    * La clé privée correspondante n'est jamais dans le dépôt (backend/api/.env, LICENSE_PRIVATE_KEY).
    */
   licensePublicKey: 'MCowBQYDK2VwAyEAchSw9LMSYqKN/X7HZOXGOZPVwD7YIOgcC66f9r53c20=',
+  /** Adresse de contact affichée sur le site (page Contact, CGU). */
+  contactEmail: `contact@${domain}`,
   urls: {
-    /**
-     * Site et API : le domaine n'est pas encore choisi (voir « Questions ouvertes » dans PROGRESS).
-     * `.invalid` est un domaine réservé qui ne se résout jamais.
-     */
-    website: `https://${id}.invalid`,
-    api: `https://api.${id}.invalid`,
+    website: `https://${domain}`,
+    api: `https://api.${domain}`,
     /** Manifeste des binaires, publié dans le dépôt public de miroir (voir DECISIONS). */
     binariesManifest: `https://raw.githubusercontent.com/${githubOwner}/${id}-binaries/main/manifest.json`,
   },

@@ -1,0 +1,26 @@
+@import url('@app/design-system/fonts.css');
+@import url('@app/design-system/tokens.css');
+@import url('@app/design-system/base.css');
+
+/* Le style de base est celui de l'application (fenêtre fixe) : le site, lui, défile. */
+html,
+body {
+  height: auto;
+  min-height: 100%;
+}
+
+body {
+  overflow: auto;
+  font-size: var(--text-lg);
+  line-height: 1.6;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Étapes masquées des formulaires : `hidden` l'emporte sur l'affichage des composants. */
+[hidden] {
+  display: none !important;
+}

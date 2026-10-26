@@ -689,11 +689,16 @@ interface LicenseToken {
 
 ## 11. Site vitrine (frontend/site, Next.js)
 
-Pages : Accueil, Fonctionnalités, Télécharger (détection de l'OS, liens par architecture, tailles, versions lues depuis l'API), Tarifs, Paiement (formulaire → `/checkout`), Retrouver ma clé, Guide de l'extension, Confidentialité, CGU, Contact.
+Pages : Accueil, Fonctionnalités, Télécharger (détection de l'OS, liens par architecture, tailles, versions lues depuis l'API), Tarifs, Paiement (formulaire → `/checkout`, retour sur `/<langue>/checkout/done/`), Retrouver ma clé, Guide de l'extension, Confidentialité, CGU, Contact. En français (`/fr/…`) et en anglais (`/en/…`), mêmes adresses dans les deux langues, `/` renvoie vers la langue du navigateur.
+
+- **Export statique** (`output: 'export'`) servi par n'importe quel hébergeur ; CSS inclus dans chaque page ; textes dans `frontend/site/content/{fr,en}.ts` (aucun texte en dur dans les composants).
+- **Aucun moteur JavaScript** : après `next build`, `scripts/strip-runtime.mjs` retire les scripts de Next.js et de React (la construction échoue s'il en reste). L'interactivité vient de petits **îlots** (`frontend/site/islands/*.ts`, compilés par esbuild dans `public/islands/`, ~5 Ko au total) qui s'attachent aux formulaires déjà rendus côté serveur ; textes et classes CSS transmis par un bloc JSON de la page.
+- Le navigateur appelle l'API (`NEXT_PUBLIC_API_URL` à la construction, sinon `brand.urls.api`) ; l'API autorise la seule origine du site (`SITE_URL`, CORS). Tant que l'API est sur un domaine `.invalid`, paiement et récupération affichent « pas encore ouvert » et la page Télécharger « aucune version publiée », sans requête.
+- Vérifications : `pnpm lighthouse:site` (Lighthouse mobile ≥ 90 sur chaque page, Chromium de Playwright, site servi compressé en local) et `pnpm test:e2e:site` (parcours d'achat contre le serveur de licences de test).
 
 - Utilise le paquet `frontend/design-system` (mêmes tokens et composants que l'app), aucun dégradé, polices auto-hébergées.
-- Page légère : objectif < 200 Ko de JS sur l'accueil, images en AVIF/WebP, optimisée pour la 3G.
-- La politique de confidentialité doit refléter **exactement** les données réellement collectées (nom, e-mail, téléphone à l'achat ; identifiant d'appareil haché à l'activation ; aucune télémétrie sans consentement).
+- Page légère : objectif < 200 Ko de JS sur l'accueil (atteint : aucun script sur l'accueil), images en AVIF/WebP, optimisée pour la 3G.
+- La politique de confidentialité doit refléter **exactement** les données réellement collectées (à l'achat : e-mail seul — le numéro de mobile money est saisi chez CinetPay et ne nous parvient pas ; identifiant d'appareil haché à l'activation ; aucune télémétrie, aucun cookie).
 
 ---
 

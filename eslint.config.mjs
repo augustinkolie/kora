@@ -50,6 +50,11 @@ export default tseslint.config(
       '**/release/**',
       '**/test-results/**',
       'frontend/design-system/fonts/**',
+      'frontend/site/.next/**',
+      'frontend/site/out/**',
+      'frontend/site/.lighthouse/**',
+      'frontend/site/public/islands/**',
+      'frontend/site/next-env.d.ts',
     ],
   },
   js.configs.recommended,
@@ -130,9 +135,28 @@ export default tseslint.config(
       ],
     },
   },
-  // Aucun texte visible en dur dans les composants de l'application : tout passe par i18n.
+  // Outils du site vitrine (serveur local, Lighthouse, tests de bout en bout) : exécutés par Node,
+  // jamais livrés aux visiteurs.
   {
-    files: ['frontend/desktop-ui/src/**/*.tsx'],
+    files: [
+      'frontend/site/scripts/**/*.mjs',
+      'frontend/site/e2e/**/*.ts',
+      'frontend/site/*.config.ts',
+    ],
+    languageOptions: { globals: globals.node },
+    rules: {
+      'no-restricted-imports': 'off',
+      'no-console': 'off',
+    },
+  },
+  // Aucun texte visible en dur dans les composants de l'application ni du site : tout passe par
+  // les dictionnaires (i18n de l'application, content/ du site).
+  {
+    files: [
+      'frontend/desktop-ui/src/**/*.tsx',
+      'frontend/site/app/**/*.tsx',
+      'frontend/site/components/**/*.tsx',
+    ],
     ignores: ['frontend/desktop-ui/src/dev/**'],
     rules: {
       'no-restricted-syntax': [

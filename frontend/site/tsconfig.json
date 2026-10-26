@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node"],
+    "plugins": [{ "name": "next" }]
+  },
+  "include": [
+    "next-env.d.ts",
+    "app",
+    "components",
+    "content",
+    "lib",
+    "islands",
+    "test",
+    "e2e",
+    "*.ts",
+    ".next/types/**/*.ts"
+  ]
+}

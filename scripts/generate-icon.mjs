@@ -1,6 +1,6 @@
 // Génère l'icône de l'application (PNG 512 × 512) : losange latérite sur fond charbon,
 // trois aplats, aucun dégradé. Encodeur PNG minimal, sans dépendance.
-// Sortie : backend/desktop-core/resources/icons/icon.png (versionnée).
+// Sorties (versionnées) : icône de l'application et icône du site vitrine (même image).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,10 @@ const ACCENT = [0xd2, 0x60, 0x3f];
 const ECRU = [0xf2, 0xeb, 0xe1];
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const out = join(root, 'backend', 'desktop-core', 'resources', 'icons', 'icon.png');
+const outputs = [
+  join(root, 'backend', 'desktop-core', 'resources', 'icons', 'icon.png'),
+  join(root, 'frontend', 'site', 'public', 'icon.png'),
+];
 
 /** Couleur du pixel (x, y), ou null pour la transparence (coins arrondis). */
 function pixel(x, y) {
@@ -85,6 +88,8 @@ const png = Buffer.concat([
   chunk('IEND', Buffer.alloc(0)),
 ]);
 
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, png);
-console.log(`Icône générée : ${out} (${png.length} octets)`);
+for (const out of outputs) {
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, png);
+  console.log(`Icône générée : ${out} (${png.length} octets)`);
+}

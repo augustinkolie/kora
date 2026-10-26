@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **8**
+Phase en cours : **9**
 
 ---
 
@@ -165,14 +165,23 @@ Phase en cours : **8**
 
 ## Phase 8 — Licences
 
-- [ ] `shared/src/license.ts` : format, signature et vérification Ed25519 + tests
-- [ ] `entitlements.ts` + `EntitlementService` dans le main, appliqué dans chaque handler concerné
-- [ ] API NestJS dans `backend/api` : Prisma + PostgreSQL, tables §10.3 (dont `releases`), routes §10.3 (dont `GET /releases/latest`), limitation de débit
-- [ ] Interface `PaymentProvider` + une implémentation mobile money (sandbox) + webhook signé
-- [ ] Envoi de la clé par e-mail ; récupération par code à 6 chiffres
-- [ ] Desktop : page Licence (état, saisie de clé, désactivation), stockage `safeStorage`, revalidation, tolérance 21 jours
-- [ ] Invitations PRO sobres sur `LIMIT_REACHED` / `LICENSE_REQUIRED`
-- [ ] **Critères de fin** : achat en sandbox → e-mail reçu → clé activée → limites levées ; app hors ligne 20 jours simulés = PRO conservé, 22 jours = retour Gratuit sans perte
+- [x] `shared/src/license.ts` : format, signature et vérification Ed25519 + tests
+- [x] `entitlements.ts` + `EntitlementService` dans le main, appliqué dans chaque handler concerné
+- [x] API NestJS dans `backend/api` : Prisma + PostgreSQL, tables §10.3 (dont `releases`), routes §10.3 (dont `GET /releases/latest`), limitation de débit
+- [x] Interface `PaymentProvider` + une implémentation mobile money (sandbox) + webhook signé
+- [x] Envoi de la clé par e-mail ; récupération par code à 6 chiffres
+- [x] Desktop : page Licence (état, saisie de clé, désactivation), stockage `safeStorage`, revalidation, tolérance 21 jours
+- [x] Invitations PRO sobres sur `LIMIT_REACHED` / `LICENSE_REQUIRED`
+- [x] **Critères de fin** : achat en sandbox → e-mail reçu → clé activée → limites levées ; app hors ligne 20 jours simulés = PRO conservé, 22 jours = retour Gratuit sans perte
+
+**Vérifié le 2026-10-26 (Windows 11 x64)** : tests unitaires (`shared` : format et normalisation des clés, signature / vérification Ed25519, jeton altéré ou d'une autre clé refusé, tolérance de 21 jours) ; tests d'intégration du serveur de licences contre PostgreSQL et Mailpit réels (Docker) et un faux CinetPay (commande en GNF, notification signée, signature fausse ou montant modifié refusés, notification répétée = une seule licence et un seul e-mail, activation, autre appareil refusé, transfert et délai de 30 jours, revalidation, clé perdue → nouvelle clé et ancienne refusée, adresse inconnue sans e-mail, 5 essais de code au plus, limitation de débit) ; tests du cœur (jeton chiffré sur le disque, 20 jours hors ligne = PRO, 22 jours = Gratuit puis PRO rétabli en ligne, revalidation à moins de 7 jours, licence révoquée, limites Gratuit et PRO) ; tests de bout en bout du module (`e2e/license.spec.ts`) avec le vrai serveur de licences : **achat depuis la page Licence → page de paiement → paiement accepté → clé reçue dans Mailpit → clé collée et activée → PRO, compteur de conversions levé, 32 segments proposés** ; **relance hors ligne avec l'horloge avancée de 20 jours : PRO ; 22 jours : Gratuit et message « n'a pas pu être vérifiée depuis plus de 21 jours » ; relance suivante : PRO de nouveau, licence intacte**. Le serveur construit (`pnpm --filter @app/api build`) démarre et répond sur `/health`. Suite complète `test:e2e` reportée à la fin des phases (DECISIONS 2026-10-26).
+
+### Reporté
+
+- Identifiants CinetPay réels (sandbox puis production) : compte marchand du porteur du projet à créer ; les tests utilisent un faux CinetPay qui reproduit son API.
+- Hébergement du serveur de licences, domaine (`brand.urls.api` est encore en `.invalid` : achat désactivé dans l'application tant qu'il ne pointe pas vers un vrai serveur) et service d'envoi d'e-mails : à choisir par le porteur du projet avant la mise en ligne.
+- Clé de signature de production : la paire actuelle (clé publique dans `brand.ts`, clé privée dans `backend/api/.env`, hors dépôt) est une clé de développement à remplacer avant la mise en ligne.
+- `LICENSE_REQUIRED` : aucune fonction n'est encore réservée à PRO ; le code est prêt (invitation PRO commune) pour la transcription (Phase 13).
 
 ## Phase 9 — Site vitrine
 

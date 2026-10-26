@@ -1,8 +1,14 @@
 import 'reflect-metadata';
 import { Module, type DynamicModule, type INestApplication } from '@nestjs/common';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
-import { NestFactory } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_FILTER, APP_GUARD, NestFactory, Reflector } from '@nestjs/core';
+import {
+  getOptionsToken,
+  getStorageToken,
+  ThrottlerGuard,
+  ThrottlerModule,
+  type ThrottlerModuleOptions,
+  type ThrottlerStorage,
+} from '@nestjs/throttler';
 import { CONFIG, type Config } from './config';
 import { LicensesController, StatusController } from './controllers';
 import { ApiExceptionFilter } from './errors';
@@ -32,7 +38,16 @@ class AppModule {
         PrismaService,
         MailService,
         LicensesService,
-        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        {
+          // Dépendances explicites : esbuild (tsx, tsup) n'émet pas les métadonnées de types.
+          provide: APP_GUARD,
+          useFactory: (
+            options: ThrottlerModuleOptions,
+            storage: ThrottlerStorage,
+            reflector: Reflector,
+          ) => new ThrottlerGuard(options, storage, reflector),
+          inject: [getOptionsToken(), getStorageToken(), Reflector],
+        },
         { provide: APP_FILTER, useClass: ApiExceptionFilter },
       ],
     };

@@ -654,7 +654,7 @@ interface LicenseToken {
 - La **clé publique** est embarquée dans l'app ; la vérification se fait **hors ligne**.
 - **Tolérance hors ligne : 21 jours** entre deux revalidations (contexte de connexions intermittentes). Passé ce délai : retour au mode Gratuit, sans perte de données, avec message clair.
 - 1 licence = 1 appareil. Transfert possible via « Désactiver sur cet appareil » (limite : 1 transfert par 30 jours).
-- Identifiant d'appareil : `node-machine-id`, haché avec un sel propre à l'app.
+- Identifiant d'appareil : identifiant de la machine (`MachineGuid` du registre sous Windows, `/etc/machine-id` sous Linux), haché (SHA-256) avec un sel propre à l'app ; à défaut, identifiant aléatoire conservé dans le dossier de l'application.
 
 ### 10.3 API (backend/api, NestJS)
 
@@ -666,20 +666,24 @@ interface LicenseToken {
 | POST | `/licenses/refresh` | Jeton actuel → nouveau jeton |
 | POST | `/licenses/deactivate` | Libère l'appareil |
 | POST | `/licenses/recover/request` | E-mail → code à 6 chiffres |
-| POST | `/licenses/recover/verify` | Code → clé affichée et renvoyée par e-mail |
+| POST | `/licenses/recover/verify` | Code → **nouvelle** clé (l'ancienne cesse de fonctionner, les appareils activés le restent), affichée et envoyée par e-mail |
 | GET  | `/releases/latest` | Version publiée, tailles et URL par plateforme / architecture (lu par la page Télécharger du site) |
+| GET  | `/checkout/done` | Page de retour après paiement (« la clé arrive par e-mail ») |
 | GET  | `/health` | Supervision |
 
 - Tables : `customers`, `orders`, `payments`, `licenses`, `activations`, `otp_codes`, `audit_logs`, `releases`.
-- Prestataire de paiement derrière une **interface `PaymentProvider`** (créer un paiement, vérifier un webhook) pour pouvoir changer de prestataire mobile money sans toucher au reste.
+- Prestataire de paiement derrière une **interface `PaymentProvider`** (créer un paiement, vérifier un webhook) pour pouvoir changer de prestataire mobile money sans toucher au reste. Implémentation : **CinetPay** (API v2, notification signée `x-token`, statut et montant relus auprès de CinetPay avant de créer la licence). Prix : `proPrice` dans `shared/src/entitlements.ts` (75 000 GNF, à vie).
+- Schémas des requêtes et réponses partagés avec le desktop : `shared/src/api.ts` (zod).
+- Développement et tests en local : PostgreSQL et Mailpit dans Docker (`backend/api/docker-compose.yml`).
 - Limitation de débit sur toutes les routes publiques, codes OTP valables 10 min, 5 essais max.
 - La clé privée Ed25519 n'est jamais dans le dépôt (variable d'environnement / gestionnaire de secrets).
 
 ### 10.4 Côté desktop
 
-- `backend/desktop-core/src/modules/license/` (logique) et `frontend/desktop-ui/src/features/license/` (écran) : stockage du jeton (`safeStorage` d'Electron), vérification au démarrage, revalidation en arrière-plan si en ligne et `refreshBefore` dans moins de 7 jours.
+- `backend/desktop-core/src/core/license/` (logique) et `frontend/desktop-ui/src/features/license/` (écran) : stockage du jeton (`safeStorage` d'Electron), vérification au démarrage, revalidation en arrière-plan (au démarrage puis toutes les 6 h) si en ligne et `refreshBefore` dans moins de 7 jours ; jeton refusé par le serveur (révoqué) → effacé, retour au Gratuit.
 - `EntitlementService` dans le main : **seul** endroit qui répond à « l'utilisateur a-t-il le droit de… ». Les handlers IPC l'appellent et renvoient `LIMIT_REACHED` ou `LICENSE_REQUIRED` ; l'UI affiche alors une invitation PRO sobre (jamais de pop-up agressive).
-- Compteurs mensuels gratuits stockés en base.
+- Compteurs mensuels gratuits stockés en base (table `monthly_usage`).
+- Hors paquet seulement (développement, tests) : `APP_API_URL`, `APP_LICENSE_PUBLIC_KEY`, `APP_CLOCK_OFFSET_DAYS`.
 
 ---
 

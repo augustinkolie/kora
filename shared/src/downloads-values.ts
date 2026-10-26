@@ -97,8 +97,8 @@ export const speedLimitOptions = [
   5 * 1024 ** 2,
 ] as const;
 
-/** Nombre de segments proposés par téléchargement (§7.1). */
-export const segmentOptions = [1, 2, 4, 8, 16] as const;
+/** Nombre de segments proposés par téléchargement (§7.1) ; au-delà de 8 : PRO (§10.1). */
+export const segmentOptions = [1, 2, 4, 8, 16, 32] as const;
 
 /** Historique des dossiers : les 5 derniers (§7.1). */
 export const RECENT_DIRS_MAX = 5;

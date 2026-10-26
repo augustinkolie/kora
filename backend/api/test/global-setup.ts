@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
-const root = join(__dirname, '..');
+const root = join(import.meta.dirname, '..');
 
 export const TEST_DATABASE_URL = 'postgresql://licenses:licenses@127.0.0.1:55432/licenses';
 

@@ -12,6 +12,7 @@ import { formatBytes, formatDuration } from '../../lib/format';
 import { useSettings } from '../../stores/settings';
 import { Timeline } from './Timeline';
 import styles from './trimmer.module.css';
+import { useErrorToast } from '../../app/useErrorToast';
 
 const ICON = { size: 16, strokeWidth: 1.75 } as const;
 const round = (value: number) => Math.round(value * 100) / 100;
@@ -73,6 +74,7 @@ function isTyping(target: EventTarget | null): boolean {
 export function Editor({ media, onChange }: { media: TrimmerMedia; onChange: () => void }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const showError = useErrorToast();
   const settings = useSettings((state) => state.settings);
   const { probe } = media;
   const duration = probe.duration ?? 0;
@@ -170,13 +172,7 @@ export function Editor({ media, onChange }: { media: TrimmerMedia; onChange: () 
       dir: nextToSource ? null : dir,
     })
       .then(() => toast.show({ title: t('trimmer.added'), tone: 'success' }))
-      .catch((error: unknown) =>
-        toast.show({
-          title: t('trimmer.addError'),
-          message: error instanceof Error ? error.message : undefined,
-          tone: 'danger',
-        }),
-      )
+      .catch((error: unknown) => showError(t('trimmer.addError'), error))
       .finally(() => setSubmitting(false));
   };
 

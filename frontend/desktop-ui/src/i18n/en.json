@@ -528,5 +528,74 @@
       "title": "Data budget almost reached",
       "text": "{{used}} used of {{budget}}. At 100%, downloads will pause."
     }
+  },
+  "license": {
+    "proOnly": "{{value}} (PRO)",
+    "invite": {
+      "title": "Free plan limit reached",
+      "action": "See the PRO plan"
+    },
+    "plans": {
+      "feature": "Feature",
+      "free": "Free",
+      "unlimited": "Unlimited",
+      "included": "Included",
+      "downloads": "Simultaneous downloads",
+      "segments": "Segments per file",
+      "conversions": "Conversions and trims per month",
+      "playlists": "Items per playlist",
+      "datasaver": "Data saver",
+      "pro": "PRO"
+    },
+    "current": {
+      "title": "Your plan",
+      "free": "Every feature, with a few limits.",
+      "pro": "Thank you! All limits are lifted on this device.",
+      "overdue": "The licence could not be checked for more than 21 days. Connect to the Internet: PRO will come back automatically, with nothing lost.",
+      "refreshBefore": "Next online check before {{date}} (works offline until then).",
+      "conversions": "Conversions and trims this month",
+      "conversionsUsed": "{{used}} of {{limit}} this month"
+    },
+    "buy": {
+      "title": "Upgrade to PRO — {{price}} for life",
+      "email": "Email address",
+      "emailHint": "Your licence key will be sent there after payment.",
+      "submit": "Buy — {{price}}",
+      "methods": "Pay by mobile money or bank card on CinetPay’s secure page.",
+      "soon": "Online purchase is not available in this version.",
+      "opened": "Payment page opened in the browser",
+      "openedHint": "Once the payment is confirmed, the key arrives by email. Paste it below to activate PRO.",
+      "error": "Could not open the payment"
+    },
+    "activate": {
+      "title": "I have a licence key",
+      "key": "Licence key",
+      "placeholder": "XXXX-XXXX-XXXX-XXXX",
+      "invalid": "The key is not in the right format.",
+      "submit": "Activate",
+      "done": "PRO activated on this device",
+      "error": "Activation failed"
+    },
+    "deactivate": {
+      "button": "Transfer to another device",
+      "title": "Deactivate PRO on this device?",
+      "description": "The key can then be activated on another computer. One transfer is allowed every 30 days.",
+      "cancel": "Cancel",
+      "confirm": "Deactivate",
+      "done": "Licence deactivated on this device",
+      "error": "Deactivation failed"
+    },
+    "recover": {
+      "title": "Lost key",
+      "hint": "Enter the address used for the purchase: a 6-digit code will be sent to you.",
+      "email": "Email address",
+      "send": "Get a code",
+      "code": "Code received by email",
+      "codeHint": "Valid for 10 minutes.",
+      "verify": "Recover my licence",
+      "newKey": "Here is your new key; it is already active on this device:",
+      "newKeyHint": "It was also sent to you by email. The old key no longer works.",
+      "error": "Recovery failed"
+    }
   }
 }

@@ -50,6 +50,8 @@ export interface MediaServiceOptions {
   system: { notifyCompleted: (job: Job) => void };
   logger?: Logger;
   probeSize?: SizeProbe;
+  /** Droits de l'offre (§10.1) : éléments d'une playlist ajoutés en une fois. */
+  entitlements?: { assertPlaylist: (count: number) => void };
   /** Limite de vitesse effective (connexion mesurée comprise, §7.8) ; réglage sinon. */
   speedLimit?: () => number;
   /** Détection des navigateurs installés (injectable pour les tests). */
@@ -150,6 +152,7 @@ export class MediaService {
   }
 
   async add({ items, dir, choice }: IpcInput<'media:add'>): Promise<{ jobIds: string[] }> {
+    this.options.entitlements?.assertPlaylist(items.length);
     const target = await ensureDirectory(dir);
     const jobs = this.options.queue.enqueueMany(
       items.map((item) => {

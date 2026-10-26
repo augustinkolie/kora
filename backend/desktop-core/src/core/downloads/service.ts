@@ -42,11 +42,16 @@ export interface DownloadsServiceOptions {
   /** `userData/torrents` : copies des `.torrent` et métadonnées des magnets. */
   torrentsDir: string;
   logger?: Logger;
+  /** Droits de l'offre (§10.1) : téléchargements simultanés, segments ; illimité si absent. */
+  entitlements?: {
+    get: () => { concurrentDownloads: number };
+    segments: (requested: number) => number;
+  };
   /** Délai maximal de récupération des métadonnées d'un magnet. */
   magnetTimeoutMs?: number;
 }
 
-/** Téléchargements simultanés avant la Phase 8 (licences : 2 en Gratuit, 8 en PRO, §10.1). */
+/** Téléchargements simultanés sans droits fournis (tests) ; sinon ceux de l'offre (§10.1). */
 export const DOWNLOAD_CONCURRENCY = 3;
 const MAX_TORRENT_SIZE = 10 * 1024 * 1024;
 
@@ -94,7 +99,7 @@ export class DownloadsService {
   }
 
   readonly executor: JobExecutor = {
-    concurrency: () => DOWNLOAD_CONCURRENCY,
+    concurrency: () => this.options.entitlements?.get().concurrentDownloads ?? DOWNLOAD_CONCURRENCY,
     network: true,
     run: (job, context) => this.runDownload(job, context),
   };
@@ -112,7 +117,7 @@ export class DownloadsService {
           kind: 'uri',
           url,
           dir,
-          segments: input.segments,
+          segments: this.options.entitlements?.segments(input.segments) ?? input.segments,
           ...(input.fileName ? { fileName: input.fileName } : {}),
         };
         return {

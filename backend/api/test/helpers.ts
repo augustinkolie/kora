@@ -155,6 +155,19 @@ export async function mailsTo(address: string): Promise<{ subject: string; text:
   return messages;
 }
 
+/** Attend (10 s au plus) un e-mail précis : Mailpit indexe les messages avec un léger délai. */
+export async function waitForMail(
+  address: string,
+  match: (mail: { subject: string; text: string }) => boolean,
+): Promise<{ subject: string; text: string } | undefined> {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const mail = (await mailsTo(address)).find(match);
+    if (mail) return mail;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return undefined;
+}
+
 export async function clearMails(): Promise<void> {
   await fetch(`${MAILPIT}/api/v1/messages`, { method: 'DELETE' });
 }

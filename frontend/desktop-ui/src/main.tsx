@@ -8,6 +8,7 @@ import { initI18n } from './i18n';
 import { useBinaries } from './stores/binaries';
 import { useDataSaver } from './stores/datasaver';
 import { useJobsStore } from './stores/jobs';
+import { useLicense } from './stores/license';
 import { useSettings } from './stores/settings';
 
 async function start() {
@@ -31,6 +32,12 @@ async function start() {
     .init()
     .catch((error: unknown) => {
       console.error('Chargement de l’économie de données impossible', error);
+    });
+  useLicense
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Chargement de la licence impossible', error);
     });
   useJobsStore
     .getState()

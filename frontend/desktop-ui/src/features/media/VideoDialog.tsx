@@ -10,6 +10,7 @@ import transferStyles from '../../app/transfers/transfers.module.css';
 import { formatBytes, formatDuration } from '../../lib/format';
 import { useSettings } from '../../stores/settings';
 import styles from './media.module.css';
+import { useErrorToast } from '../../app/useErrorToast';
 
 type Video = Extract<MediaAnalysis, { kind: 'video' }>;
 export type MediaTab = 'video' | 'audio';
@@ -42,6 +43,7 @@ export function VideoDialog({
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const showError = useErrorToast();
   const settings = useSettings((state) => state.settings);
   const hasVideo = analysis.video.length > 0;
   const [tab, setTab] = useState<MediaTab>(hasVideo ? initialTab : 'audio');
@@ -79,13 +81,7 @@ export function VideoDialog({
         toast.show({ title: t('media.choice.added'), tone: 'success' });
         onClose();
       })
-      .catch((error: unknown) =>
-        toast.show({
-          title: t('media.choice.error'),
-          message: error instanceof Error ? error.message : undefined,
-          tone: 'danger',
-        }),
-      )
+      .catch((error: unknown) => showError(t('media.choice.error'), error))
       .finally(() => setSubmitting(false));
   };
 

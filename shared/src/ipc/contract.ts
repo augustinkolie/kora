@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { licenseStateSchema } from '../api.ts';
 import { addConversionsInputSchema, droppedFilesSchema, mediaProbeSchema } from '../converter.ts';
 import { binaryNameSchema, binaryStateSchema, binaryStatesSchema } from '../binaries.ts';
 import {
@@ -180,6 +181,30 @@ export const ipcContract = {
   'datasaver:state': { input: z.undefined(), output: dataSaverStateSchema },
   /** Budget atteint : « Continuer quand même » pour la période en cours. */
   'datasaver:continue': { input: z.undefined(), output: dataSaverStateSchema },
+  /** État de la licence (offre, revalidation, compteur mensuel). */
+  'license:state': { input: z.undefined(), output: licenseStateSchema },
+  /** Active une clé sur cet appareil (jeton signé enregistré, chiffré). */
+  'license:activate': {
+    input: z.object({ key: z.string().min(4).max(64) }).strict(),
+    output: licenseStateSchema,
+  },
+  /** Libère cet appareil (transfert vers un autre, une fois par 30 jours). */
+  'license:deactivate': { input: z.undefined(), output: licenseStateSchema },
+  /** Commande PRO : la page de paiement CinetPay s'ouvre dans le navigateur. */
+  'license:checkout': {
+    input: z.object({ email: z.email().max(254) }).strict(),
+    output: z.undefined(),
+  },
+  /** Clé perdue : code à 6 chiffres envoyé par e-mail. */
+  'license:recover-request': {
+    input: z.object({ email: z.email().max(254) }).strict(),
+    output: z.undefined(),
+  },
+  /** Bon code : nouvelle clé, activée aussitôt sur cet appareil. */
+  'license:recover-verify': {
+    input: z.object({ email: z.email().max(254), code: z.string().regex(/^\d{6}$/) }).strict(),
+    output: z.object({ key: z.string(), state: licenseStateSchema }),
+  },
   /** Ouvre un fichier accordé dans le module Découpage : description et adresse de lecture. */
   'trimmer:open': {
     input: z.object({ path: z.string().min(1).max(1024) }).strict(),
@@ -246,6 +271,8 @@ export const ipcEvents = {
   'datasaver:usage': dataSaverStateSchema,
   /** Budget à 80 % (une fois par période) : notification dans l'interface. */
   'datasaver:alert': z.object({ used: z.number(), bytes: z.number() }),
+  /** Licence activée, revalidée, désactivée ou passée au Gratuit (tolérance dépassée). */
+  'license:state': licenseStateSchema,
 } as const;
 
 export type IpcEventName = keyof typeof ipcEvents;

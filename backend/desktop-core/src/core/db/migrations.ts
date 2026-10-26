@@ -70,4 +70,19 @@ export const migrations: readonly Migration[] = [
       `);
     },
   },
+  {
+    version: 5,
+    name: 'compteurs mensuels des droits',
+    up: (db) => {
+      db.exec(`
+        -- Conversions et découpes du mois (offre Gratuit, §10.1).
+        CREATE TABLE monthly_usage (
+          month TEXT NOT NULL,
+          kind  TEXT NOT NULL,
+          count INTEGER NOT NULL,
+          PRIMARY KEY (month, kind)
+        ) STRICT;
+      `);
+    },
+  },
 ];

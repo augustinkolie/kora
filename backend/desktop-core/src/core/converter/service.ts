@@ -26,6 +26,8 @@ export interface ConverterServiceOptions {
   /** FFmpeg et FFprobe, installés à la demande (§5). */
   binaries: Promise<BinaryManager>;
   grants: GrantedFiles;
+  /** Droits de l'offre (§10.1) : conversions et découpes du mois. */
+  entitlements?: { consumeConversions: (count: number) => void };
   /** Mode PC modeste effectif (§8). */
   isModest: () => boolean;
   system: {
@@ -86,6 +88,7 @@ export class ConverterService {
   }: IpcInput<'converter:add'>): Promise<{ jobIds: string[] }> {
     this.options.grants.assert(paths);
     const target = dir === null ? undefined : await ensureDirectory(dir);
+    this.options.entitlements?.consumeConversions(paths.length);
     const label = format.toUpperCase();
     const jobs = this.options.queue.enqueueMany(
       paths.map((source) => {

@@ -17,6 +17,11 @@ export const brand = {
   mediaScheme: `${id}-media`,
   /** Préfixe des clés de licence remises à l'utilisateur (Phase 8). */
   licenseKeyPrefix: productName.toUpperCase(),
+  /**
+   * Clé publique Ed25519 (SPKI en base64) qui vérifie hors ligne les jetons de licence (§10.2).
+   * La clé privée correspondante n'est jamais dans le dépôt (backend/api/.env, LICENSE_PRIVATE_KEY).
+   */
+  licensePublicKey: 'MCowBQYDK2VwAyEAchSw9LMSYqKN/X7HZOXGOZPVwD7YIOgcC66f9r53c20=',
   urls: {
     /**
      * Site et API : le domaine n'est pas encore choisi (voir « Questions ouvertes » dans PROGRESS).

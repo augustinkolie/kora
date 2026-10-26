@@ -8,7 +8,15 @@ import {
 import type { INestApplication } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { clearMails, mailsTo, MockCinetPay, resetDatabase, sql, startApi } from './helpers';
+import {
+  clearMails,
+  mailsTo,
+  MockCinetPay,
+  resetDatabase,
+  sql,
+  startApi,
+  waitForMail,
+} from './helpers';
 
 const DEVICE_A = createHash('sha256').update('appareil-a').digest('hex');
 const DEVICE_B = createHash('sha256').update('appareil-b').digest('hex');
@@ -30,7 +38,7 @@ async function buy(email: string): Promise<string> {
   const checkout = await post('/checkout', { email });
   expect(checkout.status).toBe(200);
   expect(await cinetpay.pay(String(checkout.body.orderId))).toBe(200);
-  const mail = (await mailsTo(email)).find((message) => message.subject.includes('PRO'));
+  const mail = await waitForMail(email, (message) => message.subject.includes('PRO'));
   const key = mail?.text.match(new RegExp(`${brand.licenseKeyPrefix}(-[0-9A-Z]{4}){4}`))?.[0];
   if (!key) throw new Error('clé absente de l’e-mail');
   return key;
@@ -64,6 +72,7 @@ describe('achat', () => {
     expect(payment?.notifyUrl).toBe(`${api.url}/webhooks/payment`);
 
     expect(await cinetpay.pay(String(checkout.body.orderId))).toBe(200);
+    await waitForMail('awa@exemple.org', (mail) => mail.subject.includes('PRO'));
     const mails = await mailsTo('awa@exemple.org');
     expect(mails).toHaveLength(1);
     expect(mails[0]?.text).toContain('Merci pour votre achat');
@@ -87,6 +96,7 @@ describe('achat', () => {
     await cinetpay.pay(id);
     await cinetpay.pay(id);
     expect(await sql('SELECT id FROM licenses')).toHaveLength(1);
+    await waitForMail('double@exemple.org', (mail) => mail.subject.includes('PRO'));
     expect(await mailsTo('double@exemple.org')).toHaveLength(1);
   });
 
@@ -193,16 +203,19 @@ describe('récupération par code à 6 chiffres', () => {
     expect((await post('/licenses/recover/request', { email: 'oubli@exemple.org' })).status).toBe(
       200,
     );
-    const code = (await mailsTo('oubli@exemple.org'))[0]?.text.match(/\b\d{6}\b/)?.[0];
+    const recovery = await waitForMail('oubli@exemple.org', (mail) =>
+      mail.subject.includes('récupération'),
+    );
+    const code = recovery?.text.match(/\b\d{6}\b/)?.[0];
     expect(code).toMatch(/^\d{6}$/);
 
     const verified = await post('/licenses/recover/verify', { email: 'oubli@exemple.org', code });
     expect(verified.status).toBe(200);
     const newKey = String(verified.body.key);
     expect(newKey).not.toBe(oldKey);
-    expect((await mailsTo('oubli@exemple.org')).some((mail) => mail.text.includes(newKey))).toBe(
-      true,
-    );
+    expect(
+      await waitForMail('oubli@exemple.org', (mail) => mail.text.includes(newKey)),
+    ).toBeDefined();
     // Code à usage unique ; ancienne clé refusée ; l'appareil déjà activé le reste.
     expect(
       (await post('/licenses/recover/verify', { email: 'oubli@exemple.org', code })).body.code,
@@ -223,7 +236,7 @@ describe('récupération par code à 6 chiffres', () => {
     await buy('essais@exemple.org');
     await post('/licenses/recover/request', { email: 'essais@exemple.org' });
     // Mailpit renvoie les messages du plus récent au plus ancien : l'e-mail de récupération.
-    const recovery = (await mailsTo('essais@exemple.org')).find((mail) =>
+    const recovery = await waitForMail('essais@exemple.org', (mail) =>
       mail.subject.includes('récupération'),
     );
     const code = recovery?.text.match(/\b\d{6}\b/)?.[0] ?? '';

@@ -1,5 +1,6 @@
 import {
   brand,
+  checkoutResponseSchema,
   droppedFilesSchema,
   networkModules,
   ipcContract,
@@ -13,7 +14,9 @@ import {
   nativeTheme,
   net,
   powerMonitor,
+  safeStorage,
   session,
+  shell,
   type BrowserWindow,
 } from 'electron';
 import { lookup } from 'node:dns/promises';
@@ -32,6 +35,10 @@ import { DataUsage } from './core/datasaver/usage';
 import { MediaRegistry } from './core/trimmer/registry';
 import { TrimmerService } from './core/trimmer/service';
 import { JobFiles } from './core/jobs/files';
+import { LicenseClient } from './core/license/client';
+import { deviceFingerprint } from './core/license/device';
+import { EntitlementService } from './core/license/entitlements';
+import { LicenseService } from './core/license/service';
 import { GrantedFiles } from './core/jobs/granted-files';
 import { ProcessRegistry } from './core/jobs/process-registry';
 import { ProcessRunner } from './core/jobs/process-runner';
@@ -103,6 +110,7 @@ function main(): void {
   let aria2: Aria2Daemon | undefined;
   let dataSaver: DataSaverService | undefined;
   let networkMonitor: NetworkMonitor | undefined;
+  let licenseService: LicenseService | undefined;
   let logger: Logger | undefined;
 
   process.on('uncaughtException', (error) => logger?.error('Exception non interceptée', error));
@@ -122,6 +130,7 @@ function main(): void {
     // Les téléchargements et tâches interrompus reprendront au prochain lancement.
     jobQueue?.shutdown();
     dataSaver?.stop();
+    licenseService?.stop();
     networkMonitor?.stop();
     aria2?.stop();
     binaryManager?.dispose();
@@ -180,6 +189,57 @@ function main(): void {
       .cleanupOrphans()
       .catch((error: unknown) => log.warn('Nettoyage des processus orphelins impossible', error));
     const runner = new ProcessRunner(registry);
+
+    // Licences (§10.4) : jeton signé vérifié hors ligne, droits de l'offre appliqués par les modules.
+    // Hors paquet (développement, tests) : serveur, clé publique et horloge remplaçables.
+    const dev = !app.isPackaged;
+    const apiUrl = (dev && process.env.APP_API_URL) || brand.urls.api;
+    const clockOffset = dev ? Number(process.env.APP_CLOCK_OFFSET_DAYS ?? 0) * 86_400_000 : 0;
+    const license: LicenseService = new LicenseService({
+      client: new LicenseClient(new URL(apiUrl).hostname.endsWith('.invalid') ? undefined : apiUrl),
+      publicKey: (dev && process.env.APP_LICENSE_PUBLIC_KEY) || brand.licensePublicKey,
+      device: deviceFingerprint(paths.userData),
+      appVersion: app.getVersion(),
+      file: join(paths.userData, 'license.bin'),
+      cipher: {
+        // Jeton chiffré par le système (DPAPI sous Windows, trousseau sous Linux) quand il le peut.
+        encrypt: (text) =>
+          safeStorage.isEncryptionAvailable()
+            ? safeStorage.encryptString(text)
+            : Buffer.from(text, 'utf8'),
+        decrypt: (data) =>
+          safeStorage.isEncryptionAvailable()
+            ? safeStorage.decryptString(data)
+            : data.toString('utf8'),
+      },
+      monthlyUsage: (): number => entitlementService.monthlyConversions(),
+      onChange: (state) => emit('license:state', state),
+      logger: log.child('license'),
+      now: () => Date.now() + clockOffset,
+    });
+    licenseService = license;
+    const entitlementService: EntitlementService = new EntitlementService(
+      database,
+      () => license.entitlements(),
+      (): void => {
+        license.publish();
+      },
+      () => new Date(Date.now() + clockOffset),
+    );
+    void license
+      .start()
+      .then(() => license.publish())
+      .catch((error: unknown) => log.warn('Licence non chargée', error));
+    /** Commande PRO : page de paiement du prestataire ouverte dans le navigateur. */
+    const checkout = async (email: string) => {
+      const response = await license.client().post('/checkout', { email });
+      const { paymentUrl } = checkoutResponseSchema.parse(response);
+      const protocol = new URL(paymentUrl).protocol;
+      if (protocol !== 'https:' && !(dev && protocol === 'http:')) {
+        throw new Error('Adresse de paiement refusée');
+      }
+      await shell.openExternal(paymentUrl);
+    };
     // Économie de données (§7.8) : octets reçus par les tâches réseau en cours.
     const usage = new DataUsage(database, () => dataSaver?.onData());
     const countedJobs = new Set<string>();
@@ -238,6 +298,7 @@ function main(): void {
       settings,
       system,
       torrentsDir: join(paths.userData, 'torrents'),
+      entitlements: entitlementService,
       logger: log.child('downloads'),
     });
     settings.onChange((_next, changed) => {
@@ -283,6 +344,7 @@ function main(): void {
       workDir: join(paths.userData, 'media'),
       system,
       speedLimit: effectiveSpeedLimit,
+      entitlements: entitlementService,
       logger: log.child('media'),
     });
     queue.register('media', media.executor);
@@ -314,6 +376,7 @@ function main(): void {
       binaries,
       grants,
       isModest: () => resolveModestMode(settings.get().modestMode, modestHardware),
+      entitlements: entitlementService,
       system,
       logger: log.child('converter'),
     });
@@ -331,6 +394,7 @@ function main(): void {
       registry: mediaRegistry,
       cacheDir: join(paths.cache, 'trimmer'),
       isModest: () => resolveModestMode(settings.get().modestMode, modestHardware),
+      entitlements: entitlementService,
       system,
       logger: log.child('trimmer'),
     });
@@ -438,6 +502,8 @@ function main(): void {
         trimmer,
         pickMedia,
         dataSaver: saver,
+        license,
+        checkout,
         isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),

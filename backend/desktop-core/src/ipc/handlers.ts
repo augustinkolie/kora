@@ -3,6 +3,7 @@ import type { BrowserWindow } from 'electron';
 import type { BinaryManager } from '../core/binaries/manager';
 import type { ConverterService } from '../core/converter/service';
 import type { DataSaverService } from '../core/datasaver/service';
+import type { LicenseService } from '../core/license/service';
 import type { TrimmerService } from '../core/trimmer/service';
 import type { DownloadsService } from '../core/downloads/service';
 import { AppError } from '../core/errors';
@@ -27,6 +28,9 @@ export interface HandlerDeps {
   converter: ConverterService;
   trimmer: TrimmerService;
   dataSaver: DataSaverService;
+  license: LicenseService;
+  /** Commande PRO : page de paiement ouverte dans le navigateur. */
+  checkout: (email: string) => Promise<void>;
   /** Sélecteur de fichiers du système ; les fichiers choisis sont accordés. */
   pickMedia: (multiple: boolean) => Promise<{ paths: string[] }>;
   /** Application empaquetée : les canaux `dev:*` sont refusés. */
@@ -35,7 +39,7 @@ export interface HandlerDeps {
 
 /**
  * Handlers : informations, réglages, fenêtre (Phase 0), binaires externes (Phase 1),
- * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4), conversion (Phase 5), découpage (Phase 6), économie de données (Phase 7).
+ * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4), conversion (Phase 5), découpage (Phase 6), économie de données (Phase 7), licences (Phase 8).
  */
 export function createHandlers({
   settings,
@@ -51,6 +55,8 @@ export function createHandlers({
   trimmer,
   pickMedia,
   dataSaver,
+  license,
+  checkout,
   isPackaged,
 }: HandlerDeps): IpcHandlers {
   return {
@@ -105,6 +111,16 @@ export function createHandlers({
     'jobs:set-later': ({ jobId, later }) => {
       jobs.setLater(jobId, later);
     },
+    'license:state': () => license.state(),
+    'license:activate': ({ key }) => license.activate(key),
+    'license:deactivate': () => license.deactivate(),
+    'license:checkout': async ({ email }) => {
+      await checkout(email);
+    },
+    'license:recover-request': async ({ email }) => {
+      await license.requestRecovery(email);
+    },
+    'license:recover-verify': ({ email, code }) => license.verifyRecovery(email, code),
     'datasaver:state': () => dataSaver.state(),
     'datasaver:continue': () => dataSaver.continueAnyway(),
     'jobs:open-file': async ({ jobId }) => {

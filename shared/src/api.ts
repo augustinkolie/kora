@@ -55,3 +55,22 @@ export const apiErrorSchema = z.object({
   message: z.string(),
 });
 export type ApiError = z.infer<typeof apiErrorSchema>;
+
+/** État de la licence dans l'application (page Licence, invitations PRO). */
+export const licenseStateSchema = z.object({
+  plan: z.enum(['free', 'pro']),
+  /**
+   * `free` : aucune licence ; `active` : PRO ; `refresh-overdue` : PRO suspendu, aucune
+   * revalidation depuis plus de 21 jours (retour au Gratuit sans perte, PRO rétabli dès la
+   * prochaine connexion).
+   */
+  status: z.enum(['free', 'active', 'refresh-overdue']),
+  /** Date limite de revalidation (ms), si une licence est enregistrée. */
+  refreshBefore: z.number().nullable(),
+  /** Conversions et découpes du mois (offre Gratuit). */
+  conversionsUsed: z.number().int().nonnegative(),
+  conversionsLimit: z.number().int().nullable(),
+  /** Le service des licences est joignable depuis cette installation (adresse configurée). */
+  serviceAvailable: z.boolean(),
+});
+export type LicenseState = z.infer<typeof licenseStateSchema>;

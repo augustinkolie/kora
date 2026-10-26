@@ -3,6 +3,7 @@ import { isValidFileName, segmentOptions } from '@app/shared/downloads-values';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '../../api/bridge';
+import { useEntitlements } from '../../stores/license';
 import { useSettings } from '../../stores/settings';
 import { DirectoryField } from '../../app/transfers/DirectoryField';
 import styles from '../../app/transfers/transfers.module.css';
@@ -18,7 +19,8 @@ export function AddLinksDialog({ onClose }: { onClose: () => void }) {
   const settings = useSettings((state) => state.settings);
   const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
-  const [segments, setSegments] = useState(settings.segments);
+  const maxSegments = useEntitlements().segments;
+  const [segments, setSegments] = useState(Math.min(settings.segments, maxSegments));
   const [systemDefault, setSystemDefault] = useState('');
   const [chosenDir, setChosenDir] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -121,7 +123,12 @@ export function AddLinksDialog({ onClose }: { onClose: () => void }) {
           label={t('downloads.addDialog.segments')}
           hint={t('downloads.addDialog.segmentsHint')}
           value={String(segments)}
-          options={segmentOptions.map((value) => ({ value: String(value), label: String(value) }))}
+          options={segmentOptions.map((value) => ({
+            value: String(value),
+            // Au-delà de l'offre Gratuit : visible mais réservé à PRO (§10.1).
+            label: value > maxSegments ? t('license.proOnly', { value }) : String(value),
+            disabled: value > maxSegments,
+          }))}
           onChange={(event) => setSegments(Number(event.target.value))}
         />
       </form>

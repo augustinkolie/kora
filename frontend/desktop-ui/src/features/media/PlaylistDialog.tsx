@@ -11,6 +11,7 @@ import { formatDuration } from '../../lib/format';
 import { useSettings } from '../../stores/settings';
 import styles from './media.module.css';
 import type { MediaTab } from './VideoDialog';
+import { useErrorToast } from '../../app/useErrorToast';
 
 type Playlist = Extract<MediaAnalysis, { kind: 'playlist' }>;
 
@@ -31,6 +32,7 @@ export function PlaylistDialog({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const showError = useErrorToast();
   const settings = useSettings((state) => state.settings);
   const [tab, setTab] = useState<MediaTab>(initialTab);
   const [height, setHeight] = useState('720');
@@ -74,13 +76,7 @@ export function PlaylistDialog({
         });
         onClose();
       })
-      .catch((error: unknown) =>
-        toast.show({
-          title: t('media.choice.error'),
-          message: error instanceof Error ? error.message : undefined,
-          tone: 'danger',
-        }),
-      )
+      .catch((error: unknown) => showError(t('media.choice.error'), error))
       .finally(() => setSubmitting(false));
   };
 

@@ -37,6 +37,8 @@ export interface TrimmerServiceOptions {
   /** `userData/cache/trimmer` : miniatures et formes d'onde, reconstructibles. */
   cacheDir: string;
   isModest: () => boolean;
+  /** Droits de l'offre (§10.1) : une découpe compte comme une conversion du mois. */
+  entitlements?: { consumeConversions: (count: number) => void };
   system: { notifyCompleted: (job: Job) => void };
   logger?: Logger;
 }
@@ -176,6 +178,7 @@ export class TrimmerService {
   }: IpcInput<'trimmer:add'>): Promise<{ jobId: string }> {
     this.options.grants.assert([source]);
     const target = dir === null ? undefined : await ensureDirectory(dir);
+    this.options.entitlements?.consumeConversions(1);
     const input: TrimInput = { source, start, end, mode, ...(target ? { dir: target } : {}) };
     const job = this.options.queue.enqueue({
       module: 'trimmer',

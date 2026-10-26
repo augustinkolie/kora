@@ -20,6 +20,8 @@ export interface ToastOptions {
   tone?: ToastTone;
   /** Durée d'affichage en ms ; `null` = jusqu'à fermeture manuelle. */
   duration?: number | null;
+  /** Action proposée dans la notification (ex. « Voir l'offre PRO ») ; la ferme une fois choisie. */
+  action?: { label: string; onClick: () => void };
 }
 
 interface ToastEntry extends ToastOptions {
@@ -91,6 +93,18 @@ export function ToastProvider({ regionLabel, dismissLabel, children }: ToastProv
             <div className={styles.content}>
               <span className={styles.title}>{toast.title}</span>
               {toast.message ? <span className={styles.message}>{toast.message}</span> : null}
+              {toast.action ? (
+                <button
+                  type="button"
+                  className={styles.action}
+                  onClick={() => {
+                    toast.action?.onClick();
+                    dismiss(toast.id);
+                  }}
+                >
+                  {toast.action.label}
+                </button>
+              ) : null}
             </div>
             <IconButton
               size="sm"

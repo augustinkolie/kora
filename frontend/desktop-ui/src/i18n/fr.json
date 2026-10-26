@@ -528,5 +528,74 @@
       "title": "Budget data presque atteint",
       "text": "{{used}} utilisés sur {{budget}}. À 100 %, les téléchargements se mettront en pause."
     }
+  },
+  "license": {
+    "proOnly": "{{value}} (PRO)",
+    "invite": {
+      "title": "Limite de l’offre Gratuite atteinte",
+      "action": "Voir l’offre PRO"
+    },
+    "plans": {
+      "feature": "Fonction",
+      "free": "Gratuit",
+      "unlimited": "Illimité",
+      "included": "Inclus",
+      "downloads": "Téléchargements simultanés",
+      "segments": "Segments par fichier",
+      "conversions": "Conversions et découpes par mois",
+      "playlists": "Éléments par playlist",
+      "datasaver": "Économie de données",
+      "pro": "PRO"
+    },
+    "current": {
+      "title": "Votre offre",
+      "free": "Toutes les fonctions, avec quelques limites.",
+      "pro": "Merci ! Toutes les limites sont levées sur cet appareil.",
+      "overdue": "La licence n’a pas pu être vérifiée depuis plus de 21 jours. Connectez-vous à Internet : PRO reviendra automatiquement, sans rien perdre.",
+      "refreshBefore": "Prochaine vérification en ligne avant le {{date}} (fonctionne hors ligne jusque-là).",
+      "conversions": "Conversions et découpes ce mois-ci",
+      "conversionsUsed": "{{used}} sur {{limit}} ce mois-ci"
+    },
+    "buy": {
+      "title": "Passer à PRO — {{price}} à vie",
+      "email": "Adresse e-mail",
+      "emailHint": "Votre clé de licence y sera envoyée après le paiement.",
+      "submit": "Acheter — {{price}}",
+      "methods": "Paiement par mobile money ou carte bancaire, sur la page sécurisée de CinetPay.",
+      "soon": "L’achat en ligne n’est pas disponible dans cette version.",
+      "opened": "Page de paiement ouverte dans le navigateur",
+      "openedHint": "Une fois le paiement validé, la clé arrive par e-mail. Collez-la ci-dessous pour activer PRO.",
+      "error": "Impossible d’ouvrir le paiement"
+    },
+    "activate": {
+      "title": "J’ai une clé de licence",
+      "key": "Clé de licence",
+      "placeholder": "XXXX-XXXX-XXXX-XXXX",
+      "invalid": "La clé n’a pas le bon format.",
+      "submit": "Activer",
+      "done": "PRO activé sur cet appareil",
+      "error": "Activation impossible"
+    },
+    "deactivate": {
+      "button": "Transférer vers un autre appareil",
+      "title": "Désactiver PRO sur cet appareil ?",
+      "description": "La clé pourra être activée sur un autre ordinateur. Un transfert est possible tous les 30 jours.",
+      "cancel": "Annuler",
+      "confirm": "Désactiver",
+      "done": "Licence désactivée sur cet appareil",
+      "error": "Désactivation impossible"
+    },
+    "recover": {
+      "title": "Clé perdue",
+      "hint": "Saisissez l’adresse utilisée à l’achat : un code à 6 chiffres vous sera envoyé.",
+      "email": "Adresse e-mail",
+      "send": "Recevoir un code",
+      "code": "Code reçu par e-mail",
+      "codeHint": "Valable 10 minutes.",
+      "verify": "Récupérer ma licence",
+      "newKey": "Voici votre nouvelle clé ; elle est déjà activée sur cet appareil :",
+      "newKeyHint": "Elle vous a aussi été envoyée par e-mail. L’ancienne clé ne fonctionne plus.",
+      "error": "Récupération impossible"
+    }
   }
 }

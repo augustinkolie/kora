@@ -141,6 +141,34 @@ describe('RadioGroup', () => {
   });
 });
 
+describe('Toast avec action', () => {
+  it('l’action est appelée puis la notification se ferme', () => {
+    const onClick = vi.fn();
+    function Trigger() {
+      const toast = useToast();
+      return (
+        <button
+          type="button"
+          onClick={() =>
+            toast.show({ title: 'Limite atteinte', action: { label: 'Voir PRO', onClick } })
+          }
+        >
+          déclencher
+        </button>
+      );
+    }
+    render(
+      <ToastProvider regionLabel="Notifications" dismissLabel="Fermer">
+        <Trigger />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByText('déclencher'));
+    fireEvent.click(screen.getByRole('button', { name: 'Voir PRO' }));
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(screen.queryByText('Limite atteinte')).toBeNull();
+  });
+});
+
 describe('Toast', () => {
   function Trigger() {
     const toast = useToast();

@@ -36,6 +36,20 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'jobs:retry': () => undefined,
     'jobs:remove': () => undefined,
     'jobs:set-later': () => undefined,
+    'license:state': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
+    'license:activate': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
+    'license:deactivate': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
+    'license:checkout': () => undefined,
+    'license:recover-request': () => undefined,
+    'license:recover-verify': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
     'datasaver:state': () => {
       throw new AppError('INTERNAL', 'x');
     },

@@ -18,6 +18,7 @@ import transferStyles from '../../app/transfers/transfers.module.css';
 import { formatBytes, formatDuration } from '../../lib/format';
 import { useSettings } from '../../stores/settings';
 import styles from './converter.module.css';
+import { useErrorToast } from '../../app/useErrorToast';
 
 const ICON = { size: 16, strokeWidth: 1.75 } as const;
 
@@ -53,6 +54,7 @@ export function ConversionSetup({
 }) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const showError = useErrorToast();
   const settings = useSettings((state) => state.settings);
   const hasVideo = files.some((file) => convertible(file, 'video'));
   const [kind, setKind] = useState<FormatKind>(hasVideo ? 'video' : 'audio');
@@ -110,13 +112,7 @@ export function ConversionSetup({
         toast.show({ title: t('converter.added', { count: jobIds.length }), tone: 'success' });
         onClear();
       })
-      .catch((error: unknown) =>
-        toast.show({
-          title: t('converter.addError'),
-          message: error instanceof Error ? error.message : undefined,
-          tone: 'danger',
-        }),
-      )
+      .catch((error: unknown) => showError(t('converter.addError'), error))
       .finally(() => setSubmitting(false));
   };
 

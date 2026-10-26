@@ -21,6 +21,7 @@ import {
 const DEVICE_A = createHash('sha256').update('appareil-a').digest('hex');
 const DEVICE_B = createHash('sha256').update('appareil-b').digest('hex');
 
+const SITE = 'http://127.0.0.1:3999';
 let cinetpay: MockCinetPay;
 let api: { app: INestApplication; url: string; publicKey: string };
 
@@ -46,7 +47,7 @@ async function buy(email: string): Promise<string> {
 
 beforeAll(async () => {
   cinetpay = new MockCinetPay();
-  api = await startApi(await cinetpay.start());
+  api = await startApi(await cinetpay.start(), { SITE_URL: SITE });
 });
 
 afterAll(async () => {
@@ -64,6 +65,28 @@ afterEach(() => {
 });
 
 describe('achat', () => {
+  it('achat depuis le site : retour dans la langue choisie, appels du site seul autorisés (CORS)', async () => {
+    const fromSite = await post('/checkout', { email: 'site@exemple.org', lang: 'en' });
+    expect(cinetpay.payments.get(String(fromSite.body.orderId))?.returnUrl).toBe(
+      `${SITE}/en/checkout/done/`,
+    );
+    const fromApp = await post('/checkout', { email: 'app@exemple.org' });
+    expect(cinetpay.payments.get(String(fromApp.body.orderId))?.returnUrl).toBe(
+      `${api.url}/checkout/done`,
+    );
+    expect((await post('/checkout', { email: 'x@exemple.org', lang: 'de' })).status).toBe(400);
+
+    const preflight = (origin: string) =>
+      fetch(`${api.url}/checkout`, {
+        method: 'OPTIONS',
+        headers: { Origin: origin, 'Access-Control-Request-Method': 'POST' },
+      });
+    expect((await preflight(SITE)).headers.get('access-control-allow-origin')).toBe(SITE);
+    expect(
+      (await preflight('https://autre.example.org')).headers.get('access-control-allow-origin'),
+    ).not.toBe('https://autre.example.org');
+  });
+
   it('commande en GNF → paiement accepté → licence créée → clé envoyée par e-mail', async () => {
     const checkout = await post('/checkout', { email: 'Awa@Exemple.org' });
     expect(checkout.body.paymentUrl).toMatch(/^https:\/\/checkout\.example\.invalid\//);

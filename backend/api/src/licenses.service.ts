@@ -43,7 +43,10 @@ export class LicensesService {
     @Inject(CONFIG) private readonly config: Config,
   ) {}
 
-  async checkout(email: string): Promise<{ orderId: string; paymentUrl: string }> {
+  async checkout(
+    email: string,
+    lang?: 'fr' | 'en',
+  ): Promise<{ orderId: string; paymentUrl: string }> {
     const customer = await this.db.customer.upsert({
       where: { email: email.toLowerCase() },
       create: { id: newId('cus'), email: email.toLowerCase() },
@@ -65,7 +68,11 @@ export class LicensesService {
       description: `${brand.productName} PRO (licence à vie)`,
       customerEmail: customer.email,
       notifyUrl: new URL('/webhooks/payment', this.config.PUBLIC_URL).href,
-      returnUrl: this.config.CHECKOUT_RETURN_URL,
+      // Achat depuis le site : retour sur sa page « merci », dans la langue de l'acheteur.
+      returnUrl:
+        lang && this.config.SITE_URL
+          ? new URL(`/${lang}/checkout/done/`, this.config.SITE_URL).href
+          : this.config.CHECKOUT_RETURN_URL,
     });
     await this.audit('checkout', order.id, { customer: customer.id });
     return { orderId: order.id, paymentUrl };

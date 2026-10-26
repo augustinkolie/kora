@@ -58,5 +58,9 @@ class AppModule {
 export async function createApp(config: Config): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule.register(config), { logger: ['error', 'warn'] });
   app.enableShutdownHooks();
+  // Le site vitrine appelle l'API depuis le navigateur : son origine seule est autorisée.
+  if (config.SITE_URL) {
+    app.enableCors({ origin: new URL(config.SITE_URL).origin, methods: ['GET', 'POST'] });
+  }
   return app;
 }

@@ -25,7 +25,8 @@ export class LicensesController {
   @Post('checkout')
   @HttpCode(200)
   checkout(@Body() body: unknown) {
-    return this.licenses.checkout(parseBody(checkoutRequestSchema, body).email);
+    const { email, lang } = parseBody(checkoutRequestSchema, body);
+    return this.licenses.checkout(email, lang);
   }
 
   /** Notification du prestataire de paiement (signée). */

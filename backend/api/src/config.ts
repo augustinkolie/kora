@@ -12,6 +12,8 @@ const schema = z.object({
   CINETPAY_SITE_ID: z.string().default(''),
   CINETPAY_SECRET_KEY: z.string().default(''),
   CHECKOUT_RETURN_URL: z.url(),
+  /** Site vitrine (origine) : appels du navigateur autorisés (CORS), page de retour après paiement. */
+  SITE_URL: z.url().optional(),
   SMTP_HOST: z.string().default('127.0.0.1'),
   SMTP_PORT: z.coerce.number().int().positive().default(51025),
   MAIL_FROM: z.string().min(3),

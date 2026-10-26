@@ -36,6 +36,7 @@ interface MockPayment {
   amount: number;
   currency: string;
   notifyUrl: string;
+  returnUrl: string;
   status: 'ACCEPTED' | 'REFUSED' | 'PENDING';
 }
 
@@ -66,6 +67,7 @@ export class MockCinetPay {
             amount: Number(body.amount),
             currency: String(body.currency),
             notifyUrl: String(body.notify_url),
+            returnUrl: String(body.return_url),
             status: 'PENDING',
           });
           return res.end(
@@ -178,7 +180,7 @@ export async function startApi(
   overrides: Partial<Config> = {},
 ): Promise<{ app: INestApplication; url: string; publicKey: string }> {
   const keys = await generateLicenseKeyPair();
-  const port = 34000 + Math.floor(Math.random() * 2000);
+  const port = overrides.PORT ?? 34000 + Math.floor(Math.random() * 2000);
   const url = `http://127.0.0.1:${port}`;
   const config: Config = {
     DATABASE_URL: TEST_DATABASE_URL,

@@ -10,7 +10,8 @@ const email = z.email().max(254);
 const device = z.string().regex(/^[0-9a-f]{64}$/);
 const token = z.string().min(20).max(2048);
 
-export const checkoutRequestSchema = z.object({ email }).strict();
+/** `lang` : achat depuis le site, page de retour dans cette langue (absent : depuis l'application). */
+export const checkoutRequestSchema = z.object({ email, lang: z.enum(['fr', 'en']).optional() }).strict();
 export const checkoutResponseSchema = z.object({ orderId: z.string(), paymentUrl: z.url() });
 
 export const activateRequestSchema = z
@@ -36,6 +37,8 @@ export const releasesResponseSchema = z.object({
   version: z.string().nullable(),
   files: z.array(releaseSchema),
 });
+export type Release = z.infer<typeof releaseSchema>;
+export type ReleasesResponse = z.infer<typeof releasesResponseSchema>;
 
 /** Erreur renvoyée par le serveur : code stable et message affichable (français). */
 export const apiErrorSchema = z.object({

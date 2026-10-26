@@ -514,7 +514,8 @@
       "title": "Last 30 days",
       "caption": "{{total}} in total over 30 days",
       "day": "Day",
-      "data": "Data"
+      "data": "Data",
+      "empty": "No data downloaded in the last 30 days: each day’s usage will appear here."
     },
     "hold": {
       "budgetTitle": "Data budget reached",

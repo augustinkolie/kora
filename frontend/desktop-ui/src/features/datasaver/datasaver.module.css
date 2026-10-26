@@ -1,9 +1,48 @@
+/* Deux colonnes sur un écran large : réglages à gauche, consommation à droite (toujours visible). */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) minmax(320px, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.settings > section:first-child {
+  padding-top: 0;
+}
+
+.side {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 720px;
+}
+
+/* Écran étroit : une seule colonne, la consommation sous les réglages. */
+@media (width < 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* La consommation, information principale, passe au-dessus des réglages. */
+  .side {
+    position: static;
+    order: -1;
+    max-width: 640px;
+  }
+}
+
 .summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-3);
-  max-width: 640px;
-  margin-bottom: var(--space-2);
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .stat {
@@ -46,6 +85,15 @@
 /* Graphique des 30 derniers jours : barres pleines, couleurs unies des tokens. */
 .chart {
   margin: 0;
+}
+
+.chartEmpty {
+  margin: 0;
+  padding: var(--space-6) var(--space-4);
+  border: var(--border-width) dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .chartCaption {

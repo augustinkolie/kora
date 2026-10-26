@@ -514,7 +514,8 @@
       "title": "30 derniers jours",
       "caption": "{{total}} au total sur 30 jours",
       "day": "Jour",
-      "data": "Data"
+      "data": "Data",
+      "empty": "Aucune donnée téléchargée ces 30 derniers jours : la consommation de chaque jour s’affichera ici."
     },
     "hold": {
       "budgetTitle": "Budget data atteint",

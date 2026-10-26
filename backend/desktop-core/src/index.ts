@@ -181,7 +181,7 @@ function main(): void {
       .catch((error: unknown) => log.warn('Nettoyage des processus orphelins impossible', error));
     const runner = new ProcessRunner(registry);
     // Économie de données (§7.8) : octets reçus par les tâches réseau en cours.
-    const usage = new DataUsage(database, () => dataSaver?.evaluateSoon());
+    const usage = new DataUsage(database, () => dataSaver?.onData());
     const countedJobs = new Set<string>();
     const isNetworkModule = (module: string) =>
       (networkModules as readonly string[]).includes(module);

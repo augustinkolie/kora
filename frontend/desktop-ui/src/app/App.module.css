@@ -1,6 +1,9 @@
 .shell {
   display: grid;
   grid-template-rows: var(--titlebar-height) minmax(0, 1fr) var(--statusbar-height);
+
+  /* Une colonne de la largeur de la fenêtre : le contenu d'une page ne l'élargit jamais. */
+  grid-template-columns: minmax(0, 1fr);
   height: 100vh;
 }
 

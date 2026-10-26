@@ -18,6 +18,14 @@ export function UsageChart({ history }: { history: readonly { day: string; bytes
   const max = Math.max(1, ...history.map((entry) => entry.bytes));
   const total = history.reduce((sum, entry) => sum + entry.bytes, 0);
 
+  if (total === 0) {
+    return (
+      <figure className={styles.chart}>
+        <p className={styles.chartEmpty}>{t('datasaver.history.empty')}</p>
+      </figure>
+    );
+  }
+
   return (
     <figure className={styles.chart}>
       <figcaption className={styles.chartCaption}>

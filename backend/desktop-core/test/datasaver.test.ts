@@ -144,6 +144,19 @@ describe('DataSaverService', () => {
     queue.shutdown();
   });
 
+  it('seuil franchi : suspension immédiate, sans attendre la réévaluation regroupée', () => {
+    const { settings, queue, usage, saver } = setup();
+    settings.set({ budgetPeriod: 'day', budgetBytes: 50 * MB });
+    usage.add(49 * MB);
+    saver.onData();
+    expect(queue.hold()).toBeNull();
+    usage.add(2 * MB);
+    saver.onData();
+    expect(queue.hold()).toBe('budget');
+    saver.stop();
+    queue.shutdown();
+  });
+
   it('heures creuses : plage active selon l’heure', () => {
     const { settings, saver, queue } = setup();
     settings.set({ offPeakEnabled: true, offPeakStart: '13:00', offPeakEnd: '15:00' });

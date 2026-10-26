@@ -22,6 +22,29 @@
   border-bottom: 0;
 }
 
+/*
+ * Grille de cartes (Réglages, Aide) : sur un écran large, les sections se répartissent en
+ * colonnes au lieu de laisser un vide à droite ; sur un écran étroit, elles s'empilent.
+ */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+  max-width: 1440px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+
 .sectionTitle {
   font-size: var(--text-lg);
 }

@@ -69,7 +69,28 @@ export class DataSaverService {
     this.emitSoon();
   }
 
-  /** Après un ajout de data : réévaluation regroupée (au plus deux fois par seconde). */
+  /**
+   * Après un ajout de data. Budget atteint (ou seuil d'alerte franchi) : suspension immédiate,
+   * chaque demi-seconde de retard coûtant plusieurs Mo à haut débit. Sinon, réévaluation
+   * regroupée (au plus deux fois par seconde).
+   */
+  onData(): void {
+    const settings = this.options.settings.get();
+    if (settings.budgetPeriod !== 'none' && this.options.queue.hold() !== 'budget') {
+      const used = this.options.usage.total(periodKey(this.now(), settings.budgetPeriod));
+      const alertPending = settings.budgetAlerted !== periodKey(this.now(), settings.budgetPeriod);
+      if (
+        used >= settings.budgetBytes ||
+        (alertPending && used >= settings.budgetBytes * BUDGET_ALERT_RATIO)
+      ) {
+        this.evaluate();
+        return;
+      }
+    }
+    this.evaluateSoon();
+  }
+
+  /** Réévaluation regroupée (au plus deux fois par seconde). */
   evaluateSoon(): void {
     if (this.evaluateTimer) return;
     this.evaluateTimer = setTimeout(() => {

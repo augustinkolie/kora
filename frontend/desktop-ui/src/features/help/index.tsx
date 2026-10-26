@@ -13,34 +13,36 @@ export default function HelpPage() {
     <div className={pageStyles.page}>
       <PageHeader title={t('modules.help.label')} description={t('modules.help.description')} />
       <div className={pageStyles.content}>
-        <section className={pageStyles.section} aria-labelledby="help-shortcuts">
-          <h2 id="help-shortcuts" className={pageStyles.sectionTitle}>
-            {t('help.shortcuts')}
-          </h2>
-          <dl className={styles.shortcuts}>
-            <dt>
-              <Kbd keys={['Ctrl', 'K']} />
-            </dt>
-            <dd>{t('help.shortcutPalette')}</dd>
-            <dt>
-              <Kbd keys={['←', '→', '↑', '↓']} />
-            </dt>
-            <dd>{t('help.shortcutNavigate')}</dd>
-          </dl>
-        </section>
-        {appInfo ? (
-          <section className={pageStyles.section} aria-labelledby="help-about">
-            <h2 id="help-about" className={pageStyles.sectionTitle}>
-              {t('help.about')}
+        <div className={pageStyles.cards}>
+          <section className={pageStyles.card} aria-labelledby="help-shortcuts">
+            <h2 id="help-shortcuts" className={pageStyles.sectionTitle}>
+              {t('help.shortcuts')}
             </h2>
-            <p>
-              {brand.productName} · {t('help.version', { version: appInfo.version })}
-            </p>
-            <p className={pageStyles.muted}>
-              {t('help.platform', { platform: appInfo.platform, arch: appInfo.arch })}
-            </p>
+            <dl className={styles.shortcuts}>
+              <dt>
+                <Kbd keys={['Ctrl', 'K']} />
+              </dt>
+              <dd>{t('help.shortcutPalette')}</dd>
+              <dt>
+                <Kbd keys={['←', '→', '↑', '↓']} />
+              </dt>
+              <dd>{t('help.shortcutNavigate')}</dd>
+            </dl>
           </section>
-        ) : null}
+          {appInfo ? (
+            <section className={pageStyles.card} aria-labelledby="help-about">
+              <h2 id="help-about" className={pageStyles.sectionTitle}>
+                {t('help.about')}
+              </h2>
+              <p>
+                {brand.productName} · {t('help.version', { version: appInfo.version })}
+              </p>
+              <p className={pageStyles.muted}>
+                {t('help.platform', { platform: appInfo.platform, arch: appInfo.arch })}
+              </p>
+            </section>
+          ) : null}
+        </div>
       </div>
     </div>
   );

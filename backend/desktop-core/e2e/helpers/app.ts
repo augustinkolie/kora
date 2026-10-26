@@ -22,11 +22,15 @@ export async function launchApp(
 ): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({
     // Une fenêtre recouverte par une autre (bureau de l'utilisateur pendant les tests) voit ses
-    // images ralenties à 1 par seconde par Windows : mesures de fluidité faussées.
+    // images ralenties à 1 par seconde par Windows (de même en arrière-plan) : mesures de
+    // fluidité faussées.
     args: [
       appDir,
       '--disable-features=CalculateNativeWinOcclusion',
       '--disable-backgrounding-occluded-windows',
+      // Fenêtre passée en arrière-plan : ni rendu ni minuteurs ralentis.
+      '--disable-renderer-backgrounding',
+      '--disable-background-timer-throttling',
     ],
     env: launchEnv(userData, extra),
   });

@@ -57,7 +57,13 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'media:cancel-analysis': () => undefined,
     'media:browsers': () => ({ browsers: [] }),
     'media:add': () => ({ jobIds: [] }),
-    'converter:pick-files': () => ({ paths: [] }),
+    'files:pick-media': () => ({ paths: [] }),
+    'trimmer:open': () => {
+      throw new AppError('NOT_FOUND', 'x');
+    },
+    'trimmer:thumbnails': () => ({ thumbnails: [] }),
+    'trimmer:waveform': () => ({ peaks: [] }),
+    'trimmer:add': () => ({ jobId: 'x' }),
     'converter:inspect': () => [],
     'converter:add': () => ({ jobIds: [] }),
     'dev:create-test-job': () => {

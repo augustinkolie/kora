@@ -200,6 +200,90 @@ describe('Médias (intégration yt-dlp + FFmpeg + aria2)', () => {
     },
   );
 
+  it(
+    'titre avec emoji et ponctuation (cas réel YouTube) : fichier téléchargé et fusionné',
+    { timeout: 120_000 },
+    async () => {
+      const name = '🚀 Node.js + Docker ： prêt #prod.mpd';
+      server.files[`/${encodeURIComponent(name)}`] = server.files['/clip.mpd'] as Buffer;
+      const url = server.url(`/${encodeURIComponent(name)}`);
+      const { jobIds } = await service.add({
+        items: [{ url, title: 'emoji' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const id = jobIds[0] as string;
+      await waitFor(() => ['completed', 'failed'].includes(statusOf(id)));
+      expect(queue.get(id).error).toBeUndefined();
+      const path = queue.get(id).output?.path ?? '';
+      expect(existsSync(path)).toBe(true);
+      expect(probe(path)).toHaveLength(2);
+    },
+  );
+
+  it(
+    'titre avec emoji, pause pendant le téléchargement puis reprise',
+    { timeout: 120_000 },
+    async () => {
+      const name = '🚀 Long ： prêt #prod.mpd';
+      server.files[`/${encodeURIComponent(name)}`] = server.files['/long.mpd'] as Buffer;
+      const { jobIds } = await service.add({
+        items: [{ url: server.url(`/${encodeURIComponent(name)}`), title: 'emoji long' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const id = jobIds[0] as string;
+      await waitFor(() => (queue.get(id).progress?.ratio ?? 0) > 0.15);
+      queue.pause(id);
+      await waitFor(() => statusOf(id) === 'paused');
+      queue.resume(id);
+      await waitFor(() => ['completed', 'failed'].includes(statusOf(id)), 100_000);
+      expect(queue.get(id).error).toBeUndefined();
+      expect(probe(queue.get(id).output?.path ?? '')).toHaveLength(2);
+    },
+  );
+
+  it(
+    'même vidéo en vidéo et en audio en même temps : chaque tâche a ses propres fichiers partiels',
+    { timeout: 120_000 },
+    async () => {
+      const url = server.url('/long.mpd');
+      const video = await service.add({
+        items: [{ url, title: 'long vidéo' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const audio = await service.add({
+        items: [{ url, title: 'long audio' }],
+        dir: downloadDir,
+        choice: { kind: 'audio', format: 'm4a' },
+      });
+      // Deux qualités de la même vidéo : même piste audio séparée à télécharger.
+      const second = await service.add({
+        items: [{ url: server.url('/clip.mpd'), title: 'clip 720' }],
+        dir: downloadDir,
+        choice: { kind: 'video', height: 720 },
+      });
+      const third = await service.add({
+        items: [{ url: server.url('/clip.mpd'), title: 'clip 360' }],
+        dir: join(downloadDir, '360'),
+        choice: { kind: 'video', height: 360 },
+      });
+      const ids = [...video.jobIds, ...audio.jobIds, ...second.jobIds, ...third.jobIds];
+      await waitFor(
+        () => ids.every((id) => ['completed', 'failed'].includes(statusOf(id))),
+        100_000,
+      );
+      for (const id of ids) expect(queue.get(id).error, id).toBeUndefined();
+      expect(readdirSync(downloadDir).sort()).toEqual([
+        '360',
+        'clip [clip].mp4',
+        'long [long].m4a',
+        'long [long].mp4',
+      ]);
+    },
+  );
+
   it('audio seulement : MP3', { timeout: 120_000 }, async () => {
     const { jobIds } = await service.add({
       items: [{ url: server.url('/clip.mpd'), title: 'Clip' }],

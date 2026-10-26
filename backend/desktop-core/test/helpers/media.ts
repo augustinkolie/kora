@@ -120,6 +120,47 @@ const CLIPS: Clip[] = [
       '-shortest',
     ],
   },
+  // Découpage : vidéo d'1 h (image clé toutes les 5 s, comme une vraie vidéo) et MP3 de 10 min
+  // au volume variable (forme d'onde lisible).
+  {
+    name: 'hour.mp4',
+    args: [
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=160x90:rate=10',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=200',
+      '-t',
+      '3600',
+      '-c:v',
+      'libopenh264',
+      '-b:v',
+      '30k',
+      '-g',
+      '50',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '32k',
+      '-shortest',
+    ],
+  },
+  {
+    name: 'ten-min.mp3',
+    args: [
+      '-f',
+      'lavfi',
+      '-i',
+      'aevalsrc=0.9*sin(2*PI*440*t)*abs(sin(2*PI*t/120)):s=44100:d=600',
+      '-c:a',
+      'libmp3lame',
+      '-b:a',
+      '128k',
+    ],
+  },
   // 20 s : le temps de mettre en pause pendant le téléchargement.
   {
     name: 'long720.mp4',

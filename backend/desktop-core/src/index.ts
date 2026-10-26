@@ -15,6 +15,8 @@ import type { BinaryManager } from './core/binaries/manager';
 import { openDatabase, type Db } from './core/db';
 import { DownloadsService } from './core/downloads/service';
 import { ConverterService } from './core/converter/service';
+import { MediaRegistry } from './core/trimmer/registry';
+import { TrimmerService } from './core/trimmer/service';
 import { JobFiles } from './core/jobs/files';
 import { GrantedFiles } from './core/jobs/granted-files';
 import { ProcessRegistry } from './core/jobs/process-registry';
@@ -30,12 +32,15 @@ import { isModestHardware, resolveModestMode } from './core/system';
 import { batchModeFor, createEventEmitter, ProgressBatcher } from './ipc/events';
 import { createHandlers } from './ipc/handlers';
 import { createRouter, DROP_CHANNEL, EVENT_PREFIX, INVOKE_PREFIX } from './ipc/router';
+import { handleMediaProtocol, registerMediaScheme } from './media-protocol';
 import { createSystemApi } from './system-api';
 import { createMainWindow, isUiUrl, type UiSource } from './window';
 
 const startedAt = performance.now();
 
 app.setName(brand.productName);
+// Protocole de lecture des fichiers locaux (§7.4), déclaré avant le démarrage d'Electron.
+registerMediaScheme();
 if (process.platform === 'win32') app.setAppUserModelId(brand.appId);
 
 /** Dossier de données isolé (tests de bout en bout) ; sinon le dossier standard du système. */
@@ -263,6 +268,28 @@ function main(): void {
     });
     queue.register('converter', converter.executor);
 
+    // Découpage (§7.4) : fichiers lus par le lecteur via `<id>-media://` (adresses opaques).
+    const mediaRegistry = new MediaRegistry();
+    handleMediaProtocol(mediaRegistry, log.child('media-protocol'));
+    const trimmer = new TrimmerService({
+      queue,
+      settings,
+      runner,
+      binaries,
+      grants,
+      registry: mediaRegistry,
+      cacheDir: join(paths.cache, 'trimmer'),
+      isModest: () => resolveModestMode(settings.get().modestMode, modestHardware),
+      system,
+      logger: log.child('trimmer'),
+    });
+    queue.register('trimmer', trimmer.executor);
+    const pickMedia = async (multiple: boolean) => {
+      const picked = await system.pickMediaFiles(multiple);
+      grants.grant(picked);
+      return { paths: picked };
+    };
+
     // Fichiers déposés sur une zone de l'interface : chemins lus par le preload (§4.2).
     ipcMain.on(DROP_CHANNEL, (event, payload: unknown) => {
       if (!isUiUrl(ui, event.senderFrame?.url ?? '')) return;
@@ -287,6 +314,8 @@ function main(): void {
         downloads,
         media,
         converter,
+        trimmer,
+        pickMedia,
         isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),

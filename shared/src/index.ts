@@ -8,3 +8,4 @@ export * from './media.ts';
 export * from './security/csp.ts';
 export * from './settings.ts';
 export * from './theme.ts';
+export * from './trimmer.ts';

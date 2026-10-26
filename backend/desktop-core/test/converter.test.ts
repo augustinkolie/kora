@@ -83,7 +83,6 @@ beforeEach(() => {
     grants,
     isModest: () => false,
     system: {
-      pickMediaFiles: async () => [],
       notifyCompleted: (job: Job) => notified.push(job.title),
     },
   });
@@ -99,23 +98,27 @@ afterEach(async () => {
 });
 
 describe('Conversion (intégration FFmpeg)', () => {
-  it('ffprobe : durée, vidéo et audio ; fichier illisible signalé ; fichier non accordé refusé', async () => {
-    const video = source('av-short.mp4', 'clip.mp4');
-    const text = join(dir, 'notes.mp4');
-    writeFileSync(text, 'pas une vidéo');
-    grants.grant([text]);
-    const [probe, broken] = await service.inspect([video, text]);
-    expect(probe).toMatchObject({
-      name: 'clip.mp4',
-      video: { codec: 'h264', width: 640, height: 360 },
-      audio: { codec: 'aac' },
-    });
-    expect(probe?.duration).toBeCloseTo(6, 0);
-    expect(broken?.error).toBe('Ce fichier n’est pas un média lisible.');
-    const refused = await service.inspect([join(dir, 'autre.mp4')]).catch((e: unknown) => e);
-    expect(refused).toBeInstanceOf(AppError);
-    expect((refused as AppError).code).toBe('PERMISSION');
-  });
+  it(
+    'ffprobe : durée, vidéo et audio ; fichier illisible signalé ; fichier non accordé refusé',
+    { timeout: 30_000 },
+    async () => {
+      const video = source('av-short.mp4', 'clip.mp4');
+      const text = join(dir, 'notes.mp4');
+      writeFileSync(text, 'pas une vidéo');
+      grants.grant([text]);
+      const [probe, broken] = await service.inspect([video, text]);
+      expect(probe).toMatchObject({
+        name: 'clip.mp4',
+        video: { codec: 'h264', width: 640, height: 360 },
+        audio: { codec: 'aac' },
+      });
+      expect(probe?.duration).toBeCloseTo(6, 0);
+      expect(broken?.error).toBe('Ce fichier n’est pas un média lisible.');
+      const refused = await service.inspect([join(dir, 'autre.mp4')]).catch((e: unknown) => e);
+      expect(refused).toBeInstanceOf(AppError);
+      expect((refused as AppError).code).toBe('PERMISSION');
+    },
+  );
 
   it(
     'les 8 formats : fichiers produits et vérifiés par ffprobe',

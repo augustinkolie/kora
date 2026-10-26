@@ -9,26 +9,32 @@ const TEXTS: Record<
   {
     completed: string;
     converted: string;
+    trimmed: string;
     torrent: string;
     pickFolder: string;
     pickMedia: string;
+    pickOne: string;
     media: string;
   }
 > = {
   fr: {
     completed: 'Téléchargement terminé',
     converted: 'Conversion terminée',
+    trimmed: 'Extrait prêt',
     torrent: 'Fichier torrent',
     pickFolder: 'Choisir le dossier',
-    pickMedia: 'Choisir des fichiers à convertir',
+    pickMedia: 'Choisir des fichiers',
+    pickOne: 'Choisir un fichier à découper',
     media: 'Vidéos et audios',
   },
   en: {
     completed: 'Download complete',
     converted: 'Conversion complete',
+    trimmed: 'Clip ready',
     torrent: 'Torrent file',
     pickFolder: 'Choose the folder',
-    pickMedia: 'Choose files to convert',
+    pickMedia: 'Choose files',
+    pickOne: 'Choose a file to trim',
     media: 'Videos and audio',
   },
 };
@@ -64,7 +70,7 @@ const MEDIA_EXTENSIONS = [
 export function createSystemApi(options: {
   getWindow: () => BrowserWindow | undefined;
   language: () => Language;
-}): SystemApi & FileSystemApi & { pickMediaFiles: () => Promise<string[]> } {
+}): SystemApi & FileSystemApi & { pickMediaFiles: (multiple: boolean) => Promise<string[]> } {
   const texts = () => TEXTS[options.language()];
   return {
     downloadsPath: () => app.getPath('downloads'),
@@ -96,11 +102,13 @@ export function createSystemApi(options: {
       return result.canceled ? null : (result.filePaths[0] ?? null);
     },
 
-    async pickMediaFiles() {
+    async pickMediaFiles(multiple: boolean) {
       const window = options.getWindow();
       const settings = {
-        title: texts().pickMedia,
-        properties: ['openFile', 'multiSelections'] as Array<'openFile' | 'multiSelections'>,
+        title: multiple ? texts().pickMedia : texts().pickOne,
+        properties: (multiple ? ['openFile', 'multiSelections'] : ['openFile']) as Array<
+          'openFile' | 'multiSelections'
+        >,
         filters: [
           { name: texts().media, extensions: MEDIA_EXTENSIONS },
           { name: '*', extensions: ['*'] },
@@ -120,7 +128,12 @@ export function createSystemApi(options: {
     notifyCompleted(job: Job) {
       if (!Notification.isSupported()) return;
       const notification = new Notification({
-        title: job.module === 'converter' ? texts().converted : texts().completed,
+        title:
+          job.module === 'converter'
+            ? texts().converted
+            : job.module === 'trimmer'
+              ? texts().trimmed
+              : texts().completed,
         body: job.title,
         silent: false,
       });

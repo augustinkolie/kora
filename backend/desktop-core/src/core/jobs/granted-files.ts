@@ -1,6 +1,7 @@
 import { CONVERTER_BATCH_MAX } from '@app/shared';
 import { stat } from 'node:fs/promises';
 import { isAbsolute, resolve } from 'node:path';
+import { AppError } from '../errors';
 
 const key = (path: string) => {
   const absolute = resolve(path);
@@ -21,6 +22,16 @@ export class GrantedFiles {
 
   has(path: string): boolean {
     return isAbsolute(path) && this.paths.has(key(path));
+  }
+
+  /** Refuse tout fichier que l'utilisateur n'a pas désigné (erreur `PERMISSION`). */
+  assert(paths: readonly string[]): void {
+    if (paths.some((path) => !this.has(path))) {
+      throw new AppError(
+        'PERMISSION',
+        'Ajoutez ces fichiers en les déposant ou avec « Choisir des fichiers ».',
+      );
+    }
   }
 
   /**

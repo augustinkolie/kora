@@ -89,7 +89,7 @@ export default function ConverterPage() {
   );
 
   const browse = () => {
-    invoke('converter:pick-files')
+    invoke('files:pick-media', { multiple: true })
       .then(({ paths }) => read(paths))
       .catch(() => toast.show({ title: t('converter.readError'), tone: 'danger' }));
   };

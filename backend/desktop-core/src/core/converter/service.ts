@@ -7,21 +7,17 @@ import {
   type MediaProbe,
 } from '@app/shared';
 import { existsSync } from 'node:fs';
-import { rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, extname, join } from 'node:path';
 import type { BinaryManager } from '../binaries/manager';
-import { AppError } from '../errors';
 import { ensureDirectory, rememberDirectory } from '../jobs/directories';
 import type { GrantedFiles } from '../jobs/granted-files';
 import type { ProcessRunner } from '../jobs/process-runner';
 import { JobFailure, type JobContext, type JobExecutor, type JobQueue } from '../jobs/queue';
 import type { Logger } from '../logger';
-import { runProcess } from '../process';
 import type { SettingsService } from '../settings';
 import { conversionArgs } from './args';
-import { conversionFailure } from './errors';
-import { parseProbe, probeArgs, unreadableProbe } from './probe';
-import { FfmpegProgressParser } from './progress';
+import { probeFile } from './probe';
+import { runFfmpegToFile } from './run';
 
 export interface ConverterServiceOptions {
   queue: JobQueue;
@@ -33,7 +29,6 @@ export interface ConverterServiceOptions {
   /** Mode PC modeste effectif (§8). */
   isModest: () => boolean;
   system: {
-    pickMediaFiles: () => Promise<string[]>;
     notifyCompleted: (job: Job) => void;
   };
   logger?: Logger;
@@ -42,8 +37,12 @@ export interface ConverterServiceOptions {
 const PROBE_PARALLEL = 4;
 
 /** Nom libre dans `dir` : « nom.ext », sinon « nom (1).ext »… jamais le fichier d'origine. */
-export function uniqueOutputPath(dir: string, source: string, ext: string): string {
-  const base = basename(source, extname(source));
+export function uniqueOutputPath(
+  dir: string,
+  source: string,
+  ext: string,
+  base: string = basename(source, extname(source)),
+): string {
   for (let index = 0; ; index += 1) {
     const name = index === 0 ? `${base}.${ext}` : `${base} (${index}).${ext}`;
     const path = join(dir, name);
@@ -65,20 +64,14 @@ export class ConverterService {
     run: (job, context) => this.runConversion(job, context),
   };
 
-  async pickFiles(): Promise<{ paths: string[] }> {
-    const paths = await this.options.system.pickMediaFiles();
-    this.options.grants.grant(paths);
-    return { paths };
-  }
-
   async inspect(paths: readonly string[]): Promise<MediaProbe[]> {
-    this.assertGranted(paths);
+    this.options.grants.assert(paths);
     const ffprobe = await this.tool('ffprobe');
     const results: MediaProbe[] = new Array<MediaProbe>(paths.length);
     let next = 0;
     const worker = async () => {
       for (let index = next++; index < paths.length; index = next++) {
-        results[index] = await this.probe(ffprobe, paths[index] as string);
+        results[index] = await probeFile(ffprobe, paths[index] as string);
       }
     };
     await Promise.all(Array.from({ length: Math.min(PROBE_PARALLEL, paths.length) }, worker));
@@ -91,7 +84,7 @@ export class ConverterService {
     quality,
     dir,
   }: IpcInput<'converter:add'>): Promise<{ jobIds: string[] }> {
-    this.assertGranted(paths);
+    this.options.grants.assert(paths);
     const target = dir === null ? undefined : await ensureDirectory(dir);
     const label = format.toUpperCase();
     const jobs = this.options.queue.enqueueMany(
@@ -127,7 +120,7 @@ export class ConverterService {
     if (!existsSync(input.source)) {
       throw new JobFailure('NOT_FOUND', 'Le fichier d’origine n’existe plus.');
     }
-    const source = await this.probe(ffprobe, input.source);
+    const source = await probeFile(ffprobe, input.source);
     if (source.error) throw new JobFailure('INVALID', source.error);
     const preset = formatPresets[input.format];
     if (preset.kind === 'video' && !source.video) {
@@ -143,72 +136,27 @@ export class ConverterService {
     const output =
       known && !existsSync(known) ? known : uniqueOutputPath(dir, input.source, preset.ext);
     context.setOutput({ path: output });
-    const temporary = `${output}.part`;
-
-    const parser = new FfmpegProgressParser(source.duration);
-    const result = await this.options.runner.run({
-      command: ffmpeg,
-      args: conversionArgs({
-        source: input.source,
-        output: temporary,
-        format: input.format,
-        quality: input.quality,
-        sourceHeight: source.video?.height ?? null,
-        modest: this.options.isModest(),
-      }),
-      parser: (line, stream) => (stream === 'stdout' ? parser.parse(line) : undefined),
-      onProgress: context.reportProgress,
-      signal: context.signal,
+    const produced = await runFfmpegToFile({
+      runner: this.options.runner,
+      ffmpeg,
+      args: (temporary) =>
+        conversionArgs({
+          source: input.source,
+          output: temporary,
+          format: input.format,
+          quality: input.quality,
+          sourceHeight: source.video?.height ?? null,
+          modest: this.options.isModest(),
+        }),
+      output,
+      duration: source.duration,
+      context,
+      jobId: job.id,
+      ...(this.options.logger ? { logger: this.options.logger } : {}),
     });
-    if (result.aborted || result.code !== 0) {
-      // Une conversion ne reprend pas en cours de route : le fichier partiel est supprimé.
-      await rm(temporary, { force: true });
-      if (result.aborted) return undefined;
-      const failure = conversionFailure(result.stderrTail);
-      this.options.logger?.warn('Conversion en échec', {
-        jobId: job.id,
-        code: result.code,
-        stderr: result.stderrTail.slice(-5),
-      });
-      throw new JobFailure(failure.code, failure.message);
-    }
-    await rename(temporary, output);
-    const size = (await stat(output)).size;
-    context.reportProgress({ ratio: 1, bytesDone: size, bytesTotal: size });
+    if (!produced) return undefined;
     if (this.options.settings.get().notifyOnComplete) this.options.system.notifyCompleted(job);
-    return { path: output };
-  }
-
-  private async probe(ffprobe: string, path: string): Promise<MediaProbe> {
-    let size = 0;
-    try {
-      const info = await stat(path);
-      if (!info.isFile()) return unreadableProbe(path, 0, 'Ce n’est pas un fichier.');
-      size = info.size;
-    } catch {
-      return unreadableProbe(path, 0, 'Ce fichier n’existe plus.');
-    }
-    const stdout: string[] = [];
-    const result = await runProcess(ffprobe, probeArgs(path), {
-      onLine: (line, stream) => {
-        if (stream === 'stdout') stdout.push(line);
-      },
-    });
-    try {
-      if (result.code !== 0) throw new Error(`ffprobe ${result.code}`);
-      return parseProbe(path, size, stdout.join('\n'));
-    } catch {
-      return unreadableProbe(path, size, 'Ce fichier n’est pas un média lisible.');
-    }
-  }
-
-  private assertGranted(paths: readonly string[]): void {
-    if (paths.some((path) => !this.options.grants.has(path))) {
-      throw new AppError(
-        'PERMISSION',
-        'Ajoutez ces fichiers en les déposant ou avec « Choisir des fichiers ».',
-      );
-    }
+    return { path: produced };
   }
 
   private async tool(executable: 'ffmpeg' | 'ffprobe'): Promise<string> {

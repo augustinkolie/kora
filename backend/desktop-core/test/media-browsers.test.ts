@@ -104,4 +104,12 @@ describe('messages', () => {
         .message,
     ).toContain('La session de Firefox n’a pas pu être utilisée');
   });
+
+  it('fichier temporaire disparu (cas réel, Windows) : pas un problème de réseau', () => {
+    const failure = mediaFailure([
+      "ERROR: Unable to download video: [WinError 2] Le fichier spécifié est introuvable: 'C:\\Users\\x\\Downloads\\🚀 Node.js [w_RIcUZspBI].f140-1.m4a.part'",
+    ]);
+    expect(failure.code).toBe('FILE_MISSING');
+    expect(failure.message).toContain('Relancez la tâche');
+  });
 });

@@ -39,8 +39,12 @@ export const formatPresets: Record<ConversionFormat, FormatPreset> = {
   flac: { kind: 'audio', ext: 'flac', lossless: true },
 };
 
-export const videoConversionFormats = conversionFormats.filter((f) => formatPresets[f].kind === 'video');
-export const audioConversionFormats = conversionFormats.filter((f) => formatPresets[f].kind === 'audio');
+export const videoConversionFormats = conversionFormats.filter(
+  (f) => formatPresets[f].kind === 'video',
+);
+export const audioConversionFormats = conversionFormats.filter(
+  (f) => formatPresets[f].kind === 'audio',
+);
 
 /** Définition maximale par qualité (`null` = celle d'origine). « Légère » : WhatsApp, data mobile. */
 export const maxHeights: Record<ConversionQuality, number | null> = {

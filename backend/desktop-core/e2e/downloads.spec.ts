@@ -13,6 +13,7 @@ import {
   type TestServer,
 } from '../test/helpers/server';
 import { bridgeInvoke, launchApp, powerCut } from './helpers/app';
+import { measureFrames } from './helpers/frames';
 import { expectNoLoggedErrors } from './helpers/log';
 
 const GIB = 1024 ** 3;
@@ -216,32 +217,23 @@ test('1 000 tâches dans la liste : défilement fluide', async () => {
   await expect(page.getByRole('tab', { name: /Tous\s*100\d/ })).toBeVisible({ timeout: 20_000 });
 
   // Défilement pendant que les tâches progressent : durée de chaque image mesurée par rAF.
-  const result = await page.evaluate(async () => {
-    const viewport = document.querySelector<HTMLElement>('[role="table"] [tabindex="0"]');
-    if (!viewport) throw new Error('liste introuvable');
-    const frames: number[] = [];
-    let last = performance.now();
-    const started = last;
-    await new Promise<void>((resolve) => {
+  const scroll = () =>
+    page.evaluate(() => {
+      const viewport = document.querySelector<HTMLElement>('[role="table"] [tabindex="0"]');
+      if (!viewport) throw new Error('liste introuvable');
+      const started = performance.now();
       const step = (now: number) => {
-        frames.push(now - last);
-        last = now;
         viewport.scrollTop =
           (viewport.scrollTop + 120) % (viewport.scrollHeight - viewport.clientHeight);
         if (now - started < 4000) requestAnimationFrame(step);
-        else resolve();
       };
       requestAnimationFrame(step);
     });
-    frames.shift();
-    const sorted = [...frames].sort((a, b) => a - b);
-    return {
-      frames: frames.length,
-      max: Math.round(sorted.at(-1) ?? 0),
-      p95: Math.round(sorted[Math.floor(sorted.length * 0.95)] ?? 0),
-      renderedRows: document.querySelectorAll('[role="table"] [role="row"]').length,
-    };
-  });
+  const frames = await measureFrames(app, page, 4000, scroll);
+  const result = {
+    ...frames,
+    renderedRows: await page.locator('[role="table"] [role="row"]').count(),
+  };
   test.info().annotations.push({ type: 'fluidité', description: JSON.stringify(result) });
   // Virtualisation : seules les lignes visibles existent dans le DOM.
   expect(result.renderedRows).toBeLessThan(60);

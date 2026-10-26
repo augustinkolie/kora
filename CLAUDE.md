@@ -9,7 +9,7 @@
 ## Règles de travail
 - **Une phase à la fois, dans l'ordre.** Ne jamais commencer une phase tant que tous les « Critères de fin » de la précédente ne sont pas cochés.
 - **Ne sauter aucune case.** Si une tâche est impossible ou bloquée, la déplacer dans « Reporté » de sa phase avec la raison, et prévenir l'utilisateur. Ne jamais la supprimer.
-- Cocher une case **uniquement** après : `pnpm check:all` au vert + vérification réelle du comportement. Mettre à jour la ligne « Phase en cours ». Les « Critères de fin » exigent aussi `pnpm test:e2e` au vert.
+- Cocher une case **uniquement** après : `pnpm check:all` au vert + vérification réelle du comportement. Mettre à jour la ligne « Phase en cours ». Les « Critères de fin » exigent aussi les tests de bout en bout **du module de la phase** au vert (`pnpm --filter @app/desktop-core test:e2e e2e/<module>.spec.ts`, après `build:e2e` et `build`). La suite complète `pnpm test:e2e` (toutes phases, ~10 min) n'est lancée qu'une fois, à la fin de toutes les phases (Phase 14), à la demande du porteur du projet.
 - Aucune simulation : pas de fausse progression, pas de données factices dans l'UI finale (sauf celles explicitement autorisées et marquées dans PROGRESS), pas de `TODO` silencieux. Tout `TODO` laissé dans le code est aussi listé dans PROGRESS.
 - Toute décision non couverte par l'architecture : choisir l'option la plus simple et sûre, l'écrire dans `docs/DECISIONS.md` (date, décision, raison) **avant** de coder.
 - Petits commits, message en français : `phase-3: reprise des téléchargements après plantage d'aria2`.

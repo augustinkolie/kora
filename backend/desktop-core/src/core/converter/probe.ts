@@ -1,5 +1,7 @@
 import type { MediaProbe } from '@app/shared';
+import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { runProcess } from '../process';
 
 /** Champs de `ffprobe -print_format json -show_format -show_streams` utilisés ici. */
 interface FfprobeOutput {
@@ -62,4 +64,28 @@ export function parseProbe(path: string, size: number, json: string): MediaProbe
 /** Fichier illisible par `ffprobe`. */
 export function unreadableProbe(path: string, size: number, error: string): MediaProbe {
   return { path, name: basename(path), size, duration: null, video: null, audio: null, error };
+}
+
+/** Lit un fichier avec `ffprobe` ; fichier absent ou illisible → description avec `error`. */
+export async function probeFile(ffprobe: string, path: string): Promise<MediaProbe> {
+  let size = 0;
+  try {
+    const info = await stat(path);
+    if (!info.isFile()) return unreadableProbe(path, 0, 'Ce n’est pas un fichier.');
+    size = info.size;
+  } catch {
+    return unreadableProbe(path, 0, 'Ce fichier n’existe plus.');
+  }
+  const stdout: string[] = [];
+  const result = await runProcess(ffprobe, probeArgs(path), {
+    onLine: (line, stream) => {
+      if (stream === 'stdout') stdout.push(line);
+    },
+  });
+  try {
+    if (result.code !== 0) throw new Error(`ffprobe ${result.code}`);
+    return parseProbe(path, size, stdout.join('\n'));
+  } catch {
+    return unreadableProbe(path, size, 'Ce fichier n’est pas un média lisible.');
+  }
 }

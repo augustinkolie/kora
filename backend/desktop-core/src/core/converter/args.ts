@@ -31,6 +31,8 @@ export interface ConversionArgsOptions {
   sourceHeight: number | null;
   /** Mode PC modeste (§8) : FFmpeg limité à 2 fils. */
   modest: boolean;
+  /** Extrait seulement (Découpage précis) : début et durée en secondes. */
+  range?: { start: number; duration: number };
 }
 
 function audioCodec(format: ConversionFormat, quality: ConversionQuality): string[] {
@@ -113,8 +115,10 @@ export function conversionArgs(options: ConversionArgsOptions): string[] {
     '-nostdin',
     '-y',
     ...(options.modest ? ['-threads', '2'] : []),
+    ...(options.range ? ['-ss', options.range.start.toFixed(3)] : []),
     '-i',
     options.source,
+    ...(options.range ? ['-t', options.range.duration.toFixed(3)] : []),
     '-map_metadata',
     '0',
     ...streams,

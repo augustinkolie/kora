@@ -123,6 +123,17 @@ function rules(browser: string | undefined): { pattern: RegExp; failure: MediaFa
       },
     },
     {
+      // Fichier partiel disparu (application arrêtée en plein téléchargement, antivirus…).
+      pattern:
+        /WinError 2|Le fichier spécifié est introuvable|The system cannot find the file|No such file or directory/i,
+      failure: {
+        code: 'FILE_MISSING',
+        ipcCode: 'NOT_FOUND',
+        message:
+          'Un fichier temporaire du téléchargement a disparu. Relancez la tâche : elle repartira proprement.',
+      },
+    },
+    {
       pattern: /ffmpeg|ffprobe|Postprocessing|Conversion failed/i,
       failure: {
         code: 'POSTPROCESS',

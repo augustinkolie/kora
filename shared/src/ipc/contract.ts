@@ -16,6 +16,7 @@ import {
 import { addMediaInputSchema, mediaAnalysisSchema, mediaUrlSchema } from '../media.ts';
 import { cookieBrowsers } from '../media-values.ts';
 import { settingsPatchSchema, settingsSchema } from '../settings.ts';
+import { addTrimInputSchema, trimmerMediaSchema } from '../trimmer.ts';
 
 const jobIdInput = z.object({ jobId: z.string().min(1).max(64) }).strict();
 
@@ -151,9 +152,12 @@ export const ipcContract = {
     input: addMediaInputSchema,
     output: z.object({ jobIds: z.array(z.string()) }),
   },
-  /** Sélecteur de fichiers audio / vidéo du système ; chemins accordés au module Conversion. */
-  'converter:pick-files': {
-    input: z.undefined(),
+  /**
+   * Sélecteur de fichiers audio / vidéo du système (Conversion, Découpage) ; les fichiers choisis
+   * sont accordés pour la session.
+   */
+  'files:pick-media': {
+    input: z.object({ multiple: z.boolean() }).strict(),
     output: z.object({ paths: z.array(z.string()) }),
   },
   /** Lit chaque fichier avec `ffprobe` (durée, vidéo, audio) ; fichiers accordés uniquement. */
@@ -165,6 +169,29 @@ export const ipcContract = {
   'converter:add': {
     input: addConversionsInputSchema,
     output: z.object({ jobIds: z.array(z.string()) }),
+  },
+  /** Ouvre un fichier accordé dans le module Découpage : description et adresse de lecture. */
+  'trimmer:open': {
+    input: z.object({ path: z.string().min(1).max(1024) }).strict(),
+    output: trimmerMediaSchema,
+  },
+  /** Miniatures de la timeline (générées une fois, en cache) : adresses de lecture. */
+  'trimmer:thumbnails': {
+    input: z.object({ path: z.string().min(1).max(1024) }).strict(),
+    output: z.object({
+      /** Position (secondes) et adresse de chaque miniature. */
+      thumbnails: z.array(z.object({ time: z.number().nonnegative(), url: z.string() })),
+    }),
+  },
+  /** Forme d'onde : pics entre 0 et 1, répartis sur toute la durée (en cache). */
+  'trimmer:waveform': {
+    input: z.object({ path: z.string().min(1).max(1024) }).strict(),
+    output: z.object({ peaks: z.array(z.number().min(0).max(1)) }),
+  },
+  /** Exporte l'extrait (tâche de la file). */
+  'trimmer:add': {
+    input: addTrimInputSchema,
+    output: z.object({ jobId: z.string() }),
   },
   /**
    * Tâche factice (processus qui compte jusqu'à 100) pour vérifier la file : développement et

@@ -433,10 +433,10 @@ interface Job {
 
 ### 7.4 Découpage
 
-- Lecteur intégré (`<video>` / `<audio>` sur fichier local via protocole personnalisé `<id>-media://` — `kora-media://` avec le nom actuel — enregistré avec `protocol.handle`, chemins validés, déclaré dans la CSP).
-- Timeline : **miniatures** générées par FFmpeg (1 image toutes les N secondes, en cache) et **forme d'onde** générée en tableau de pics (`ffmpeg -f s16le` → calcul dans le main → dessin en `<canvas>` couleur unie).
-- Poignées de début/fin, saisie au centième de seconde, raccourcis `I` / `O` / espace.
-- Export rapide (`-c copy`, coupe sur images clés, instantané) ou précis (réencodage).
+- Lecteur intégré (`<video>` / `<audio>` sur fichier local via protocole personnalisé `<id>-media://` — `kora-media://` avec le nom actuel — enregistré avec `protocol.handle`, déclaré dans la CSP). Schéma standard et sécurisé (`registerSchemesAsPrivileged`, lecture en flux). L'interface ne reçoit que des **adresses opaques** : `<id>-media://media/<jeton>` (fichier accordé) et `<id>-media://thumbs/<jeton>/<n>` (miniature du cache) ; aucun chemin dans l'adresse, toute autre adresse → 404. Lecture par plages (`Range` → 206) pour se positionner n'importe où. Format illisible par le lecteur (AVI, WMV…) : « Aperçu impossible », la timeline et la découpe restent disponibles.
+- Timeline : **miniatures** générées par FFmpeg (40 positions régulières, 24 en mode PC modeste ; recherche sur l'image clé avec `-skip_frame nokey`, sinon décodage depuis l'image clé précédente ; hauteur 54 px, 36 px en mode modeste) et **forme d'onde** générée en tableau de pics (`ffmpeg -ac 1 -ar 8000 -f s16le` → 2 000 pics calculés dans le main → dessin en `<canvas>` couleur unie lue dans les tokens). Les deux en cache dans `userData/cache/trimmer/<empreinte chemin + taille + date>`. La tête de lecture n'est animée que pendant la lecture (aucune boucle à l'arrêt) et n'entraîne jamais de nouveau dessin de la forme d'onde.
+- Poignées de début/fin (souris ; clavier : flèches ±0,1 s, Maj ±1 s, Page ±10 s, Début/Fin), saisie au centième de seconde (`h:mm:ss.cc`, `mm:ss.cc` ou secondes), raccourcis `I` / `O` / espace (hors champs de saisie et boutons).
+- Export rapide (`-ss … -to … -i … -c copy -avoid_negative_ts make_zero`, conteneur d'origine, coupe sur images clés, instantané) ou précis (réencodage : vidéo en MP4 H.264 / AAC qualité « Élevée », audio dans son format s'il fait partie des préréglages, sinon MP3). Fichier « nom (extrait 1h02m03s).ext » à côté de l'original ou dans un dossier choisi, jamais d'écrasement.
 
 ### 7.5 Transcription (whisper.cpp)
 

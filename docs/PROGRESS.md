@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **6**
+Phase en cours : **7**
 
 ---
 
@@ -113,7 +113,7 @@ Phase en cours : **6**
 
 - Mise à jour de yt-dlp sur connexion mesurée : le réglage « connexion mesurée » arrive en Phase 7 (`TODO(phase-7)` dans `backend/desktop-core/src/index.ts`).
 - Message sur les droits d'auteur : à déplacer dans l'onboarding (Phase 11).
-- YouTube refuse les analyses depuis certaines connexions (« Sign in to confirm you're not a bot ») : option « session de navigateur » ajoutée (tests de bout en bout avec un profil factice) ; **non vérifiée avec une vraie session YouTube** depuis cet ordinateur — à confirmer par le porteur du projet (Firefox recommandé ; Chrome peut refuser à cause de son chiffrement propre à Windows).
+- ~~YouTube refuse les analyses depuis certaines connexions~~ — **résolu le 2026-10-25** : option « session de navigateur » (Firefox sous Windows ; Chrome et Edge protègent leur session) et téléchargement sans seconde interrogation du site. **Vérifié en usage réel par le porteur du projet** : 22 vidéos YouTube, dont 21 terminées en 720p (vidéo + audio fusionnés, une série complète de 9 épisodes) ; un échec ponctuel après une interruption de l'application, réussi à la relance (message corrigé : il n'était pas dû au réseau).
 - Tailles d'une playlist : non affichées (analyse à plat, une analyse complète par élément coûterait trop de data) ; qualité maximale choisie pour l'ensemble.
 
 ## Phase 5 — Conversion
@@ -133,11 +133,17 @@ Phase en cours : **6**
 
 ## Phase 6 — Découpage
 
-- [ ] Protocole `<id>-media://` (calculé depuis `brand.ts`) sécurisé pour lire les fichiers locaux, déclaré dans la CSP (`img-src`, `media-src`)
-- [ ] Lecteur + timeline : miniatures en cache, forme d'onde en canvas (couleur unie)
-- [ ] Poignées début / fin, saisie précise, raccourcis `I`, `O`, espace
-- [ ] Export rapide (`-c copy`) et précis (réencodage)
-- [ ] **Critères de fin** : couper 30 s au milieu d'une vidéo de 1 h en mode rapide en moins de 5 s ; forme d'onde fluide sur un MP3 de 10 min
+- [x] Protocole `<id>-media://` (calculé depuis `brand.ts`) sécurisé pour lire les fichiers locaux, déclaré dans la CSP (`img-src`, `media-src`)
+- [x] Lecteur + timeline : miniatures en cache, forme d'onde en canvas (couleur unie)
+- [x] Poignées début / fin, saisie précise, raccourcis `I`, `O`, espace
+- [x] Export rapide (`-c copy`) et précis (réencodage)
+- [x] **Critères de fin** : couper 30 s au milieu d'une vidéo de 1 h en mode rapide en moins de 5 s ; forme d'onde fluide sur un MP3 de 10 min
+
+**Vérifié le 2026-10-25 (Windows 11 x64)** : tests unitaires (plages du lecteur, adresses opaques et adresses forgées refusées, calcul des pics sur des morceaux coupés, arguments d'export, codes temporels) ; intégration avec les vrais FFmpeg et ffprobe : miniatures en cache (40 pour une vidéo d'1 h, sans la décoder entièrement ; vidéo à une seule image clé gérée), forme d'onde d'un MP3 de 10 min fidèle à son enveloppe, export rapide et précis vérifiés par ffprobe, extrait hors du fichier expliqué ; `test:e2e` : vidéo d'1 h déposée, **lecteur positionné au milieu par le protocole `<id>-media://`** (lecture par plages), 40 miniatures chargées, adresse forgée refusée ; **30 s au milieu de la vidéo d'1 h en mode rapide : 673 ms** (extrait de 30,02 s) ; raccourcis Espace / I / O et poignées au clavier ; **MP3 de 10 min : forme d'onde affichée en 2,2 s, puis lecture et glissement de la poignée pendant 3 s : 180 images, la plus longue à 17 ms** ; export précis de 2 s en MP3.
+
+### Reporté
+
+- Zoom de la timeline (utile pour placer une coupe au centième sur un fichier d'1 h) : non demandé en v1, la saisie au centième et les poignées au clavier (±0,1 s) couvrent ce besoin.
 
 ## Phase 7 — Économie de données et réseau
 
@@ -213,6 +219,7 @@ Phase en cours : **6**
 - [ ] Signature de code Windows si un certificat est disponible (sinon consigner dans DECISIONS)
 - [ ] electron-updater générique + différentiel, respect de la connexion mesurée
 - [ ] Onboarding (3 écrans max) : dossier par défaut, budget data, thème
+- [ ] Suite complète `pnpm test:e2e` au vert (toutes phases ; lancée seulement ici, voir DECISIONS 2026-10-26)
 - [ ] Vérification des budgets de performance §14 sur un PC 4 Go
 - [ ] Taille de l'installateur Windows x64 sous 110 Mo : 115 Mo mesurés en Phase 0, 117 Mo en Phase 1 avec aria2 (Electron 44, langues réduites à fr / en-US, better-sqlite3 allégé ; `compression: maximum` sans effet avec le paquet différentiel)
 - [ ] **Critères de fin** : installation propre sur Windows 10 x64, Windows 10 ia32, Ubuntu x64 ; mise à jour de 1.0.0 vers 1.0.1 réussie

@@ -149,19 +149,24 @@ describe('compteur de test (processus réel)', () => {
 });
 
 describe('ProcessRegistry', () => {
-  it('arrête au démarrage un processus orphelin de la session précédente', async () => {
-    const file = join(dir, 'processes.json');
-    const orphan = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], {
-      stdio: 'ignore',
-    });
-    await new Promise((resolve) => orphan.once('spawn', resolve));
-    new ProcessRegistry(file).register(orphan.pid!, process.execPath);
+  // Inventaire par PowerShell sous Windows : plusieurs secondes sur une machine chargée.
+  it(
+    'arrête au démarrage un processus orphelin de la session précédente',
+    { timeout: 20_000 },
+    async () => {
+      const file = join(dir, 'processes.json');
+      const orphan = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], {
+        stdio: 'ignore',
+      });
+      await new Promise((resolve) => orphan.once('spawn', resolve));
+      new ProcessRegistry(file).register(orphan.pid!, process.execPath);
 
-    // Nouvelle session : le registre relu identifie (nom + heure de démarrage) et arrête l'orphelin.
-    expect(await new ProcessRegistry(file).cleanupOrphans()).toBe(1);
-    await new Promise((resolve) => orphan.once('exit', resolve));
-    expect(alive(orphan.pid!)).toBe(false);
-  });
+      // Nouvelle session : le registre relu identifie (nom + heure de démarrage) et arrête l'orphelin.
+      expect(await new ProcessRegistry(file).cleanupOrphans()).toBe(1);
+      await new Promise((resolve) => orphan.once('exit', resolve));
+      expect(alive(orphan.pid!)).toBe(false);
+    },
+  );
 
   it('un processus déjà disparu dans la liste n’empêche pas d’arrêter les autres orphelins', async () => {
     const file = join(dir, 'processes.json');

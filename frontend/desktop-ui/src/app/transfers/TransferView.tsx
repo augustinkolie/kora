@@ -26,6 +26,7 @@ export function TransferView({
   onDelete,
   copyLink,
   stop,
+  later,
 }: {
   label: string;
   jobs: readonly Job[];
@@ -33,6 +34,7 @@ export function TransferView({
   onDelete: (job: Job) => void;
   copyLink?: boolean;
   stop?: 'pause' | 'cancel';
+  later?: boolean;
 }) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>('all');
@@ -64,6 +66,7 @@ export function TransferView({
           onDelete={onDelete}
           {...(copyLink === undefined ? {} : { copyLink })}
           {...(stop === undefined ? {} : { stop })}
+          {...(later === undefined ? {} : { later })}
         />
       </Tabs>
     </div>

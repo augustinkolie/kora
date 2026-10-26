@@ -91,8 +91,11 @@
     "active_other": "{{count}} actives",
     "dataToday": "Data aujourd’hui {{used}} / {{budget}}",
     "offPeak": "Heures creuses {{start}}–{{end}}",
-    "preview": "Aperçu",
-    "previewHint": "Valeurs d’exemple : la barre d’état sera branchée sur les vraies données dans une prochaine version."
+    "dataMonth": "Data ce mois {{used}} / {{budget}}",
+    "dataTodayOnly": "Data aujourd’hui {{used}}",
+    "offPeakNow": "Heures creuses en cours ({{start}}–{{end}})",
+    "holdBudget": "Budget atteint : en pause",
+    "holdOffline": "Hors ligne : en attente"
   },
   "settings": {
     "appearance": {
@@ -299,7 +302,9 @@
       "delete": "Supprimer « {{name}} »",
       "copied": "Lien copié.",
       "error": "Action impossible.",
-      "cancel": "Annuler « {{name}} »"
+      "cancel": "Annuler « {{name}} »",
+      "later": "Plus tard (heures creuses) « {{name}} »",
+      "now": "Maintenant « {{name}} »"
     },
     "directory": {
       "label": "Dossier",
@@ -313,7 +318,8 @@
       "confirm": "Supprimer",
       "cancel": "Annuler"
     },
-    "unknownSize": "—"
+    "unknownSize": "—",
+    "laterStatus": "Plus tard"
   },
   "media": {
     "urlLabel": "Lien de la vidéo ou de la playlist",
@@ -472,5 +478,54 @@
     "shortcuts": "Raccourcis : Espace lecture / pause, I début, O fin.",
     "emptyTitle": "Aucun extrait",
     "emptyDescription": "Les extraits exportés restent ici : c’est l’historique du module."
+  },
+  "datasaver": {
+    "summary": "Consommation",
+    "today": "Aujourd’hui",
+    "month": "Ce mois",
+    "network": "Réseau",
+    "budget": {
+      "title": "Budget data",
+      "period": "Période",
+      "periods": {
+        "none": "Aucun budget",
+        "day": "Par jour",
+        "month": "Par mois"
+      },
+      "amount": "Montant",
+      "used": "{{used}} utilisés sur {{budget}} ({{percent}} %)",
+      "hint": "À 80 % du budget, une alerte s’affiche. À 100 %, les téléchargements se mettent en pause ; vous pouvez continuer quand même."
+    },
+    "metered": {
+      "title": "Connexion mesurée",
+      "label": "Ma connexion est facturée au volume",
+      "hint": "Aucune mise à jour automatique, et une limite de vitesse possible pour garder la main sur votre forfait.",
+      "speed": "Vitesse maximale en connexion mesurée"
+    },
+    "offPeak": {
+      "title": "Heures creuses",
+      "label": "Utiliser les heures creuses",
+      "hint": "Les téléchargements marqués « Plus tard » démarrent seuls dans cette plage et s’arrêtent à sa fin (forfaits nuit).",
+      "start": "Début",
+      "end": "Fin",
+      "active": "Heures creuses en cours : les téléchargements « Plus tard » tournent."
+    },
+    "history": {
+      "title": "30 derniers jours",
+      "caption": "{{total}} au total sur 30 jours",
+      "day": "Jour",
+      "data": "Data"
+    },
+    "hold": {
+      "budgetTitle": "Budget data atteint",
+      "budgetText": "{{used}} utilisés sur {{budget}} : les téléchargements sont en pause.",
+      "continue": "Continuer quand même",
+      "offlineTitle": "Hors ligne",
+      "offlineText": "Les téléchargements reprendront seuls au retour du réseau."
+    },
+    "alert": {
+      "title": "Budget data presque atteint",
+      "text": "{{used}} utilisés sur {{budget}}. À 100 %, les téléchargements se mettront en pause."
+    }
   }
 }

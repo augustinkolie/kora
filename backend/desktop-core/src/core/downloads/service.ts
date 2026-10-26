@@ -95,6 +95,7 @@ export class DownloadsService {
 
   readonly executor: JobExecutor = {
     concurrency: () => DOWNLOAD_CONCURRENCY,
+    network: true,
     run: (job, context) => this.runDownload(job, context),
   };
 

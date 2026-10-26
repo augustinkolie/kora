@@ -1,12 +1,23 @@
 import {
   brand,
   droppedFilesSchema,
+  networkModules,
   ipcContract,
   windowBackground,
   type ResolvedTheme,
   type ThemePreference,
 } from '@app/shared';
-import { app, ipcMain, nativeTheme, session, type BrowserWindow } from 'electron';
+import {
+  app,
+  ipcMain,
+  nativeTheme,
+  net,
+  powerMonitor,
+  session,
+  type BrowserWindow,
+} from 'electron';
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import { totalmem, cpus } from 'node:os';
 import { join } from 'node:path';
 import { Aria2Daemon } from './core/aria2/daemon';
@@ -15,6 +26,9 @@ import type { BinaryManager } from './core/binaries/manager';
 import { openDatabase, type Db } from './core/db';
 import { DownloadsService } from './core/downloads/service';
 import { ConverterService } from './core/converter/service';
+import { NetworkMonitor } from './core/datasaver/network';
+import { DataSaverService } from './core/datasaver/service';
+import { DataUsage } from './core/datasaver/usage';
 import { MediaRegistry } from './core/trimmer/registry';
 import { TrimmerService } from './core/trimmer/service';
 import { JobFiles } from './core/jobs/files';
@@ -87,6 +101,8 @@ function main(): void {
   let binaryManager: BinaryManager | undefined;
   let jobQueue: JobQueue | undefined;
   let aria2: Aria2Daemon | undefined;
+  let dataSaver: DataSaverService | undefined;
+  let networkMonitor: NetworkMonitor | undefined;
   let logger: Logger | undefined;
 
   process.on('uncaughtException', (error) => logger?.error('Exception non interceptée', error));
@@ -105,6 +121,8 @@ function main(): void {
   app.on('will-quit', () => {
     // Les téléchargements et tâches interrompus reprendront au prochain lancement.
     jobQueue?.shutdown();
+    dataSaver?.stop();
+    networkMonitor?.stop();
     aria2?.stop();
     binaryManager?.dispose();
     db?.close();
@@ -162,10 +180,22 @@ function main(): void {
       .cleanupOrphans()
       .catch((error: unknown) => log.warn('Nettoyage des processus orphelins impossible', error));
     const runner = new ProcessRunner(registry);
+    // Économie de données (§7.8) : octets reçus par les tâches réseau en cours.
+    const usage = new DataUsage(database, () => dataSaver?.evaluateSoon());
+    const countedJobs = new Set<string>();
+    const isNetworkModule = (module: string) =>
+      (networkModules as readonly string[]).includes(module);
     const queue = new JobQueue({
       repository: new JobRepository(database),
-      onStatus: (job) => emit('jobs:status', { job }),
-      onProgress: (jobId, value) => progress.push(jobId, value),
+      onStatus: (job) => {
+        if (job.status === 'running' && isNetworkModule(job.module)) countedJobs.add(job.id);
+        else if (countedJobs.delete(job.id)) usage.forget(job.id);
+        emit('jobs:status', { job });
+      },
+      onProgress: (jobId, value) => {
+        if (countedJobs.has(jobId)) usage.observe(jobId, value);
+        progress.push(jobId, value);
+      },
       onRemoved: (jobId) => {
         progress.forget(jobId);
         emit('jobs:removed', { jobId });
@@ -174,6 +204,14 @@ function main(): void {
     });
     jobQueue = queue;
     if (!app.isPackaged) queue.register('test', createTestCounterExecutor(runner));
+
+    /** Limite de vitesse effective : en connexion mesurée, la plus basse des deux limites (§7.8). */
+    const effectiveSpeedLimit = () => {
+      const current = settings.get();
+      const metered = current.meteredConnection ? current.meteredSpeedLimit : 0;
+      const limits = [current.speedLimit, metered].filter((value) => value > 0);
+      return limits.length > 0 ? Math.min(...limits) : 0;
+    };
 
     // Téléchargements (§7.1) : démon aria2 embarqué, lancé une fois au démarrage.
     const aria2Path = join(
@@ -186,7 +224,7 @@ function main(): void {
       aria2Path,
       registry,
       logger: log.child('aria2'),
-      extraArgs: () => [`--max-overall-download-limit=${settings.get().speedLimit}`],
+      extraArgs: () => [`--max-overall-download-limit=${effectiveSpeedLimit()}`],
     });
     aria2 = daemon;
     const system = createSystemApi({
@@ -202,21 +240,31 @@ function main(): void {
       torrentsDir: join(paths.userData, 'torrents'),
       logger: log.child('downloads'),
     });
-    settings.onChange((next, changed) => {
-      if (!changed.includes('speedLimit')) return;
+    settings.onChange((_next, changed) => {
+      const keys = ['speedLimit', 'meteredConnection', 'meteredSpeedLimit'] as const;
+      if (!keys.some((key) => changed.includes(key))) return;
       downloads
-        .applySpeedLimit(next.speedLimit)
+        .applySpeedLimit(effectiveSpeedLimit())
         .catch((error: unknown) => log.warn('Limite de vitesse non appliquée', error));
     });
     queue.register('downloads', downloads.executor);
     daemon.start();
 
+    const installBytes = new Map<string, number>();
     const binaries = startBinaryManager({
       binDir: paths.bin,
       isPackaged: app.isPackaged,
       resourcesPath: process.resourcesPath,
       logger: log.child('binaries'),
-      onState: (name, state) => emit('binaries:state', { name, state }),
+      onState: (name, state) => {
+        // Installation d'un outil : data comptée (§7.8).
+        if (state.status === 'downloading') {
+          const before = installBytes.get(name) ?? state.bytesDone;
+          if (state.bytesDone > before) usage.add(state.bytesDone - before);
+          installBytes.set(name, state.bytesDone);
+        } else installBytes.delete(name);
+        emit('binaries:state', { name, state });
+      },
       onChecked: (manager) => updateYtDlp(manager),
     });
     binaries.then(
@@ -234,20 +282,23 @@ function main(): void {
       cacheDir: join(paths.cache, 'yt-dlp'),
       workDir: join(paths.userData, 'media'),
       system,
+      speedLimit: effectiveSpeedLimit,
       logger: log.child('media'),
     });
     queue.register('media', media.executor);
 
     /**
      * Les sites changent souvent : une version plus récente de yt-dlp (manifeste consulté au plus
-     * une fois par 24 h) est installée sans attendre, mais jamais pendant un téléchargement.
+     * une fois par 24 h) est installée sans attendre, mais jamais pendant un téléchargement ni
+     * sur une connexion mesurée.
      */
     function updateYtDlp(manager: BinaryManager): void {
       if (manager.state('yt-dlp').status !== 'update-available' || manager.isInstalling('yt-dlp')) {
         return;
       }
       if (queue.list('media').some((job) => job.status === 'running')) return;
-      // TODO(phase-7): jamais sur une connexion mesurée sans l'accord de l'utilisateur (§7.2, §7.8).
+      // Connexion mesurée : jamais de mise à jour automatique (§7.2, §7.8).
+      if (settings.get().meteredConnection) return;
       log.info('Mise à jour de yt-dlp', manager.state('yt-dlp'));
       manager
         .install('yt-dlp')
@@ -300,6 +351,76 @@ function main(): void {
       });
     });
 
+    // Détection réseau (§7.9) : la requête HTTP n'est envoyée que si des tâches réseau attendent
+    // ou si le réseau est déjà dégradé ; au repos, seul l'état du système est lu.
+    const probeUrl =
+      (!app.isPackaged && process.env.APP_NETWORK_PROBE_URL) || brand.urls.binariesManifest;
+    const monitor = new NetworkMonitor({
+      probe: async () => {
+        if (!net.isOnline()) return false;
+        if (monitor.state === 'online' && !queue.hasNetworkWork()) return true;
+        const { hostname } = new URL(probeUrl);
+        if (!isIP(hostname) && hostname !== 'localhost') await lookup(hostname);
+        const response = await fetch(probeUrl, {
+          method: 'HEAD',
+          signal: AbortSignal.timeout(5000),
+          cache: 'no-store',
+        });
+        return response.status < 500;
+      },
+      onChange: (state) => {
+        log.info(`Réseau : ${state}`);
+        emit('network:state', { state });
+        queue.setHold('offline', state === 'offline');
+        if (state !== 'offline') retryNetworkFailures();
+        saver.evaluate();
+      },
+    });
+    networkMonitor = monitor;
+    /** Retour du réseau : nouvel essai des tâches Médias en échec réseau récentes (10 min). */
+    function retryNetworkFailures(): void {
+      const since = Date.now() - 10 * 60 * 1000;
+      for (const job of queue.list('media')) {
+        if (
+          job.status === 'failed' &&
+          job.error?.code === 'NETWORK' &&
+          (job.finishedAt ?? 0) > since
+        ) {
+          queue.retry(job.id);
+        }
+      }
+    }
+    const saver = new DataSaverService({
+      usage,
+      settings,
+      queue,
+      network: () => monitor.state,
+      onState: (state) => emit('datasaver:usage', state),
+      onAlert: (used, bytes) => {
+        emit('datasaver:alert', { used, bytes });
+        system.notifyBudget(used, bytes);
+      },
+      logger: log.child('datasaver'),
+    });
+    dataSaver = saver;
+    settings.onChange((_next, changed) => {
+      const keys = [
+        'budgetPeriod',
+        'budgetBytes',
+        'budgetOverride',
+        'offPeakEnabled',
+        'offPeakStart',
+        'offPeakEnd',
+      ] as const;
+      if (keys.some((key) => changed.includes(key))) saver.evaluate();
+    });
+    powerMonitor.on('resume', () => {
+      monitor.checkNow();
+      saver.evaluate();
+    });
+    saver.start();
+    monitor.start();
+
     queue.start({ resumeInterrupted: settings.get().resumeUnfinishedJobs });
 
     const router = createRouter({
@@ -316,6 +437,7 @@ function main(): void {
         converter,
         trimmer,
         pickMedia,
+        dataSaver: saver,
         isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),

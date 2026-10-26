@@ -55,4 +55,19 @@ export const migrations: readonly Migration[] = [
       db.exec(`CREATE INDEX jobs_queue ON jobs (module, status, priority DESC, created_at, id);`);
     },
   },
+  {
+    version: 4,
+    name: 'économie de données',
+    up: (db) => {
+      db.exec(`
+        -- 1 : « Plus tard », ne démarre que dans la plage d'heures creuses (§7.8).
+        ALTER TABLE jobs ADD COLUMN later INTEGER NOT NULL DEFAULT 0;
+        -- Octets reçus par jour local (AAAA-MM-JJ).
+        CREATE TABLE data_usage (
+          day   TEXT PRIMARY KEY,
+          bytes INTEGER NOT NULL
+        ) STRICT;
+      `);
+    },
+  },
 ];

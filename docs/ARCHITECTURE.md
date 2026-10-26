@@ -464,16 +464,17 @@ interface Job {
 
 C'est la signature « contexte africain » de Kora. Il doit être visible, pas caché dans les réglages.
 
-- **Compteur de data** : octets téléchargés par jour et par mois (depuis aria2 `getGlobalStat` et les tâches yt-dlp), persistés en base.
-- **Budget** : l'utilisateur fixe un budget journalier ou mensuel (ex. « forfait 2 Go »). À 80 % : notification. À 100 % : pause automatique de toutes les tâches réseau, avec bouton « Continuer quand même ».
-- **Connexion mesurée** : interrupteur manuel. Quand il est actif, pas de mise à jour automatique, pas de téléchargement de binaire sans accord, limite de vitesse optionnelle.
-- **Heures creuses** : plage horaire (ex. 00 h – 06 h pour les forfaits nuit). Les tâches marquées « Plus tard » démarrent seules dans la plage et s'arrêtent à la fin.
+- **Compteur de data** : octets réellement reçus par les tâches réseau (Téléchargements, Médias : écarts successifs de progression pendant une exécution, la partie déjà présente d'un fichier repris n'étant pas comptée) et par l'installation des outils ; totaux par jour local dans la table `data_usage`, écrits toutes les 5 s et à l'arrêt.
+- **Budget** : l'utilisateur fixe un budget journalier ou mensuel (ex. « forfait 2 Go »). À 80 % : notification du système et message dans l'interface (une fois par période). À 100 % : **suspension globale** des tâches réseau (en cours remises en attente, aucune ne démarre), avec bouton « Continuer quand même » valable pour la période en cours ; nouvelle période (minuit, début du mois) : budget remis à zéro.
+- **Connexion mesurée** : interrupteur manuel. Quand il est actif, pas de mise à jour automatique (yt-dlp), pas de téléchargement de binaire sans accord (première installation toujours confirmée), limite de vitesse dédiée (la plus basse des deux limites s'applique).
+- **Heures creuses** : plage horaire (ex. 00 h – 06 h pour les forfaits nuit, la plage peut passer minuit). Les tâches réseau marquées « Plus tard » (bouton de la ligne, colonne `jobs.later`) démarrent seules dans la plage et s'arrêtent (remises en attente, fichier partiel gardé) à la fin ; « Maintenant » retire la marque. Un seul minuteur, réglé sur le prochain changement (minuit, début ou fin de plage) : aucune vérification périodique.
+- **Page « Économie de données »** : consommation du jour et du mois, budget (barre de progression), connexion mesurée, heures creuses, graphique des 30 derniers jours en barres pleines (et le même contenu en tableau pour les lecteurs d'écran). Bandeau de suspension (budget ou hors ligne) sur les pages Téléchargements et Médias.
 - **Barre d'état** permanente (voir §9.4) : vitesse, data consommée aujourd'hui / budget, état du réseau.
 
 ### 7.9 Détection réseau
 
-- Vérification légère toutes les 30 s (résolution DNS + `HEAD` sur l'API propre avec délai de 5 s). États : `online`, `unstable` (échecs intermittents), `offline`.
-- Hors ligne : les tâches réseau passent en attente et reprennent seules au retour du réseau.
+- Vérification légère toutes les 30 s (10 s quand le réseau est instable ou absent) : état du système (`net.isOnline`), résolution DNS + `HEAD` avec délai de 5 s sur l'API propre (l'adresse du manifeste des binaires tant que l'API n'existe pas, Phase 8). La requête n'est envoyée que si des tâches réseau sont en cours ou en attente, ou si le réseau est déjà dégradé : aucune data consommée au repos. Un échec est confirmé 2 s plus tard. États : `online`, `unstable` (échecs intermittents), `offline` (deux échecs consécutifs). Nouvelle vérification au retour de veille.
+- Hors ligne : les tâches réseau passent en attente (suspension globale `offline`) et reprennent seules au retour du réseau ; les tâches Médias en échec réseau des 10 dernières minutes sont relancées.
 
 ---
 

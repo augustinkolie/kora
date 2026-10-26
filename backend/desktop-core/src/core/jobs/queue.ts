@@ -4,6 +4,7 @@ import {
   type JobModule,
   type JobPriority,
   type JobProgress,
+  type NetworkHold,
 } from '@app/shared';
 import { AppError } from '../errors';
 import type { Logger } from '../logger';
@@ -25,6 +26,11 @@ export interface JobExecutor {
   /** Nombre maximal de tâches simultanées, relu à chaque planification (§6, §8, §10). */
   concurrency: () => number;
   /**
+   * Tâches qui consomment de la data (§7.8) : suspendues par le budget ou l'absence de réseau,
+   * « Plus tard » possible.
+   */
+  network?: boolean;
+  /**
    * Exécute (ou reprend, d'après `job.progress`) la tâche. Doit se terminer rapidement quand
    * `signal` est interrompu. Lève `JobFailure` pour un échec expliqué à l'utilisateur.
    */
@@ -42,7 +48,8 @@ export class JobFailure extends Error {
   }
 }
 
-type StopReason = 'pause' | 'cancel' | 'shutdown';
+/** `hold` : suspension (budget, réseau, fin des heures creuses), la tâche repasse en attente. */
+type StopReason = 'pause' | 'cancel' | 'shutdown' | 'hold';
 
 interface RunningJob {
   module: JobModule;
@@ -89,6 +96,10 @@ export class JobQueue {
   /** Progression la plus récente des tâches en cours (la base est mise à jour toutes les 5 s). */
   private readonly liveProgress = new Map<string, JobProgress>();
   private readonly lastPersist = new Map<string, number>();
+  /** Suspensions globales des tâches réseau en cours (budget atteint, hors ligne). */
+  private readonly holds = new Set<NetworkHold>();
+  /** Plage d'heures creuses active : les tâches « Plus tard » peuvent démarrer. */
+  private offPeak = false;
   private stopped = false;
 
   constructor(private readonly options: JobQueueOptions) {}
@@ -183,6 +194,68 @@ export class JobQueue {
     } else if (job.status !== 'canceled') this.refuse(job, 'annuler');
   }
 
+  /**
+   * « Plus tard » (§7.8) : la tâche réseau ne démarre que dans la plage d'heures creuses ; en
+   * cours hors de la plage, elle s'arrête et repasse en attente (fichier partiel conservé).
+   */
+  setLater(id: string, later: boolean): void {
+    const job = this.get(id);
+    if (!this.executors.get(job.module)?.network) {
+      throw new AppError(
+        'VALIDATION',
+        'Seuls les téléchargements peuvent attendre les heures creuses.',
+      );
+    }
+    if (finishedJobStatuses.includes(job.status)) this.refuse(job, 'programmer');
+    if (Boolean(job.later) === later) return;
+    this.update(job, later ? { later: true } : { later: false });
+    if (later && job.status === 'running' && !this.offPeak) this.stop(id, 'hold');
+    this.schedule();
+  }
+
+  /**
+   * Suspension globale des tâches réseau (§7.8, §7.9) : les tâches en cours repassent en attente,
+   * aucune ne démarre tant qu'une suspension est active ; tout reprend seul à sa levée.
+   */
+  setHold(reason: NetworkHold, active: boolean): void {
+    if (active === this.holds.has(reason)) return;
+    if (active) {
+      this.holds.add(reason);
+      this.options.logger?.info(`Tâches réseau suspendues (${reason})`);
+      for (const [id, entry] of this.running) {
+        if (this.executors.get(entry.module)?.network) this.stop(id, 'hold');
+      }
+    } else {
+      this.holds.delete(reason);
+      this.options.logger?.info(`Suspension levée (${reason})`);
+      this.schedule();
+    }
+  }
+
+  /** Des tâches réseau sont en cours ou en attente (la sonde réseau n'interroge que dans ce cas). */
+  hasNetworkWork(): boolean {
+    const modules = [...this.executors].filter(([, executor]) => executor.network).map(([m]) => m);
+    return this.options.repository.countActive(modules) > 0;
+  }
+
+  /** Suspension active, la plus importante d'abord (budget, puis réseau). */
+  hold(): NetworkHold | null {
+    if (this.holds.has('budget')) return 'budget';
+    return this.holds.has('offline') ? 'offline' : null;
+  }
+
+  /** Début ou fin de la plage d'heures creuses : démarre ou arrête les tâches « Plus tard ». */
+  setOffPeak(active: boolean): void {
+    if (active === this.offPeak) return;
+    this.offPeak = active;
+    if (!active) {
+      for (const [id] of this.running) {
+        if (this.options.repository.get(id)?.later) this.stop(id, 'hold');
+      }
+    }
+    this.schedule();
+  }
+
   remove(id: string): void {
     const job = this.get(id);
     if (!finishedJobStatuses.includes(job.status)) {
@@ -213,9 +286,10 @@ export class JobQueue {
       used.set(entry.module, (used.get(entry.module) ?? 0) + 1);
     }
     for (const [module, executor] of this.executors) {
+      if (executor.network && this.holds.size > 0) continue;
       const free = Math.max(1, executor.concurrency()) - (used.get(module) ?? 0);
       if (free <= 0) continue;
-      for (const job of this.options.repository.nextQueued(module, free)) {
+      for (const job of this.options.repository.nextQueued(module, free, this.offPeak)) {
         void this.execute(job, executor);
       }
     }
@@ -281,6 +355,7 @@ export class JobQueue {
 
   private afterStop(job: Job, reason: StopReason): void {
     if (reason === 'pause') this.update(job, { status: 'paused' });
+    else if (reason === 'hold') this.update(job, { status: 'queued' });
     else if (reason === 'cancel') this.update(job, { status: 'canceled', finishedAt: Date.now() });
     else this.options.repository.saveProgress(job.id, job.progress);
   }

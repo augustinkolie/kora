@@ -35,6 +35,13 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'jobs:cancel': () => undefined,
     'jobs:retry': () => undefined,
     'jobs:remove': () => undefined,
+    'jobs:set-later': () => undefined,
+    'datasaver:state': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
+    'datasaver:continue': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
     'jobs:open-file': () => undefined,
     'jobs:open-folder': () => undefined,
     'jobs:copy-link': () => undefined,

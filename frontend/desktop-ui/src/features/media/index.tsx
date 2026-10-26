@@ -17,6 +17,7 @@ import { BinaryGate } from '../../app/binaries/BinaryGate';
 import pageStyles from '../../app/page.module.css';
 import { DeleteDialog } from '../../app/transfers/DeleteDialog';
 import transferStyles from '../../app/transfers/transfers.module.css';
+import { HoldBanner } from '../../app/transfers/HoldBanner';
 import { TransferView } from '../../app/transfers/TransferView';
 import { useBinaries } from '../../stores/binaries';
 import { useJobsStore, useModuleJobs } from '../../stores/jobs';
@@ -199,11 +200,13 @@ export default function MediaPage() {
               </Button>
             </div>
           ) : null}
+          <HoldBanner />
           <TransferView
             label={t('modules.media.label')}
             jobs={jobs}
             iconFor={iconFor}
             onDelete={onDelete}
+            later
           />
         </div>
       )}

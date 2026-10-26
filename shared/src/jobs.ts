@@ -58,6 +58,8 @@ export const jobSchema = z.object({
     .optional(),
   progress: jobProgressSchema.optional(),
   error: jobErrorSchema.optional(),
+  /** « Plus tard » : ne démarre que dans la plage d'heures creuses (§7.8). */
+  later: z.boolean().optional(),
   createdAt: z.number(),
   startedAt: z.number().optional(),
   finishedAt: z.number().optional(),

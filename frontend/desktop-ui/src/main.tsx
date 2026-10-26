@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { initI18n } from './i18n';
 import { useBinaries } from './stores/binaries';
+import { useDataSaver } from './stores/datasaver';
 import { useJobsStore } from './stores/jobs';
 import { useSettings } from './stores/settings';
 
@@ -24,6 +25,12 @@ async function start() {
     .init()
     .catch((error: unknown) => {
       console.error('Chargement de l’état des binaires impossible', error);
+    });
+  useDataSaver
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Chargement de l’économie de données impossible', error);
     });
   useJobsStore
     .getState()

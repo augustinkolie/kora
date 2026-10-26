@@ -42,14 +42,11 @@
   background: var(--danger);
 }
 
-.preview {
-  margin-left: auto;
+.hold {
+  color: var(--warning);
+  font-weight: 600;
 }
 
-.previewButton {
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: help;
+[data-active='true'] {
+  color: var(--text);
 }

@@ -18,6 +18,7 @@ interface JobRow {
   output: string | null;
   progress: string | null;
   error: string | null;
+  later: number;
   created_at: number;
   started_at: number | null;
   finished_at: number | null;
@@ -45,6 +46,7 @@ function toJob(row: JobRow): Job {
   if (error) job.error = error;
   if (row.started_at !== null) job.startedAt = row.started_at;
   if (row.finished_at !== null) job.finishedAt = row.finished_at;
+  if (row.later === 1) job.later = true;
   return job;
 }
 
@@ -65,9 +67,9 @@ export class JobRepository {
   insertMany(jobs: readonly Job[]): void {
     const statement = this.db.prepare(
       `INSERT INTO jobs (id, module, status, priority, title, input, output, progress, error,
-                           created_at, started_at, finished_at, updated_at)
+                           later, created_at, started_at, finished_at, updated_at)
          VALUES (@id, @module, @status, @priority, @title, @input, @output, @progress, @error,
-                 @createdAt, @startedAt, @finishedAt, @updatedAt)`,
+                 @later, @createdAt, @startedAt, @finishedAt, @updatedAt)`,
     );
     this.db.transaction(() => {
       for (const job of jobs) statement.run(this.params(job));
@@ -79,7 +81,7 @@ export class JobRepository {
     this.db
       .prepare(
         `UPDATE jobs SET status = @status, priority = @priority, title = @title, output = @output,
-                progress = @progress, error = @error, started_at = @startedAt,
+                progress = @progress, error = @error, later = @later, started_at = @startedAt,
                 finished_at = @finishedAt, interrupted = 0, updated_at = @updatedAt
          WHERE id = @id`,
       )
@@ -107,15 +109,30 @@ export class JobRepository {
     return rows.map(toJob);
   }
 
-  /** Prochaines tâches en attente d'un module : priorité décroissante, puis la plus ancienne. */
-  nextQueued(module: JobModule, limit: number): Job[] {
+  /**
+   * Prochaines tâches en attente d'un module : priorité décroissante, puis la plus ancienne. Les
+   * tâches « Plus tard » ne sont proposées que dans la plage d'heures creuses (`allowLater`).
+   */
+  nextQueued(module: JobModule, limit: number, allowLater = true): Job[] {
     const rows = this.db
       .prepare(
-        `SELECT * FROM jobs WHERE status = 'queued' AND module = ?
+        `SELECT * FROM jobs WHERE status = 'queued' AND module = ? AND (later = 0 OR ? = 1)
          ORDER BY priority DESC, created_at, id LIMIT ?`,
       )
-      .all(module, limit) as JobRow[];
+      .all(module, allowLater ? 1 : 0, limit) as JobRow[];
     return rows.map(toJob);
+  }
+
+  /** Tâches de ces modules en cours ou en attente (sans les « Plus tard » hors heures creuses). */
+  countActive(modules: readonly JobModule[]): number {
+    if (modules.length === 0) return 0;
+    const row = this.db
+      .prepare(
+        `SELECT COUNT(*) AS count FROM jobs
+         WHERE module IN (${modules.map(() => '?').join(', ')}) AND status IN ('running', 'queued')`,
+      )
+      .get(...modules) as { count: number };
+    return row.count;
   }
 
   delete(id: string): void {
@@ -164,6 +181,7 @@ export class JobRepository {
       output: json(job.output),
       progress: json(job.progress),
       error: json(job.error),
+      later: job.later ? 1 : 0,
       createdAt: job.createdAt,
       startedAt: job.startedAt ?? null,
       finishedAt: job.finishedAt ?? null,

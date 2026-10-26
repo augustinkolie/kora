@@ -91,8 +91,11 @@
     "active_other": "{{count}} active",
     "dataToday": "Data today {{used}} / {{budget}}",
     "offPeak": "Off-peak {{start}}–{{end}}",
-    "preview": "Preview",
-    "previewHint": "Sample values: the status bar will be connected to real data in an upcoming version."
+    "dataMonth": "Data this month {{used}} / {{budget}}",
+    "dataTodayOnly": "Data today {{used}}",
+    "offPeakNow": "Off-peak now ({{start}}–{{end}})",
+    "holdBudget": "Budget reached: paused",
+    "holdOffline": "Offline: waiting"
   },
   "settings": {
     "appearance": {
@@ -299,7 +302,9 @@
       "delete": "Delete “{{name}}”",
       "copied": "Link copied.",
       "error": "Action not possible.",
-      "cancel": "Cancel “{{name}}”"
+      "cancel": "Cancel “{{name}}”",
+      "later": "Later (off-peak) “{{name}}”",
+      "now": "Now “{{name}}”"
     },
     "directory": {
       "label": "Folder",
@@ -313,7 +318,8 @@
       "confirm": "Delete",
       "cancel": "Cancel"
     },
-    "unknownSize": "—"
+    "unknownSize": "—",
+    "laterStatus": "Later"
   },
   "media": {
     "urlLabel": "Video or playlist link",
@@ -472,5 +478,54 @@
     "shortcuts": "Shortcuts: Space play / pause, I start, O end.",
     "emptyTitle": "No clips",
     "emptyDescription": "Exported clips stay here: this is the module history."
+  },
+  "datasaver": {
+    "summary": "Usage",
+    "today": "Today",
+    "month": "This month",
+    "network": "Network",
+    "budget": {
+      "title": "Data budget",
+      "period": "Period",
+      "periods": {
+        "none": "No budget",
+        "day": "Per day",
+        "month": "Per month"
+      },
+      "amount": "Amount",
+      "used": "{{used}} used of {{budget}} ({{percent}}%)",
+      "hint": "At 80% of the budget, an alert is shown. At 100%, downloads pause; you can continue anyway."
+    },
+    "metered": {
+      "title": "Metered connection",
+      "label": "My connection is billed by volume",
+      "hint": "No automatic updates, and an optional speed limit to stay in control of your data plan.",
+      "speed": "Maximum speed on a metered connection"
+    },
+    "offPeak": {
+      "title": "Off-peak hours",
+      "label": "Use off-peak hours",
+      "hint": "Downloads marked “Later” start on their own in this range and stop at its end (night plans).",
+      "start": "Start",
+      "end": "End",
+      "active": "Off-peak hours now: “Later” downloads are running."
+    },
+    "history": {
+      "title": "Last 30 days",
+      "caption": "{{total}} in total over 30 days",
+      "day": "Day",
+      "data": "Data"
+    },
+    "hold": {
+      "budgetTitle": "Data budget reached",
+      "budgetText": "{{used}} used of {{budget}}: downloads are paused.",
+      "continue": "Continue anyway",
+      "offlineTitle": "Offline",
+      "offlineText": "Downloads will resume on their own when the network is back."
+    },
+    "alert": {
+      "title": "Data budget almost reached",
+      "text": "{{used}} used of {{budget}}. At 100%, downloads will pause."
+    }
   }
 }

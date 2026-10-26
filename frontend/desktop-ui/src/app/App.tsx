@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { devPages } from '../dev/pages';
 import { AppCommandPalette } from './AppCommandPalette';
+import { DataSaverAlerts } from './DataSaverAlerts';
 import styles from './App.module.css';
 import { NavRail } from './layout/NavRail';
 import { StatusBar } from './layout/StatusBar';
@@ -39,6 +40,7 @@ export function App() {
           <StatusBar />
         </div>
         <AppCommandPalette />
+        <DataSaverAlerts />
       </ToastProvider>
     </HashRouter>
   );

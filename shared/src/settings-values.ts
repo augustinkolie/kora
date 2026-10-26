@@ -1,4 +1,5 @@
 import type { DownloadCategory } from './downloads-values.ts';
+import type { BudgetPeriod } from './datasaver-values.ts';
 import type { CookieBrowser } from './media-values.ts';
 
 /**
@@ -40,6 +41,21 @@ export interface Settings {
    * `null` = jamais (par défaut, choix explicite de l'utilisateur).
    */
   mediaCookiesBrowser: CookieBrowser | null;
+  /** Budget data (§7.8) : période (`none` = aucun budget) et montant en octets. */
+  budgetPeriod: BudgetPeriod;
+  budgetBytes: number;
+  /** Période (« AAAA-MM-JJ » ou « AAAA-MM ») où l'utilisateur a choisi « Continuer quand même ». */
+  budgetOverride: string | null;
+  /** Période dont l'alerte des 80 % a déjà été affichée (une seule fois par période). */
+  budgetAlerted: string | null;
+  /** Connexion mesurée (§7.8) : pas de mise à jour automatique, limite de vitesse dédiée. */
+  meteredConnection: boolean;
+  /** Limite de vitesse (octets/s) appliquée en connexion mesurée ; 0 = aucune en plus. */
+  meteredSpeedLimit: number;
+  /** Heures creuses (§7.8) : les tâches « Plus tard » ne tournent que dans cette plage. */
+  offPeakEnabled: boolean;
+  offPeakStart: string;
+  offPeakEnd: string;
 }
 
 export const defaultSettings: Readonly<Settings> = {
@@ -56,4 +72,13 @@ export const defaultSettings: Readonly<Settings> = {
   notifyOnComplete: true,
   mediaNoticeSeen: false,
   mediaCookiesBrowser: null,
+  budgetPeriod: 'none',
+  budgetBytes: 2048 * 1024 * 1024,
+  budgetOverride: null,
+  budgetAlerted: null,
+  meteredConnection: false,
+  meteredSpeedLimit: 0,
+  offPeakEnabled: false,
+  offPeakStart: '00:00',
+  offPeakEnd: '06:00',
 };

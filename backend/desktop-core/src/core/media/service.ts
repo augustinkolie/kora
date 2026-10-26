@@ -50,6 +50,8 @@ export interface MediaServiceOptions {
   system: { notifyCompleted: (job: Job) => void };
   logger?: Logger;
   probeSize?: SizeProbe;
+  /** Limite de vitesse effective (connexion mesurée comprise, §7.8) ; réglage sinon. */
+  speedLimit?: () => number;
   /** Détection des navigateurs installés (injectable pour les tests). */
   installedBrowsers?: () => CookieBrowser[];
   /** Durée maximale d'une analyse. */
@@ -92,6 +94,7 @@ export class MediaService {
 
   readonly executor: JobExecutor = {
     concurrency: () => MEDIA_CONCURRENCY,
+    network: true,
     run: (job, context) => this.runDownload(job, context),
   };
 
@@ -191,7 +194,7 @@ export class MediaService {
           aria2Path: this.options.aria2Path,
           ffmpegDir: dirname(ffmpeg),
           pathFile,
-          speedLimit: this.options.settings.get().speedLimit,
+          speedLimit: this.options.speedLimit?.() ?? this.options.settings.get().speedLimit,
           browser: this.browser(),
           ...(fromInfo ? { infoJson: infoFile } : {}),
         }),

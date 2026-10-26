@@ -1,0 +1,118 @@
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-3);
+  max-width: 640px;
+  margin-bottom: var(--space-2);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+}
+
+.statLabel {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.statValue {
+  font-size: var(--text-lg);
+  color: var(--text);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.row > * {
+  flex: 1;
+  min-width: 180px;
+}
+
+.budget {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Graphique des 30 derniers jours : barres pleines, couleurs unies des tokens. */
+.chart {
+  margin: 0;
+}
+
+.chartCaption {
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.chartBody {
+  position: relative;
+  padding-top: var(--space-4);
+}
+
+.chartMax {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 140px;
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.barSlot {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.bar,
+.barToday {
+  width: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--indigo);
+}
+
+.barToday {
+  background: var(--accent);
+}
+
+.axis {
+  display: flex;
+  gap: 3px;
+  margin-top: var(--space-1);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.axis > span {
+  flex: 1;
+  overflow: visible;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

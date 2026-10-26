@@ -2,6 +2,7 @@ import { brand } from '@app/shared';
 import type { BrowserWindow } from 'electron';
 import type { BinaryManager } from '../core/binaries/manager';
 import type { ConverterService } from '../core/converter/service';
+import type { DataSaverService } from '../core/datasaver/service';
 import type { TrimmerService } from '../core/trimmer/service';
 import type { DownloadsService } from '../core/downloads/service';
 import { AppError } from '../core/errors';
@@ -25,6 +26,7 @@ export interface HandlerDeps {
   media: MediaService;
   converter: ConverterService;
   trimmer: TrimmerService;
+  dataSaver: DataSaverService;
   /** Sélecteur de fichiers du système ; les fichiers choisis sont accordés. */
   pickMedia: (multiple: boolean) => Promise<{ paths: string[] }>;
   /** Application empaquetée : les canaux `dev:*` sont refusés. */
@@ -33,7 +35,7 @@ export interface HandlerDeps {
 
 /**
  * Handlers : informations, réglages, fenêtre (Phase 0), binaires externes (Phase 1),
- * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4), conversion (Phase 5), découpage (Phase 6).
+ * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4), conversion (Phase 5), découpage (Phase 6), économie de données (Phase 7).
  */
 export function createHandlers({
   settings,
@@ -48,6 +50,7 @@ export function createHandlers({
   converter,
   trimmer,
   pickMedia,
+  dataSaver,
   isPackaged,
 }: HandlerDeps): IpcHandlers {
   return {
@@ -99,6 +102,11 @@ export function createHandlers({
     'jobs:remove': ({ jobId }) => {
       jobs.remove(jobId);
     },
+    'jobs:set-later': ({ jobId, later }) => {
+      jobs.setLater(jobId, later);
+    },
+    'datasaver:state': () => dataSaver.state(),
+    'datasaver:continue': () => dataSaver.continueAnyway(),
     'jobs:open-file': async ({ jobId }) => {
       await files.openFile(jobId);
     },

@@ -10,6 +10,8 @@ const TEXTS: Record<
     completed: string;
     converted: string;
     trimmed: string;
+    budgetTitle: string;
+    budgetBody: string;
     torrent: string;
     pickFolder: string;
     pickMedia: string;
@@ -21,6 +23,8 @@ const TEXTS: Record<
     completed: 'Téléchargement terminé',
     converted: 'Conversion terminée',
     trimmed: 'Extrait prêt',
+    budgetTitle: 'Budget data presque atteint',
+    budgetBody: '80 % du budget utilisé. À 100 %, les téléchargements se mettront en pause.',
     torrent: 'Fichier torrent',
     pickFolder: 'Choisir le dossier',
     pickMedia: 'Choisir des fichiers',
@@ -31,6 +35,8 @@ const TEXTS: Record<
     completed: 'Download complete',
     converted: 'Conversion complete',
     trimmed: 'Clip ready',
+    budgetTitle: 'Data budget almost reached',
+    budgetBody: '80% of the budget used. At 100%, downloads will pause.',
     torrent: 'Torrent file',
     pickFolder: 'Choose the folder',
     pickMedia: 'Choose files',
@@ -70,7 +76,11 @@ const MEDIA_EXTENSIONS = [
 export function createSystemApi(options: {
   getWindow: () => BrowserWindow | undefined;
   language: () => Language;
-}): SystemApi & FileSystemApi & { pickMediaFiles: (multiple: boolean) => Promise<string[]> } {
+}): SystemApi &
+  FileSystemApi & {
+    pickMediaFiles: (multiple: boolean) => Promise<string[]>;
+    notifyBudget: (used: number, bytes: number) => void;
+  } {
   const texts = () => TEXTS[options.language()];
   return {
     downloadsPath: () => app.getPath('downloads'),
@@ -124,6 +134,11 @@ export function createSystemApi(options: {
     showItemInFolder: (path) => shell.showItemInFolder(path),
     trashItem: (path) => shell.trashItem(path),
     writeClipboard: (text) => clipboard.writeText(text),
+
+    notifyBudget() {
+      if (!Notification.isSupported()) return;
+      new Notification({ title: texts().budgetTitle, body: texts().budgetBody }).show();
+    },
 
     notifyCompleted(job: Job) {
       if (!Notification.isSupported()) return;

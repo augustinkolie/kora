@@ -295,3 +295,80 @@ describe('JobQueue — arrêt brutal et redémarrage', () => {
     expect(second.get(job.id).status).toBe('paused');
   });
 });
+
+describe('économie de données : suspensions et « Plus tard »', () => {
+  function networkExecutor(concurrency = 2) {
+    const control = controllableExecutor(concurrency);
+    control.executor.network = true;
+    return control;
+  }
+
+  it('suspension : tâches réseau remises en attente, rien ne démarre, reprise à la levée', async () => {
+    const queue = makeQueue();
+    const { executor, started } = networkExecutor();
+    const local = controllableExecutor();
+    queue.register('downloads', executor);
+    queue.register('converter', local.executor);
+    const a = queue.enqueue({ module: 'downloads', title: 'a', input: {} });
+    const b = queue.enqueue({ module: 'converter', title: 'b', input: {} });
+    await tick();
+    expect(queue.get(a.id).status).toBe('running');
+
+    queue.setHold('budget', true);
+    await tick();
+    expect(queue.get(a.id).status).toBe('queued');
+    expect(queue.hold()).toBe('budget');
+    // Les tâches locales (conversion) ne sont pas concernées.
+    expect(queue.get(b.id).status).toBe('running');
+    queue.enqueue({ module: 'downloads', title: 'c', input: {} });
+    await tick();
+    expect(started).toHaveLength(1);
+
+    queue.setHold('offline', true);
+    queue.setHold('budget', false);
+    await tick();
+    expect(queue.hold()).toBe('offline');
+    expect(started).toHaveLength(1);
+    queue.setHold('offline', false);
+    await tick();
+    expect(queue.get(a.id).status).toBe('running');
+    expect(started).toHaveLength(3);
+    queue.shutdown();
+  });
+
+  it('« Plus tard » : attend les heures creuses, s’arrête à leur fin', async () => {
+    const queue = makeQueue();
+    const { executor, started } = networkExecutor();
+    queue.register('downloads', executor);
+    const job = queue.enqueue({ module: 'downloads', title: 'nuit', input: {} });
+    await tick();
+    queue.setLater(job.id, true);
+    await tick();
+    expect(queue.get(job.id)).toMatchObject({ status: 'queued', later: true });
+    expect(queue.hasNetworkWork()).toBe(true);
+
+    queue.setOffPeak(true);
+    await tick();
+    expect(queue.get(job.id).status).toBe('running');
+    queue.setOffPeak(false);
+    await tick();
+    expect(queue.get(job.id).status).toBe('queued');
+    expect(started).toHaveLength(2);
+
+    // « Maintenant » : démarre tout de suite, hors heures creuses.
+    queue.setLater(job.id, false);
+    await tick();
+    expect(queue.get(job.id).status).toBe('running');
+    expect(queue.get(job.id).later).toBeUndefined();
+    queue.shutdown();
+  });
+
+  it('« Plus tard » refusé pour une tâche locale', () => {
+    const queue = makeQueue();
+    const local = controllableExecutor();
+    queue.register('converter', local.executor);
+    const job = queue.enqueue({ module: 'converter', title: 'x', input: {} });
+    expect(() => queue.setLater(job.id, true)).toThrow('Seuls les téléchargements');
+    queue.shutdown();
+  });
+});

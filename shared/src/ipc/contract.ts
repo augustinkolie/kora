@@ -13,6 +13,7 @@ import {
   jobSchema,
   jobStatusChangeSchema,
 } from '../jobs.ts';
+import { dataSaverStateSchema, networkStateSchema } from '../datasaver.ts';
 import { addMediaInputSchema, mediaAnalysisSchema, mediaUrlSchema } from '../media.ts';
 import { cookieBrowsers } from '../media-values.ts';
 import { settingsPatchSchema, settingsSchema } from '../settings.ts';
@@ -86,6 +87,11 @@ export const ipcContract = {
   'jobs:cancel': { input: jobIdInput, output: z.undefined() },
   /** Relance une tâche en échec ou annulée. */
   'jobs:retry': { input: jobIdInput, output: z.undefined() },
+  /** « Plus tard » (heures creuses) ou « Maintenant » pour une tâche réseau (§7.8). */
+  'jobs:set-later': {
+    input: z.object({ jobId: z.string().min(1).max(64), later: z.boolean() }).strict(),
+    output: z.undefined(),
+  },
   /** Retire de la liste une tâche terminée, en échec ou annulée. */
   'jobs:remove': { input: jobIdInput, output: z.undefined() },
   /** Ouvre le fichier produit par une tâche terminée (téléchargement, média…). */
@@ -170,6 +176,10 @@ export const ipcContract = {
     input: addConversionsInputSchema,
     output: z.object({ jobIds: z.array(z.string()) }),
   },
+  /** Économie de données : consommation, budget, suspension, réseau, 30 derniers jours. */
+  'datasaver:state': { input: z.undefined(), output: dataSaverStateSchema },
+  /** Budget atteint : « Continuer quand même » pour la période en cours. */
+  'datasaver:continue': { input: z.undefined(), output: dataSaverStateSchema },
   /** Ouvre un fichier accordé dans le module Découpage : description et adresse de lecture. */
   'trimmer:open': {
     input: z.object({ path: z.string().min(1).max(1024) }).strict(),
@@ -221,8 +231,6 @@ export type IpcArgs<C extends IpcChannel> = [IpcInput<C>] extends [undefined]
     ? [input?: IpcInput<C>]
     : [input: IpcInput<C>];
 
-export const networkStateSchema = z.enum(['online', 'unstable', 'offline']);
-
 /** Événements backend → frontend. */
 export const ipcEvents = {
   'jobs:progress': jobProgressBatchSchema,
@@ -234,6 +242,10 @@ export const ipcEvents = {
   'binaries:state': z.object({ name: binaryNameSchema, state: binaryStateSchema }),
   /** Fichiers déposés sur une zone `data-drop-target` (chemins vérifiés et accordés). */
   'files:dropped': droppedFilesSchema,
+  /** Consommation et suspensions (au plus une fois par seconde). */
+  'datasaver:usage': dataSaverStateSchema,
+  /** Budget à 80 % (une fois par période) : notification dans l'interface. */
+  'datasaver:alert': z.object({ used: z.number(), bytes: z.number() }),
 } as const;
 
 export type IpcEventName = keyof typeof ipcEvents;

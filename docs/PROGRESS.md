@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **7**
+Phase en cours : **8**
 
 ---
 
@@ -111,7 +111,7 @@ Phase en cours : **7**
 
 ### Reporté
 
-- Mise à jour de yt-dlp sur connexion mesurée : le réglage « connexion mesurée » arrive en Phase 7 (`TODO(phase-7)` dans `backend/desktop-core/src/index.ts`).
+- ~~Mise à jour de yt-dlp sur connexion mesurée~~ — fait en Phase 7 (aucune mise à jour automatique en connexion mesurée).
 - Message sur les droits d'auteur : à déplacer dans l'onboarding (Phase 11).
 - ~~YouTube refuse les analyses depuis certaines connexions~~ — **résolu le 2026-10-25** : option « session de navigateur » (Firefox sous Windows ; Chrome et Edge protègent leur session) et téléchargement sans seconde interrogation du site. **Vérifié en usage réel par le porteur du projet** : 22 vidéos YouTube, dont 21 terminées en 720p (vidéo + audio fusionnés, une série complète de 9 épisodes) ; un échec ponctuel après une interruption de l'application, réussi à la relance (message corrigé : il n'était pas dû au réseau).
 - Tailles d'une playlist : non affichées (analyse à plat, une analyse complète par élément coûterait trop de data) ; qualité maximale choisie pour l'ensemble.
@@ -147,14 +147,21 @@ Phase en cours : **7**
 
 ## Phase 7 — Économie de données et réseau
 
-- [ ] Compteur data jour / mois persisté
-- [ ] Budget journalier ou mensuel, alerte 80 %, pause à 100 %, « Continuer quand même »
-- [ ] Interrupteur « Connexion mesurée » et ses effets
-- [ ] Heures creuses + bouton « Plus tard » sur les tâches
-- [ ] Détection réseau `online` / `unstable` / `offline` ; reprise automatique au retour du réseau
-- [ ] Page dédiée « Économie de données » (graphique des 30 derniers jours en barres pleines)
-- [ ] `StatusBar` branchée sur les vraies données (suppression des données factices de la Phase 0)
-- [ ] **Critères de fin** : budget de 50 Mo atteint → tout se met en pause ; une tâche « Plus tard » démarre seule à l'heure creuse ; débrancher le réseau → `offline` en < 35 s, reprise automatique au retour
+- [x] Compteur data jour / mois persisté
+- [x] Budget journalier ou mensuel, alerte 80 %, pause à 100 %, « Continuer quand même »
+- [x] Interrupteur « Connexion mesurée » et ses effets
+- [x] Heures creuses + bouton « Plus tard » sur les tâches
+- [x] Détection réseau `online` / `unstable` / `offline` ; reprise automatique au retour du réseau
+- [x] Page dédiée « Économie de données » (graphique des 30 derniers jours en barres pleines)
+- [x] `StatusBar` branchée sur les vraies données (suppression des données factices de la Phase 0)
+- [x] **Critères de fin** : budget de 50 Mo atteint → tout se met en pause ; une tâche « Plus tard » démarre seule à l'heure creuse ; débrancher le réseau → `offline` en < 35 s, reprise automatique au retour
+
+**Vérifié le 2026-10-26 (Windows 11 x64)** : tests unitaires et d'intégration (file : suspensions `budget` / `offline`, « Plus tard » et heures creuses ; compteur par jour, reprise non comptée ; budget journalier et mensuel, alerte à 80 % une seule fois, « Continuer quand même », nouvelle journée ; détection réseau en ligne / instable / hors ligne ; heures creuses passant minuit) ; tests de bout en bout du module (`e2e/datasaver.spec.ts`) avec un serveur local : barre d'état sur les vraies données, **budget de 50 Mo : alerte à 80 %, pause à 50,4 Mo, plus aucune donnée reçue pendant la pause, puis « Continuer quand même » jusqu'au bout** ; **tâche en cours passée « Plus tard » : remise en attente jusqu'à la plage (20 h 27), reprise et terminée à 20 h 27 min 07 s** ; **réseau coupé : « Hors ligne » détecté en 21,1 s (critère : 35 s), retour détecté en 9,6 s, téléchargement repris seul jusqu'au bout** ; page « Économie de données » et graphique des 30 jours. Suite complète `test:e2e` reportée à la fin des phases (DECISIONS 2026-10-26).
+
+### Reporté
+
+- Sonde réseau sur l'API propre : elle utilise l'adresse du manifeste des binaires jusqu'à la mise en ligne de l'API (Phase 8).
+- Données consommées par les analyses yt-dlp (quelques Ko de pages) : non comptées (voir DECISIONS).
 
 ## Phase 8 — Licences
 
@@ -239,4 +246,4 @@ Phase en cours : **7**
 
 ## TODO présents dans le code
 
-- `frontend/desktop-ui/src/app/layout/StatusBar.tsx` — `TODO(phase-7)` : valeurs d'exemple (marquées « Aperçu » dans l'interface) à remplacer par `network:state` et `datasaver:usage`.
+Aucun (les valeurs d'exemple de la barre d'état ont été remplacées en Phase 7).

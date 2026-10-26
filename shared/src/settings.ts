@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { downloadCategories, isAbsolutePath, RECENT_DIRS_MAX } from './downloads-values.ts';
+import { budgetPeriods, parseClock } from './datasaver-values.ts';
 import { cookieBrowsers } from './media-values.ts';
 import {
   defaultSettings,
@@ -14,6 +15,8 @@ export * from './settings-values.ts';
 export const themeSchema = z.enum(themes);
 export const languageSchema = z.enum(languages);
 export const modestModeSchema = z.enum(modestModes);
+
+const clock = z.string().refine((value) => parseClock(value) !== undefined, 'Heure invalide');
 
 const absoluteDir = z.string().min(1).max(1024).refine(isAbsolutePath, 'Chemin absolu attendu');
 
@@ -36,6 +39,23 @@ export const settingsShape = {
   notifyOnComplete: z.boolean(),
   mediaNoticeSeen: z.boolean(),
   mediaCookiesBrowser: z.enum(cookieBrowsers).nullable(),
+  budgetPeriod: z.enum(budgetPeriods),
+  budgetBytes: z
+    .number()
+    .int()
+    .min(1024 * 1024)
+    .max(1024 ** 4),
+  budgetOverride: z.string().max(10).nullable(),
+  budgetAlerted: z.string().max(10).nullable(),
+  meteredConnection: z.boolean(),
+  meteredSpeedLimit: z
+    .number()
+    .int()
+    .min(0)
+    .max(1024 ** 3),
+  offPeakEnabled: z.boolean(),
+  offPeakStart: clock,
+  offPeakEnd: clock,
 } as const satisfies { [K in keyof Settings]: z.ZodType<Settings[K]> };
 
 export type SettingKey = keyof Settings;
@@ -62,6 +82,15 @@ export const settingsSchema = z.object({
   mediaCookiesBrowser: settingsShape.mediaCookiesBrowser.default(
     defaultSettings.mediaCookiesBrowser,
   ),
+  budgetPeriod: settingsShape.budgetPeriod.default(defaultSettings.budgetPeriod),
+  budgetBytes: settingsShape.budgetBytes.default(defaultSettings.budgetBytes),
+  budgetOverride: settingsShape.budgetOverride.default(defaultSettings.budgetOverride),
+  budgetAlerted: settingsShape.budgetAlerted.default(defaultSettings.budgetAlerted),
+  meteredConnection: settingsShape.meteredConnection.default(defaultSettings.meteredConnection),
+  meteredSpeedLimit: settingsShape.meteredSpeedLimit.default(defaultSettings.meteredSpeedLimit),
+  offPeakEnabled: settingsShape.offPeakEnabled.default(defaultSettings.offPeakEnabled),
+  offPeakStart: settingsShape.offPeakStart.default(defaultSettings.offPeakStart),
+  offPeakEnd: settingsShape.offPeakEnd.default(defaultSettings.offPeakEnd),
 } satisfies { [K in SettingKey]: z.ZodType<Settings[K]> });
 
 /** Modification partielle : seules les clés fournies, aucune valeur par défaut injectée. */

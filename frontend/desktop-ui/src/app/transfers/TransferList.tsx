@@ -15,8 +15,10 @@ import {
   Play,
   RotateCcw,
   SquareArrowOutUpRight,
+  Moon,
   Trash2,
   X,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { useMemo } from 'react';
@@ -41,11 +43,13 @@ function Actions({
   job,
   copyLink,
   stop,
+  later,
   onDelete,
 }: {
   job: Job;
   copyLink: boolean;
   stop: 'pause' | 'cancel';
+  later: boolean;
   onDelete: (job: Job) => void;
 }) {
   const { t } = useTranslation();
@@ -106,9 +110,19 @@ function Actions({
       />
     );
 
+  const finished =
+    job.status === 'completed' || job.status === 'failed' || job.status === 'canceled';
   return (
     <div className={styles.actions}>
       {primary}
+      {later && !finished ? (
+        <IconButton
+          size="sm"
+          label={t(job.later ? 'transfers.actions.now' : 'transfers.actions.later', { name })}
+          icon={job.later ? <Zap {...ICON} /> : <Moon {...ICON} />}
+          onClick={run(() => invoke('jobs:set-later', { jobId: job.id, later: !job.later }))}
+        />
+      ) : null}
       <IconButton
         size="sm"
         label={t('transfers.actions.folder', { name })}
@@ -150,6 +164,8 @@ export interface TransferListProps {
    * (travail qui ne reprend pas en cours de route, comme une conversion).
    */
   stop?: 'pause' | 'cancel';
+  /** Action « Plus tard » / « Maintenant » (tâches réseau, heures creuses §7.8). */
+  later?: boolean;
 }
 
 /**
@@ -163,6 +179,7 @@ export function TransferList({
   onDelete,
   copyLink = true,
   stop = 'pause',
+  later = false,
 }: TransferListProps) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -254,7 +271,9 @@ export function TransferList({
         render: (job) => (
           <span data-job-status={job.status}>
             <Badge tone={STATUS_TONE[job.status]} dot={job.status === 'running'}>
-              {t(`jobs.status.${job.status}`)}
+              {job.later && job.status === 'queued'
+                ? t('transfers.laterStatus')
+                : t(`jobs.status.${job.status}`)}
             </Badge>
           </span>
         ),
@@ -262,12 +281,15 @@ export function TransferList({
       {
         key: 'actions',
         header: t('transfers.columns.actions'),
-        width: '136px',
+        // Une action de plus (« Plus tard ») pour les tâches réseau.
+        width: later ? '168px' : '136px',
         align: 'end',
-        render: (job) => <Actions job={job} copyLink={copyLink} stop={stop} onDelete={onDelete} />,
+        render: (job) => (
+          <Actions job={job} copyLink={copyLink} stop={stop} later={later} onDelete={onDelete} />
+        ),
       },
     ],
-    [t, locale, iconFor, onDelete, copyLink, stop],
+    [t, locale, iconFor, onDelete, copyLink, stop, later],
   );
 
   return (

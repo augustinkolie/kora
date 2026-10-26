@@ -1,6 +1,7 @@
 export * from './binaries.ts';
 export * from './brand.ts';
 export * from './converter.ts';
+export * from './datasaver.ts';
 export * from './downloads.ts';
 export * from './ipc/contract.ts';
 export * from './jobs.ts';

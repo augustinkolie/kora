@@ -23,6 +23,7 @@ import { useSettings } from '../../stores/settings';
 import { AddLinksDialog } from './AddLinksDialog';
 import { DeleteDialog } from '../../app/transfers/DeleteDialog';
 import styles from '../../app/transfers/transfers.module.css';
+import { HoldBanner } from '../../app/transfers/HoldBanner';
 import { TransferView } from '../../app/transfers/TransferView';
 import { TorrentDialog } from './TorrentDialog';
 
@@ -119,11 +120,13 @@ export default function DownloadsPage() {
               onChange={(event) => void setSpeedLimit(Number(event.target.value))}
             />
           </div>
+          <HoldBanner />
           <TransferView
             label={t('modules.downloads.label')}
             jobs={inCategory}
             iconFor={iconFor}
             onDelete={onDelete}
+            later
           />
         </div>
       )}

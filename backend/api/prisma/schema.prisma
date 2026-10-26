@@ -1,0 +1,123 @@
+// Serveur de licences (§10.3). Les clés de licence et les codes à usage unique ne sont jamais
+// stockés en clair : seulement leur empreinte SHA-256.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  id        String    @id
+  email     String    @unique
+  createdAt DateTime  @default(now()) @map("created_at")
+  orders    Order[]
+  licenses  License[]
+  otpCodes  OtpCode[]
+
+  @@map("customers")
+}
+
+model Order {
+  /// Identifiant de transaction transmis au prestataire de paiement.
+  id         String    @id
+  customerId String    @map("customer_id")
+  customer   Customer  @relation(fields: [customerId], references: [id])
+  amount     Int
+  currency   String
+  /// pending | paid | failed
+  status     String
+  createdAt  DateTime  @default(now()) @map("created_at")
+  paidAt     DateTime? @map("paid_at")
+  payments   Payment[]
+  license    License?
+
+  @@map("orders")
+}
+
+model Payment {
+  id          String   @id
+  orderId     String   @map("order_id")
+  order       Order    @relation(fields: [orderId], references: [id])
+  provider    String
+  /// Statut lu auprès du prestataire : ACCEPTED, REFUSED…
+  status      String
+  amount      Int
+  currency    String
+  /// Réponse du prestataire, pour les litiges (sans données de carte).
+  raw         Json
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("payments")
+}
+
+model License {
+  id          String       @id
+  keyHash     String       @unique @map("key_hash")
+  customerId  String       @map("customer_id")
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  orderId     String?      @unique @map("order_id")
+  order       Order?       @relation(fields: [orderId], references: [id])
+  plan        String
+  createdAt   DateTime     @default(now()) @map("created_at")
+  revokedAt   DateTime?    @map("revoked_at")
+  activations Activation[]
+
+  @@map("licenses")
+}
+
+model Activation {
+  id            String    @id
+  licenseId     String    @map("license_id")
+  license       License   @relation(fields: [licenseId], references: [id])
+  device        String
+  appVersion    String    @map("app_version")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  refreshedAt   DateTime  @default(now()) @map("refreshed_at")
+  deactivatedAt DateTime? @map("deactivated_at")
+
+  @@index([licenseId, deactivatedAt])
+  @@map("activations")
+}
+
+model OtpCode {
+  id         String    @id
+  customerId String    @map("customer_id")
+  customer   Customer  @relation(fields: [customerId], references: [id])
+  codeHash   String    @map("code_hash")
+  expiresAt  DateTime  @map("expires_at")
+  attempts   Int       @default(0)
+  usedAt     DateTime? @map("used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([customerId, createdAt])
+  @@map("otp_codes")
+}
+
+model AuditLog {
+  id        String   @id
+  action    String
+  subject   String?
+  data      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
+
+model Release {
+  id          String   @id
+  version     String
+  platform    String
+  arch        String
+  url         String
+  size        Int
+  sha256      String
+  publishedAt DateTime @default(now()) @map("published_at")
+
+  @@unique([version, platform, arch])
+  @@map("releases")
+}

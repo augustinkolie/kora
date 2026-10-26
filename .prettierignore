@@ -7,3 +7,5 @@ docs
 CLAUDE.md
 backend/desktop-core/test/fixtures
 .cache
+backend/api/src/generated/
+backend/api/prisma/migrations/

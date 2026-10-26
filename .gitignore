@@ -11,3 +11,7 @@ coverage/
 Thumbs.db
 backend/desktop-core/resources/bin/
 .cache/
+
+# Serveur de licences : secrets locaux et client Prisma généré
+.env
+backend/api/src/generated/

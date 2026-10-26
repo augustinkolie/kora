@@ -1,4 +1,5 @@
 export * from './binaries.ts';
+export * from './api.ts';
 export * from './brand.ts';
 export * from './converter.ts';
 export * from './datasaver.ts';

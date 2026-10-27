@@ -370,6 +370,7 @@ export const fr = {
       '« Envoyer cette page » : sur une page vidéo, {name} s’ouvre et propose les qualités disponibles.',
       'Elle liste les vidéos, sons et fichiers repérés sur la page, chacun avec son bouton « Envoyer ».',
       'Clic droit sur un lien, une vidéo ou la page : « Envoyer à {name} ».',
+      'Si vous l’activez dans son menu : un bouton « Télécharger avec {name} » au survol des vidéos, sur tous les sites (le navigateur vous demande une fois l’autorisation).',
       'Rien ne se télécharge sans votre accord dans l’application.',
     ],
     installTitle: 'Installer',
@@ -394,7 +395,7 @@ export const fr = {
     privacyTitle: 'Vie privée',
     privacy: [
       'L’extension ne parle qu’à {name}, sur votre ordinateur (127.0.0.1). Aucune donnée de navigation ne part sur Internet.',
-      'Elle ne lit une page que lorsque vous ouvrez son menu sur cette page.',
+      'Elle ne lit une page que lorsque vous ouvrez son menu sur cette page, sauf si vous activez le bouton sur les vidéos.',
       'Seule l’extension associée peut envoyer un lien : un site web ne peut ni voir ni piloter {name}.',
     ],
     meanwhile:

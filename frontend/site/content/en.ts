@@ -364,6 +364,7 @@ export const en: Dictionary = {
       '“Send this page”: on a video page, {name} opens and offers the available qualities.',
       'It lists the videos, sounds and files found on the page, each with its “Send” button.',
       'Right-click a link, a video or the page: “Send to {name}”.',
+      'If you turn it on in its menu: a “Download with {name}” button when you hover over videos, on every site (the browser asks for permission once).',
       'Nothing is downloaded without your approval in the app.',
     ],
     installTitle: 'Install',
@@ -388,7 +389,7 @@ export const en: Dictionary = {
     privacyTitle: 'Privacy',
     privacy: [
       'The extension only talks to {name}, on your computer (127.0.0.1). No browsing data goes to the Internet.',
-      'It only reads a page when you open its menu on that page.',
+      'It only reads a page when you open its menu on that page, unless you turn on the button on videos.',
       'Only the paired extension can send a link: a website can neither see nor control {name}.',
     ],
     meanwhile:

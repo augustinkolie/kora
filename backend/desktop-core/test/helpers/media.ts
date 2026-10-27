@@ -247,7 +247,7 @@ export async function startMediaServer(
     '/long.mpd': Buffer.from(mpd(['long720.mp4'], 20)),
     '/regarder.html': Buffer.from(
       '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Clip de démonstration</title></head>' +
-        '<body><h1>Clip de démonstration</h1><video controls src="/clip.mpd"></video>' +
+        '<body><h1>Clip de démonstration</h1><video controls width="640" height="360" src="/clip.mpd"></video>' +
         '<p><a href="/v360.mp4">Version légère (MP4)</a></p></body></html>',
     ),
   };

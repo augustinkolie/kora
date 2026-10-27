@@ -32,6 +32,15 @@ export const fr = {
   kindMagnet: 'Torrent',
   paired: 'Associée à {name}',
   unpair: 'Dissocier',
+  overlayToggle: 'Bouton sur les vidéos',
+  overlayHint:
+    'Affiche « Télécharger avec {name} » au survol des vidéos, sur tous les sites. Le navigateur vous demande une fois l’autorisation.',
+  overlayDenied: 'Autorisation refusée : le bouton reste désactivé.',
+  overlayButton: 'Télécharger avec {name}',
+  overlaySentMedia: 'Envoyé : choisissez la qualité dans {name}',
+  overlaySentDownload: 'Envoyé : confirmez dans {name}',
+  overlayOffline: '{name} ne répond pas : ouvrez l’application',
+  overlayUnpaired: 'Associez l’extension (icône de l’extension)',
 };
 
 export type MessageKey = keyof typeof fr;
@@ -67,4 +76,13 @@ export const en: Record<MessageKey, string> = {
   kindMagnet: 'Torrent',
   paired: 'Paired with {name}',
   unpair: 'Unpair',
+  overlayToggle: 'Button on videos',
+  overlayHint:
+    'Shows “Download with {name}” when you hover over videos, on every site. The browser asks for permission once.',
+  overlayDenied: 'Permission refused: the button stays off.',
+  overlayButton: 'Download with {name}',
+  overlaySentMedia: 'Sent: choose the quality in {name}',
+  overlaySentDownload: 'Sent: confirm in {name}',
+  overlayOffline: '{name} is not responding: open the app',
+  overlayUnpaired: 'Pair the extension (extension icon)',
 };

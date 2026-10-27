@@ -143,6 +143,7 @@ export default tseslint.config(
       'frontend/site/scripts/**/*.mjs',
       'frontend/site/e2e/**/*.ts',
       'frontend/site/*.config.ts',
+      'frontend/browser-extension/test/**/*.ts',
     ],
     languageOptions: { globals: globals.node },
     rules: {

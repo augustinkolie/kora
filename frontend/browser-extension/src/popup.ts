@@ -13,6 +13,7 @@ import {
 import type { Pairing } from './app';
 import { collectPage, type DetectedItem, type PageScan } from './detect';
 import type { MessageKey } from './messages';
+import { disableOverlay, enableOverlay, overlayEnabled } from './overlay-control';
 
 const msg = (key: MessageKey) => chrome.i18n.getMessage(key);
 const root = document.getElementById('root') as HTMLElement;
@@ -208,6 +209,35 @@ async function renderMain(pairing: Pairing): Promise<void> {
     content.push(el('p', { className: 'muted', text: msg('restricted') }));
   }
 
+  // Bouton sur les vidéos : désactivé par défaut, autorisation demandée à l'activation.
+  const overlayStatus = statusLine();
+  const toggle = el('input', {
+    className: 'switch',
+    attrs: { type: 'checkbox', id: 'overlay', role: 'switch', 'aria-describedby': 'overlay-hint' },
+  });
+  toggle.checked = await overlayEnabled();
+  toggle.addEventListener('change', () => {
+    void (async () => {
+      toggle.disabled = true;
+      if (toggle.checked) {
+        const granted = await enableOverlay();
+        toggle.checked = granted;
+        if (!granted) show(overlayStatus, msg('overlayDenied'), 'danger');
+      } else {
+        await disableOverlay();
+      }
+      toggle.disabled = false;
+    })();
+  });
+  const overlay = el('div', { className: 'option' }, [
+    el('div', { className: 'optionRow' }, [
+      el('label', { className: 'label', text: msg('overlayToggle'), attrs: { for: 'overlay' } }),
+      toggle,
+    ]),
+    el('p', { className: 'muted', text: msg('overlayHint'), attrs: { id: 'overlay-hint' } }),
+    overlayStatus,
+  ]);
+
   const unpair = el('button', { className: 'link', text: msg('unpair') });
   unpair.addEventListener('click', () => {
     void forgetPairing().then(() => renderPairing());
@@ -215,6 +245,7 @@ async function renderMain(pairing: Pairing): Promise<void> {
   root.replaceChildren(
     header(),
     el('div', { className: 'stack' }, content),
+    overlay,
     el('footer', { className: 'footer' }, [
       el('span', { className: 'muted', text: msg('paired') }),
       unpair,

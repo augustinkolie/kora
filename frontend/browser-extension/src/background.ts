@@ -2,11 +2,32 @@
 // Le résultat s'affiche sur l'icône de l'extension (✓ envoyé, ! problème) et dans son infobulle.
 import type { SendKind } from '@app/shared/extension-values';
 import { readPairing, sendToApp } from './app';
+import { syncOverlayScript } from './overlay-control';
 import type { MessageKey } from './messages';
 
 const msg = (key: MessageKey) => chrome.i18n.getMessage(key);
 
+// Bouton sur les vidéos : script de contenu conforme au choix de l'utilisateur, à chaque démarrage.
+chrome.runtime.onStartup.addListener(() => void syncOverlayScript());
+chrome.permissions.onRemoved.addListener(() => void syncOverlayScript());
+
+/** Envoi demandé par le bouton d'une vidéo (script de contenu). */
+chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
+  const request = message as { type?: string; url?: string; kind?: SendKind; title?: string };
+  if (request.type !== 'send' || !request.url || !request.kind) return false;
+  const { url, kind, title } = request;
+  void (async () => {
+    const pairing = await readPairing();
+    if (!pairing) return respond({ ok: false, reason: 'unpaired' });
+    const result = await sendToApp(pairing, { url, kind, ...(title ? { title } : {}) });
+    respond(result.ok ? { ok: true, target: result.value.target } : result);
+  })();
+  // Réponse asynchrone.
+  return true;
+});
+
 chrome.runtime.onInstalled.addListener(() => {
+  void syncOverlayScript();
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: 'page', title: msg('menuPage'), contexts: ['page'] });
     chrome.contextMenus.create({ id: 'link', title: msg('menuLink'), contexts: ['link'] });

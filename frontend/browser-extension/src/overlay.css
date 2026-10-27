@@ -1,0 +1,54 @@
+/* Bouton affiché sur les vidéos (Shadow DOM) : tokens du design system, aplats, aucun dégradé. */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--accent-hover);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 1px 2px var(--shadow);
+  color: var(--accent-text);
+  font: 600 13px/1.2 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.button[data-visible='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+.button[data-tone='success'] {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.button[data-tone='danger'] {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--danger-text);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

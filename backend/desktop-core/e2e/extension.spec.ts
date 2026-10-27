@@ -28,9 +28,11 @@ declare const chrome: {
     };
   };
   tabs: { query: (query: { url: string }) => Promise<{ id?: number }[]> };
+  scripting: { getRegisteredContentScripts: () => Promise<{ id: string }[]> };
 };
 
-const extensionDir = join(appDir, '..', '..', 'frontend', 'browser-extension', 'dist', 'chromium');
+const extensionDist = join(appDir, '..', '..', 'frontend', 'browser-extension', 'dist');
+const extensionDir = join(extensionDist, 'chromium');
 // Port propre au test : une application installée sur le port normal n'est pas touchée.
 const PORT = 47_900 + Math.floor(Math.random() * 90);
 const name = brand.productName;
@@ -186,4 +188,70 @@ test('une page web ne peut pas piloter l’application', async () => {
   }, PORT);
   expect(outcome).toBe('bloqué');
   await site.close();
+});
+
+test('bouton sur les vidéos : absent par défaut ; activé dans le popup, un clic ouvre le choix de qualité', async () => {
+  test.setTimeout(120_000);
+  const overlayButton = (target: Page) =>
+    target.getByRole('button', { name: `Télécharger avec ${name}` });
+  // Boîte laissée ouverte par le test précédent (lien de fichier).
+  const leftover = page.getByRole('dialog');
+  if (await leftover.count())
+    await leftover.getByRole('button', { name: 'Fermer' }).first().click();
+
+  // Extension normale : aucun script sur les pages tant que l'utilisateur n'a rien activé.
+  const plain = await browser.newPage();
+  await plain.goto(server.url('/regarder.html'));
+  await plain.locator('video').hover();
+  await plain.waitForTimeout(500);
+  await expect(overlayButton(plain)).toHaveCount(0);
+  expect(await worker.evaluate(() => chrome.scripting.getRegisteredContentScripts())).toEqual([]);
+  await plain.close();
+
+  // Construction de test : autorisation « tous les sites » déjà accordée (pas de fenêtre).
+  const testDir = join(extensionDist, 'chromium-test');
+  const context = await chromium.launchPersistentContext(join(userData, 'chromium-test'), {
+    channel: 'chromium',
+    args: [`--disable-extensions-except=${testDir}`, `--load-extension=${testDir}`],
+  });
+  try {
+    const testWorker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    const code = (await bridgeInvoke<ExtensionState>(page, 'extension:state')).code;
+    await testWorker.evaluate(
+      ({ port, pairing }) => chrome.storage.local.set({ port, code: pairing }),
+      { port: PORT, pairing: code },
+    );
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${new URL(testWorker.url()).host}/popup.html`);
+    const toggle = popup.getByRole('switch', { name: 'Bouton sur les vidéos' });
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await expect(toggle).toBeChecked();
+    await expect
+      .poll(() => testWorker.evaluate(() => chrome.scripting.getRegisteredContentScripts()))
+      .toEqual([expect.objectContaining({ id: 'video-button' })]);
+
+    const video = await context.newPage();
+    await video.goto(server.url('/regarder.html'));
+    await video.locator('video').hover();
+    const button = overlayButton(video);
+    await expect(button).toBeVisible();
+    await button.click();
+    // Le bouton annonce l'envoi (son nom change le temps du message).
+    await expect(
+      video.getByRole('button', { name: `Envoyé : choisissez la qualité dans ${name}` }),
+    ).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible({ timeout: 45_000 });
+    await expect(dialog.getByRole('radio', { name: /720p/ })).toBeChecked();
+    await dialog.getByRole('button', { name: 'Annuler' }).click();
+
+    // Désactivé : le script n'est plus enregistré.
+    await toggle.uncheck();
+    await expect
+      .poll(() => testWorker.evaluate(() => chrome.scripting.getRegisteredContentScripts()))
+      .toEqual([]);
+  } finally {
+    await context.close();
+  }
 });

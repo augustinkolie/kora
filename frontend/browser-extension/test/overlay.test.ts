@@ -12,7 +12,69 @@ describe('videoTarget', () => {
     ).toEqual({
       url: 'https://cdn.exemple.org/lecon-3.mp4',
       kind: 'media',
+      // Autre origine : le navigateur n'envoie que l'origine de la page.
+      referer: 'https://cours.exemple.org/',
     });
+    // Même origine : l'adresse complète de la page, sans l'ancre.
+    expect(
+      videoTarget('https://cours.exemple.org/lecon-3#video', 'https://cours.exemple.org/v.mp4')
+        .referer,
+    ).toBe('https://cours.exemple.org/lecon-3');
+  });
+
+  it('fichier lu dans un lecteur intégré : le cadre du lecteur en Referer', () => {
+    expect(
+      videoTarget(
+        'https://lecteur.exemple.net/embed/42',
+        'https://cdn.lecteur.exemple.net/42.mp4',
+        { inFrame: true, referrer: 'https://actu.exemple.org/' },
+      ),
+    ).toEqual({
+      url: 'https://cdn.lecteur.exemple.net/42.mp4',
+      kind: 'media',
+      referer: 'https://lecteur.exemple.net/',
+    });
+  });
+
+  it('flux d’un lecteur intégré : le cadre, avec la page qui l’intègre en Referer', () => {
+    expect(
+      videoTarget(
+        'https://lecteur.exemple.net/embed/42?a=1',
+        'blob:https://lecteur.exemple.net/9',
+        {
+          inFrame: true,
+          referrer: 'https://actu.exemple.org/',
+        },
+      ),
+    ).toEqual({
+      url: 'https://lecteur.exemple.net/embed/42?a=1',
+      kind: 'page',
+      referer: 'https://actu.exemple.org/',
+    });
+    // YouTube intégré dans un article.
+    expect(
+      videoTarget('https://www.youtube.com/embed/QzZflH4liuU', 'blob:https://www.youtube.com/1', {
+        inFrame: true,
+        referrer: 'https://actu.exemple.org/article',
+      }),
+    ).toEqual({
+      url: 'https://www.youtube.com/embed/QzZflH4liuU',
+      kind: 'page',
+      referer: 'https://actu.exemple.org/article',
+    });
+  });
+
+  it('page principale, cadre sans referrer ou referrer non web : aucun Referer', () => {
+    const blob = 'blob:https://lecteur.exemple.net/9';
+    expect(videoTarget('https://lecteur.exemple.net/v/1', blob).referer).toBeUndefined();
+    for (const referrer of ['', 'about:blank', 'chrome://newtab/']) {
+      expect(
+        videoTarget('https://lecteur.exemple.net/v/1', blob, { inFrame: true, referrer }).referer,
+      ).toBeUndefined();
+    }
+    expect(videoTarget('file:///C:/page.html', 'https://cdn.exemple.org/v.mp4').referer).toBe(
+      undefined,
+    );
   });
 
   it('flux blob: ou plateforme connue : la page ; YouTube sans la playlist ni le Mix', () => {

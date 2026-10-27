@@ -73,7 +73,13 @@ export function VideoDialog({
     if (!choice || !dir || submitting) return;
     setSubmitting(true);
     invoke('media:add', {
-      items: [{ url: analysis.url, title: analysis.title }],
+      items: [
+        {
+          url: analysis.url,
+          title: analysis.title,
+          ...(analysis.referer ? { referer: analysis.referer } : {}),
+        },
+      ],
       dir,
       choice,
     })

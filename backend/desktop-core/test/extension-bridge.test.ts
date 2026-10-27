@@ -13,6 +13,7 @@ import { AppError } from '../src/core/errors';
 let dir: string;
 let bridge: ExtensionBridge;
 let links: IncomingLink[];
+let analyzed: { url: string; referer?: string }[];
 let states: ExtensionState[];
 let port: number;
 let downloads: DownloadRequest[];
@@ -64,6 +65,7 @@ const send = (payload: object, headers: Record<string, string> = auth()) =>
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'bridge-test-'));
   links = [];
+  analyzed = [];
   states = [];
   downloads = [];
   port = await freePort();
@@ -72,7 +74,8 @@ beforeEach(async () => {
     codeFile: join(dir, 'extension-token'),
     onLink: (link) => links.push(link),
     onChange: (state) => states.push(state),
-    onAnalyze: async (url) => {
+    onAnalyze: async (url, referer) => {
+      analyzed.push({ url, ...(referer ? { referer } : {}) });
       if (url.includes('absente'))
         throw new AppError('NOT_FOUND', 'Aucune vidéo trouvée dans cette page.');
       return {
@@ -233,5 +236,28 @@ describe('ExtensionBridge', () => {
       (await post('/v1/download', request, { ...auth(), Origin: 'https://site.example' })).status,
     ).toBe(403);
     expect(downloads).toHaveLength(1);
+  });
+
+  it('lecteur intégré : le Referer de la page suit l’analyse, le téléchargement et le lien reçu', async () => {
+    const post = (path: string, body: object) =>
+      call('POST', path, { body: JSON.stringify(body), headers: auth() });
+    const player = 'https://lecteur.exemple.net/embed/42?a=1';
+    const referer = 'https://actu.exemple.org/';
+    expect((await post('/v1/analyze', { url: player, referer })).status).toBe(200);
+    expect(analyzed).toEqual([{ url: player, referer }]);
+    const request = { url: player, referer, title: 'Clip', choice: { kind: 'video', height: 720 } };
+    expect((await post('/v1/download', request)).status).toBe(201);
+    expect(downloads).toEqual([request]);
+    expect((await send({ url: player, kind: 'page', referer })).status).toBe(202);
+    expect(links).toEqual([{ target: 'media', url: player, referer }]);
+    // Referer qui n'est pas une adresse web : refusé, rien n'est lancé.
+    for (const bad of ['file:///C:/secret.html', 'javascript:alert(1)', 'pas une adresse']) {
+      expect((await post('/v1/analyze', { url: player, referer: bad })).status).toBe(400);
+      expect((await post('/v1/download', { ...request, referer: bad })).status).toBe(400);
+      expect((await send({ url: player, kind: 'page', referer: bad })).status).toBe(400);
+    }
+    expect(analyzed).toHaveLength(1);
+    expect(downloads).toHaveLength(1);
+    expect(links).toHaveLength(1);
   });
 });

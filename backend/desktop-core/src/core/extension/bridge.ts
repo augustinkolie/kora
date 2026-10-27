@@ -24,7 +24,7 @@ export interface ExtensionBridgeOptions {
   onLink: (link: IncomingLink) => void;
   onChange?: (state: ExtensionState) => void;
   /** Bouton sur les vidéos : qualités proposées pour une adresse. */
-  onAnalyze?: (url: string) => Promise<QuickOptions>;
+  onAnalyze?: (url: string, referer?: string) => Promise<QuickOptions>;
   /** Qualité choisie : tâche créée, fenêtre de progression ouverte. */
   onDownload?: (request: DownloadRequest) => Promise<{ jobId: string }>;
   appVersion: string;
@@ -187,7 +187,8 @@ export class ExtensionBridge {
       const parsed = analyzeRequestSchema.safeParse(json);
       if (!parsed.success) return this.reply(res, 400, { error: 'VALIDATION' });
       this.seen();
-      return this.answer(res, () => onAnalyze(parsed.data.url));
+      const { url, referer } = parsed.data;
+      return this.answer(res, () => onAnalyze(url, referer));
     }
     if (path === `${EXTENSION_API}/download` && onDownload) {
       const parsed = downloadRequestSchema.safeParse(json);
@@ -201,11 +202,20 @@ export class ExtensionBridge {
     if (path === `${EXTENSION_API}/send`) {
       const parsed = sendRequestSchema.safeParse(json);
       if (!parsed.success) return this.reply(res, 400, { error: 'VALIDATION' });
-      const { url, title } = parsed.data;
+      const { url, title, referer } = parsed.data;
       const target = incomingTarget(url);
       this.seen();
-      this.options.logger?.info('Lien reçu de l’extension', { target, kind: parsed.data.kind });
-      this.options.onLink({ target, url, ...(title ? { title } : {}) });
+      this.options.logger?.info('Lien reçu de l’extension', {
+        target,
+        kind: parsed.data.kind,
+        referer: referer !== undefined,
+      });
+      this.options.onLink({
+        target,
+        url,
+        ...(title ? { title } : {}),
+        ...(referer ? { referer } : {}),
+      });
       return this.reply(res, 202, { target });
     }
     return this.reply(res, 404, { error: 'NOT_FOUND' });

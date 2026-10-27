@@ -65,7 +65,11 @@ export function PlaylistDialog({
     invoke('media:add', {
       items: analysis.entries
         .filter((_, index) => selected.has(index))
-        .map(({ url, title }) => ({ url, title })),
+        .map(({ url, title }) => ({
+          url,
+          title,
+          ...(analysis.referer ? { referer: analysis.referer } : {}),
+        })),
       dir,
       choice,
     })

@@ -117,7 +117,8 @@ export class MediaService {
     run: (job, context) => this.runDownload(job, context),
   };
 
-  async analyze(url: string): Promise<MediaAnalysis> {
+  /** `referer` : page qui intègre le lecteur, transmise par l'extension (lien d'un cadre). */
+  async analyze(url: string, referer?: string): Promise<MediaAnalysis> {
     const ytdlp = await this.tool('yt-dlp');
     this.analyses.get(url)?.abort();
     const controller = new AbortController();
@@ -125,7 +126,7 @@ export class MediaService {
     const timeout = setTimeout(() => controller.abort(), this.options.analyzeTimeoutMs ?? 90_000);
     try {
       await mkdir(this.options.cacheDir, { recursive: true });
-      let probe = await this.probe(ytdlp, url, controller.signal);
+      let probe = await this.probe(ytdlp, url, controller.signal, referer);
       if (!probe.aborted && !probe.info && needsEmbedLookup(probe.stderr)) {
         const embed = await this.findEmbed(ytdlp, url, controller.signal);
         // L'erreur d'un lecteur trouvé (privé, géobloqué…) explique mieux que « non pris en charge ».
@@ -149,7 +150,8 @@ export class MediaService {
         this.rememberInfo(url, { json, ...(probe.referer ? { referer: probe.referer } : {}) });
       }
       const sizes = await this.probeSizes(formatsWithoutSize(info), controller.signal);
-      return normalizeInfo(info, url, sizes);
+      const analysis = normalizeInfo(info, url, sizes);
+      return probe.referer ? { ...analysis, referer: probe.referer } : analysis;
     } finally {
       clearTimeout(timeout);
       if (this.analyses.get(url) === controller) this.analyses.delete(url);
@@ -165,7 +167,12 @@ export class MediaService {
     const target = await ensureDirectory(dir);
     const jobs = this.options.queue.enqueueMany(
       items.map((item) => {
-        const input: MediaInput = { url: item.url, dir: target, choice };
+        const input: MediaInput = {
+          url: item.url,
+          dir: target,
+          choice,
+          ...(item.referer ? { referer: item.referer } : {}),
+        };
         return { module: 'media' as const, title: item.title, input };
       }),
     );
@@ -207,7 +214,10 @@ export class MediaService {
           pathFile,
           speedLimit: this.options.speedLimit?.() ?? this.options.settings.get().speedLimit,
           browser: this.browser(),
-          ...(known ? { infoJson: infoFile, referer: known.referer } : {}),
+          ...(known ? { infoJson: infoFile } : {}),
+          ...((known?.referer ?? input.referer)
+            ? { referer: known?.referer ?? input.referer }
+            : {}),
         }),
         parser: (line, stream) => (stream === 'stdout' ? parser.parse(line) : undefined),
         onProgress: context.reportProgress,

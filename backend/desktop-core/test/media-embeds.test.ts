@@ -7,6 +7,7 @@ import {
   needsEmbedLookup,
   pageReferer,
 } from '../src/core/media/embeds';
+import { mediaFailure } from '../src/core/media/errors';
 
 const PAGE = 'https://actu.exemple.org/videos/match-du-jour.html';
 
@@ -143,6 +144,19 @@ describe('needsEmbedLookup', () => {
       ]),
     ).toBe(false);
     expect(needsEmbedLookup(['ERROR: [youtube] abc: Private video'])).toBe(false);
+  });
+});
+
+describe('refus du lecteur', () => {
+  it('403 de yt-dlp 2026.10.21 : accès refusé, et non « le site ne répond pas »', () => {
+    expect(
+      mediaFailure([
+        'ERROR: [generic] 1?a=1&b=2: Unable to download webpage: HTTP Error 403: Forbidden (caused by <HTTPError 403: Forbidden>)',
+      ]),
+    ).toMatchObject({ code: 'FORBIDDEN', ipcCode: 'AUTH_REQUIRED' });
+    expect(
+      mediaFailure(['ERROR: [generic] x: Unable to download webpage: HTTP Error 503']).code,
+    ).toBe('NETWORK');
   });
 });
 

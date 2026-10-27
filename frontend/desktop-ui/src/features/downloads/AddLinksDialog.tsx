@@ -16,10 +16,13 @@ const MAX_LINKS = 500;
 export function AddLinksDialog({
   onClose,
   initialText = '',
+  referer,
 }: {
   onClose: () => void;
   /** Lien reçu de l'extension navigateur. */
   initialText?: string;
+  /** Referer du lien reçu de l'extension : appliqué seulement si ce lien est le seul ajouté. */
+  referer?: string;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
@@ -61,6 +64,7 @@ export function AddLinksDialog({
       dir,
       segments,
       ...(single && fileName ? { fileName } : {}),
+      ...(referer && single && valid[0] === parseLinks(initialText).valid[0] ? { referer } : {}),
     })
       .then(({ jobIds }) => {
         toast.show({

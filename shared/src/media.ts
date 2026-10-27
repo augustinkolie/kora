@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { absolutePathSchema } from './downloads.ts';
+import { absolutePathSchema, refererSchema } from './downloads.ts';
 import { audioFormats, MEDIA_PLAYLIST_MAX } from './media-values.ts';
 
 export * from './media-values.ts';
@@ -51,6 +51,8 @@ export const mediaAnalysisSchema = z.discriminatedUnion('kind', [
     /** De la meilleure à la moins bonne. */
     video: z.array(videoOptionSchema),
     audio: z.array(audioOptionSchema),
+    /** Referer avec lequel le lien a été analysé, à reprendre pour le télécharger. */
+    referer: refererSchema.optional(),
   }),
   z.object({
     kind: z.literal('playlist'),
@@ -60,6 +62,7 @@ export const mediaAnalysisSchema = z.discriminatedUnion('kind', [
     entries: z.array(playlistEntrySchema),
     /** La playlist compte plus d'éléments que la limite affichée. */
     truncated: z.boolean(),
+    referer: refererSchema.optional(),
   }),
 ]);
 export type MediaAnalysis = z.infer<typeof mediaAnalysisSchema>;
@@ -69,6 +72,8 @@ export const mediaInputSchema = z.object({
   url: mediaUrlSchema,
   dir: absolutePathSchema,
   choice: mediaChoiceSchema,
+  /** Page qui intègre la vidéo (lecteur dans un cadre), si l'extension l'a transmise. */
+  referer: refererSchema.optional(),
 });
 export type MediaInput = z.infer<typeof mediaInputSchema>;
 
@@ -76,7 +81,15 @@ export const addMediaInputSchema = z
   .object({
     /** Une vidéo, ou les éléments cochés d'une playlist : une tâche par élément. */
     items: z
-      .array(z.object({ url: mediaUrlSchema, title: z.string().min(1).max(500) }).strict())
+      .array(
+        z
+          .object({
+            url: mediaUrlSchema,
+            title: z.string().min(1).max(500),
+            referer: refererSchema.optional(),
+          })
+          .strict(),
+      )
       .min(1)
       .max(MEDIA_PLAYLIST_MAX),
     dir: absolutePathSchema,

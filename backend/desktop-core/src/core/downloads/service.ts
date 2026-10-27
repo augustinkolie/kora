@@ -119,6 +119,7 @@ export class DownloadsService {
           dir,
           segments: this.options.entitlements?.segments(input.segments) ?? input.segments,
           ...(input.fileName ? { fileName: input.fileName } : {}),
+          ...(input.referer ? { referer: input.referer } : {}),
         };
         return {
           module: 'downloads' as const,
@@ -313,6 +314,8 @@ export class DownloadsService {
         split: String(input.segments),
         'max-connection-per-server': String(Math.min(16, input.segments)),
         ...(out ? { out } : {}),
+        // Serveurs qui vérifient la page d'origine du lien (transmise par l'extension).
+        ...(input.referer ? { referer: input.referer } : {}),
       });
     }
     let torrent: Buffer;

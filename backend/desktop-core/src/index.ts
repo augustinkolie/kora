@@ -275,11 +275,11 @@ function main(): void {
       },
       onChange: (state) => emit('extension:state', state),
       // Bouton sur les vidéos : qualités proposées, puis tâche et fenêtre de progression.
-      onAnalyze: async (url): Promise<QuickOptions> => {
+      onAnalyze: async (url, referer): Promise<QuickOptions> => {
         if (url.startsWith('magnet:')) return { kind: 'open', title: url };
         if (incomingTarget(url) === 'downloads')
           return { kind: 'file', name: fileNameFromUrl(url) ?? url };
-        const analysis = await media.analyze(url);
+        const analysis = await media.analyze(url, referer);
         if (analysis.kind === 'playlist') return { kind: 'open', title: analysis.title };
         return {
           kind: 'video',
@@ -290,7 +290,7 @@ function main(): void {
           audio: analysis.audio,
         };
       },
-      onDownload: async ({ url, title, choice }) => {
+      onDownload: async ({ url, title, referer, choice }) => {
         const current = settings.get();
         const dirFor = (category: DownloadCategory) =>
           current.categoryDirs[category] ?? current.downloadDir ?? downloads.defaultDir();
@@ -300,9 +300,10 @@ function main(): void {
                 urls: [url],
                 dir: dirFor(categoryOf(fileNameFromUrl(url) ?? '')),
                 segments: current.segments,
+                ...(referer ? { referer } : {}),
               })
             : await media.add({
-                items: [{ url, title: title ?? url }],
+                items: [{ url, title: title ?? url, ...(referer ? { referer } : {}) }],
                 dir: dirFor(choice.kind === 'audio' ? 'audio' : 'video'),
                 choice,
               });

@@ -446,6 +446,35 @@ describe('Médias (intégration yt-dlp + FFmpeg + aria2)', () => {
         });
         queue.register('media', fresh.executor);
         await download(fresh, 'lancement');
+
+        // Bouton de l'extension dans le cadre du lecteur : adresse du lecteur + Referer de la
+        // page. Analyse directe, puis tâche relancée sans résultat d'analyse (redémarrage) :
+        // le Referer est gardé avec la tâche.
+        const playerUrl = player.url('/embed/42?a=1&b=2');
+        const framed = await service.analyze(playerUrl, `${pageOrigin}/`);
+        expect(framed.referer).toBe(`${pageOrigin}/`);
+        await expect(service.analyze(playerUrl)).rejects.toBeInstanceOf(AppError);
+        const restarted = new MediaService({
+          queue,
+          settings: new SettingsService(db),
+          runner: new ProcessRunner(),
+          binaries,
+          aria2Path,
+          cacheDir: join(dir, 'cache', 'yt-dlp'),
+          workDir: join(dir, 'media'),
+          system: { notifyCompleted: () => {} },
+        });
+        queue.register('media', restarted.executor);
+        const { jobIds } = await restarted.add({
+          items: [{ url: playerUrl, title: 'cadre', referer: `${pageOrigin}/` }],
+          dir: join(downloadDir, 'cadre'),
+          choice: { kind: 'video', height: 720 },
+        });
+        const id = jobIds[0] as string;
+        expect(queue.get(id).input).toMatchObject({ referer: `${pageOrigin}/` });
+        await waitFor(() => ['completed', 'failed'].includes(statusOf(id)), 120_000);
+        expect(queue.get(id).error).toBeUndefined();
+        expect(existsSync(queue.get(id).output?.path ?? '')).toBe(true);
         expect(logged.find((entry) => entry.message === 'Lecteur intégré retenu')?.data).toEqual({
           player: '127.0.0.1',
           referer: `${pageOrigin}/`,

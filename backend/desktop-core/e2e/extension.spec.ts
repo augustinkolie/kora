@@ -11,11 +11,11 @@ import {
   type Page,
   type Worker,
 } from '@playwright/test';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { startMediaServer, testToolsDir } from '../test/helpers/media';
-import type { TestServer } from '../test/helpers/server';
+import { startMediaServer, testMediaPath, testToolsDir } from '../test/helpers/media';
+import { startTestServer, type TestServer } from '../test/helpers/server';
 import { appDir, bridgeInvoke, launchApp } from './helpers/app';
 import { expectNoLoggedErrors } from './helpers/log';
 
@@ -294,5 +294,138 @@ test('bouton sur les vidéos : qualités au clic, téléchargement suivi dans un
       .toEqual([]);
   } finally {
     await context.close();
+  }
+});
+
+test('bouton dans un lecteur intégré (iframe d’un autre site) : Referer transmis, téléchargements réussis', async () => {
+  test.setTimeout(240_000);
+  // Lecteurs d'un autre site, intégrés dans un article. Comme les vrais lecteurs : la page du
+  // lecteur exige l'article en Referer, ses vidéos exigent le lecteur. Refus (403) sinon.
+  let articleOrigin = '';
+  const refused: string[] = [];
+  const blobPlayer =
+    '<!doctype html><html><head><title>Lecteur</title></head><body style="margin:0">' +
+    '<video id="v" controls width="640" height="360"><source src="/v360.mp4" type="video/mp4"></video>' +
+    // Flux reconstitué par le lecteur (MSE / blob:), comme YouTube : aucune adresse http.
+    "<script>fetch('/v360.mp4').then((r) => r.blob()).then((b) => { const v = document.getElementById('v'); v.src = URL.createObjectURL(b); v.load(); });</script>" +
+    '</body></html>';
+  const filePlayer =
+    '<!doctype html><html><head><title>Lecteur fichier</title></head><body style="margin:0">' +
+    '<video controls width="640" height="360" src="/fichier.mp4"></video></body></html>';
+  const media = readFileSync(testMediaPath('v360.mp4'));
+  const players = await startTestServer({
+    files: {
+      '/embed/blob': Buffer.from(blobPlayer),
+      '/embed/file': Buffer.from(filePlayer),
+      '/v360.mp4': media,
+      '/fichier.mp4': media,
+    },
+    contentTypes: {
+      '/embed/blob': 'text/html; charset=utf-8',
+      '/embed/file': 'text/html; charset=utf-8',
+      '/v360.mp4': 'video/mp4',
+      '/fichier.mp4': 'video/mp4',
+    },
+    chunkDelayMs: 0,
+    authorize: (path, headers) => {
+      const ok = path.startsWith('/embed/')
+        ? headers.referer === `${articleOrigin}/`
+        : (headers.referer ?? '').startsWith(players.url('/'));
+      if (!ok) refused.push(`${path} ${headers.referer ?? '(aucun)'}`);
+      return ok;
+    },
+  });
+  const site = await startTestServer({
+    files: {
+      '/article.html': Buffer.from(
+        '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Article</title></head><body><h1>Article</h1>' +
+          `<iframe id="flux" width="660" height="380" src="${players.url('/embed/blob')}"></iframe>` +
+          `<iframe id="fichier" width="660" height="380" src="${players.url('/embed/file')}"></iframe></body></html>`,
+      ),
+    },
+    contentTypes: { '/article.html': 'text/html; charset=utf-8' },
+  });
+  articleOrigin = new URL(site.url('/')).origin;
+
+  const testDir = join(extensionDist, 'chromium-test');
+  const context = await chromium.launchPersistentContext(join(userData, 'chromium-iframe'), {
+    channel: 'chromium',
+    args: [`--disable-extensions-except=${testDir}`, `--load-extension=${testDir}`],
+  });
+  try {
+    const testWorker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    const code = (await bridgeInvoke<ExtensionState>(page, 'extension:state')).code;
+    await testWorker.evaluate(
+      ({ port, pairing }) => chrome.storage.local.set({ port, code: pairing }),
+      { port: PORT, pairing: code },
+    );
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${new URL(testWorker.url()).host}/popup.html`);
+    await popup.getByRole('switch', { name: 'Bouton sur les vidéos' }).check();
+    await expect
+      .poll(() => testWorker.evaluate(() => chrome.scripting.getRegisteredContentScripts()))
+      .toEqual([expect.objectContaining({ id: 'video-button' })]);
+    await popup.close();
+
+    const article = await context.newPage();
+    await article.goto(site.url('/article.html'));
+
+    /** Clic sur le bouton de la vidéo d'un cadre, premier choix, fenêtre de progression suivie. */
+    const downloadFrom = async (frameId: string, choice: RegExp) => {
+      const frame = article.frameLocator(`#${frameId}`);
+      const video = frame.locator('video');
+      if (frameId === 'flux') {
+        await expect
+          .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentSrc))
+          .toMatch(/^blob:/);
+      }
+      await video.hover();
+      const button = frame.getByRole('button', { name: `Télécharger avec ${name}` });
+      await expect(button).toBeVisible();
+      await button.click();
+      const item = frame.getByRole('menuitem', { name: choice }).first();
+      await expect(item).toBeVisible({ timeout: 60_000 });
+      const progressWindow = app.waitForEvent('window');
+      await item.click();
+      const progress = await progressWindow;
+      await expect(progress.getByText('Terminée')).toBeVisible({ timeout: 90_000 });
+      await progress.getByRole('button', { name: 'Fermer' }).click();
+      await expect.poll(() => app.windows().length).toBe(1);
+    };
+
+    // Flux blob: dans le cadre : adresse du lecteur + l'article en Referer (Médias).
+    await downloadFrom('flux', /MP4/);
+    // Fichier direct dans le cadre : le lecteur en Referer (Téléchargements, aria2).
+    await downloadFrom('fichier', /^Télécharger le fichier/);
+
+    const jobs = await bridgeInvoke<
+      { module: string; status: string; input: { url: string; referer?: string } }[]
+    >(page, 'jobs:list', {});
+    expect(jobs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          module: 'media',
+          status: 'completed',
+          input: expect.objectContaining({
+            url: players.url('/embed/blob'),
+            referer: `${articleOrigin}/`,
+          }),
+        }),
+        expect.objectContaining({
+          module: 'downloads',
+          status: 'completed',
+          input: expect.objectContaining({
+            url: players.url('/fichier.mp4'),
+            referer: players.url('/embed/file'),
+          }),
+        }),
+      ]),
+    );
+    // Aucune requête de l'application refusée (seules celles du navigateur passent sinon).
+    expect(refused).toEqual([]);
+  } finally {
+    await context.close();
+    await players.close();
+    await site.close();
   }
 });

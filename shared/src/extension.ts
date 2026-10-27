@@ -5,6 +5,7 @@ import {
   type DownloadRequest,
   type QuickOptions,
 } from './extension-values.ts';
+import { refererSchema } from './downloads.ts';
 import { audioFormats } from './media-values.ts';
 
 export * from './extension-values.ts';
@@ -15,12 +16,16 @@ export const sendRequestSchema = z
     url: z.string().refine(isSendableUrl, 'Adresse non prise en charge'),
     kind: z.enum(sendKinds),
     title: z.string().max(300).optional(),
+    referer: refererSchema.optional(),
   })
   .strict();
 
 /** Corps de `POST /v1/analyze`. */
 export const analyzeRequestSchema = z
-  .object({ url: z.string().refine(isSendableUrl, 'Adresse non prise en charge') })
+  .object({
+    url: z.string().refine(isSendableUrl, 'Adresse non prise en charge'),
+    referer: refererSchema.optional(),
+  })
   .strict();
 
 const sizeSchema = z.number().nonnegative().nullable();
@@ -50,6 +55,7 @@ export const downloadRequestSchema: z.ZodType<DownloadRequest> = z
   .object({
     url: z.string().refine(isSendableUrl, 'Adresse non prise en charge'),
     title: z.string().min(1).max(500).optional(),
+    referer: refererSchema.optional(),
     choice: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('video'), height: z.number().int().min(1).max(8640).nullable() }),
       z.object({ kind: z.literal('audio'), format: z.enum(audioFormats) }),
@@ -74,5 +80,6 @@ export const incomingLinkSchema = z.object({
   target: z.enum(['downloads', 'media']),
   url: z.string(),
   title: z.string().optional(),
+  referer: z.string().optional(),
 });
 export type IncomingLink = z.infer<typeof incomingLinkSchema>;

@@ -140,6 +140,7 @@ export default function DownloadsPage() {
         <AddLinksDialog
           key={incoming.id}
           initialText={incoming.url}
+          {...(incoming.referer ? { referer: incoming.referer } : {})}
           onClose={() => clearIncoming(incoming.id)}
         />
       ) : null}

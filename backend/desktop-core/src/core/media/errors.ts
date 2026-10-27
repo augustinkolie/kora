@@ -142,6 +142,16 @@ function rules(browser: string | undefined): { pattern: RegExp; failure: MediaFa
       },
     },
     {
+      // Lecteur ou serveur qui refuse l'application (Referer, session) : le réseau n'y est pour rien.
+      pattern: /HTTP Error 403|403: Forbidden/i,
+      failure: {
+        code: 'FORBIDDEN',
+        ipcCode: 'AUTH_REQUIRED',
+        message:
+          'Le site refuse l’accès à cette vidéo. Envoyez-la depuis la page où elle est lue, avec le bouton de l’extension, ou utilisez la session de votre navigateur.',
+      },
+    },
+    {
       pattern:
         /timed out|Unable to download|Failed to resolve|getaddrinfo|Connection (refused|reset|aborted)|Network is unreachable|Temporary failure|TransportError|aria2c exited|HTTP Error 5\d\d|IncompleteRead/i,
       failure: {

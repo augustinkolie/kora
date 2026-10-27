@@ -210,15 +210,21 @@ async function request<T>(message: object): Promise<AppResult<T>> {
   }
 }
 
-async function download(url: string, title: string, choice: QuickChoice): Promise<void> {
+/** Vidéo choisie : adresse envoyée et Referer que le navigateur aurait envoyé. */
+interface Target {
+  url: string;
+  referer?: string;
+}
+
+async function download(target: Target, title: string, choice: QuickChoice): Promise<void> {
   menuMessage(msg('overlayStarting'));
-  const result = await request<{ jobId: string }>({ type: 'download', url, title, choice });
+  const result = await request<{ jobId: string }>({ type: 'download', ...target, title, choice });
   if (!result.ok) return menuMessage(failure(result), 'danger');
   menuMessage(msg('overlayStarted'), 'success');
   window.setTimeout(closeMenu, 2500);
 }
 
-function renderOptions(url: string, options: QuickOptions): void {
+function renderOptions(target: Target, options: QuickOptions): void {
   const entries: HTMLElement[] = [];
   if (options.kind === 'video') {
     entries.push(el('p', 'menuTitle', options.title));
@@ -228,7 +234,7 @@ function renderOptions(url: string, options: QuickOptions): void {
         item(
           `${quality} · ${video.ext.toUpperCase()}`,
           size(video.size),
-          () => void download(url, options.title, { kind: 'video', height: video.height }),
+          () => void download(target, options.title, { kind: 'video', height: video.height }),
         ),
       );
     }
@@ -237,21 +243,21 @@ function renderOptions(url: string, options: QuickOptions): void {
         item(
           msg('overlayAudio', { format: audio.format.toUpperCase() }),
           size(audio.size),
-          () => void download(url, options.title, { kind: 'audio', format: audio.format }),
+          () => void download(target, options.title, { kind: 'audio', format: audio.format }),
         ),
       );
     }
   } else if (options.kind === 'file') {
     entries.push(el('p', 'menuTitle', options.name));
     entries.push(
-      item(msg('overlayFile'), '', () => void download(url, options.name, { kind: 'file' })),
+      item(msg('overlayFile'), '', () => void download(target, options.name, { kind: 'file' })),
     );
   } else {
     entries.push(el('p', 'menuTitle', options.title));
     entries.push(
       item(msg('overlayOpen'), '', () => {
-        void request({ type: 'send', url, kind: 'page', title: options.title }).then((result) =>
-          result.ok ? closeMenu() : menuMessage(failure(result), 'danger'),
+        void request({ type: 'send', ...target, kind: 'page', title: options.title }).then(
+          (result) => (result.ok ? closeMenu() : menuMessage(failure(result), 'danger')),
         );
       }),
     );
@@ -265,13 +271,17 @@ button.addEventListener('click', (event) => {
   event.stopPropagation();
   if (!event.isTrusted || !current) return;
   if (!menu.hidden) return closeMenu();
-  const { url } = videoTarget(location.href, current.currentSrc || current.src);
+  const { url, referer } = videoTarget(location.href, current.currentSrc || current.src, {
+    inFrame: window !== window.top,
+    referrer: document.referrer,
+  });
+  const target: Target = { url, ...(referer ? { referer } : {}) };
   menu.hidden = false;
   button.setAttribute('aria-expanded', 'true');
   menuMessage(msg('overlayAnalyzing'));
-  void request<QuickOptions>({ type: 'analyze', url }).then((result) => {
+  void request<QuickOptions>({ type: 'analyze', ...target }).then((result) => {
     if (menu.hidden) return;
-    if (result.ok) renderOptions(url, result.value);
+    if (result.ok) renderOptions(target, result.value);
     else menuMessage(failure(result), 'danger');
   });
 });

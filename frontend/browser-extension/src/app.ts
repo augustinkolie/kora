@@ -75,8 +75,20 @@ async function call<T>(
 }
 
 /** Qualités proposées pour une vidéo (bouton sur les vidéos). */
-export function analyzeInApp(pairing: Pairing, url: string): Promise<AppResult<QuickOptions>> {
-  return call(pairing, '/analyze', { method: 'POST', body: { url } });
+export function analyzeInApp(
+  pairing: Pairing,
+  url: string,
+  referer?: string,
+): Promise<AppResult<QuickOptions>> {
+  return call(pairing, '/analyze', {
+    method: 'POST',
+    body: { url, ...(isWebUrl(referer) ? { referer } : {}) },
+  });
+}
+
+/** Referer transmis à l'application : adresse http(s) seulement (jamais `file:`, `chrome:`…). */
+export function isWebUrl(url: string | undefined): url is string {
+  return url !== undefined && url.length <= 4096 && /^https?:\/\//i.test(url);
 }
 
 /** Qualité choisie : l'application lance le téléchargement et ouvre sa fenêtre de progression. */
@@ -86,8 +98,17 @@ export function downloadInApp(
 ): Promise<AppResult<{ jobId: string }>> {
   return call(pairing, '/download', {
     method: 'POST',
-    body: { ...request, ...(request.title ? { title: request.title.slice(0, 500) } : {}) },
+    body: withReferer({
+      ...request,
+      ...(request.title ? { title: request.title.slice(0, 500) } : {}),
+    }),
   });
+}
+
+function withReferer<T extends { referer?: string }>(body: T): T {
+  if (isWebUrl(body.referer)) return body;
+  const { referer: _ignored, ...rest } = body;
+  return rest as T;
 }
 
 /** Vérifie le code auprès de l'application. */
@@ -98,10 +119,13 @@ export function hello(pairing: Pairing): Promise<AppResult<{ app: string; versio
 /** Envoie une adresse : l'application ouvre Médias ou Téléchargements. */
 export function sendToApp(
   pairing: Pairing,
-  request: { url: string; kind: SendKind; title?: string },
+  request: { url: string; kind: SendKind; title?: string; referer?: string },
 ): Promise<AppResult<{ target: IncomingTarget }>> {
   return call(pairing, '/send', {
     method: 'POST',
-    body: { ...request, ...(request.title ? { title: request.title.slice(0, 300) } : {}) },
+    body: withReferer({
+      ...request,
+      ...(request.title ? { title: request.title.slice(0, 300) } : {}),
+    }),
   });
 }

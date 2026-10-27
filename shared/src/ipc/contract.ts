@@ -6,6 +6,7 @@ import { binaryNameSchema, binaryStateSchema, binaryStatesSchema } from '../bina
 import {
   absolutePathSchema,
   addDownloadsInputSchema,
+  refererSchema,
   torrentInspectionSchema,
 } from '../downloads.ts';
 import {
@@ -143,7 +144,7 @@ export const ipcContract = {
   },
   /** Analyse un lien avec yt-dlp (§7.2) : qualités et tailles, ou éléments d'une playlist. */
   'media:analyze': {
-    input: z.object({ url: mediaUrlSchema }).strict(),
+    input: z.object({ url: mediaUrlSchema, referer: refererSchema.optional() }).strict(),
     output: mediaAnalysisSchema,
   },
   'media:cancel-analysis': {

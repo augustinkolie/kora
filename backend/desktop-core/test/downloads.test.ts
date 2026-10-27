@@ -175,6 +175,37 @@ describe('Téléchargements (intégration aria2)', () => {
     });
   });
 
+  it(
+    'serveur qui exige le Referer (lien reçu de l’extension) : envoyé par aria2, gardé avec la tâche',
+    { timeout: 60_000 },
+    async () => {
+      const referer = 'https://cours.exemple.org/lecon-3';
+      const guarded = await startTestServer({
+        files: { '/protege.pdf': Buffer.from('protégé') },
+        authorize: (_path, headers) => headers.referer === referer,
+      });
+      try {
+        const without = (
+          await service.add({ urls: [guarded.url('/protege.pdf')], dir: downloadDir, segments: 1 })
+        ).jobIds[0] as string;
+        await waitFor(() => statusOf(without) === 'failed');
+        const [id] = (
+          await service.add({
+            urls: [guarded.url('/protege.pdf')],
+            dir: join(downloadDir, 'avec'),
+            segments: 1,
+            referer,
+          })
+        ).jobIds as [string];
+        expect(queue.get(id).input).toMatchObject({ referer });
+        await waitFor(() => statusOf(id) === 'completed');
+        expect(readFileSync(join(downloadDir, 'avec', 'protege.pdf'), 'utf8')).toBe('protégé');
+      } finally {
+        await guarded.close();
+      }
+    },
+  );
+
   it('plusieurs liens et renommage', { timeout: 60_000 }, async () => {
     const { jobIds } = await service.add({
       urls: [server.url('/doc.pdf')],

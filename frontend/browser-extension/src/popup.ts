@@ -193,6 +193,8 @@ async function renderMain(pairing: Pairing): Promise<void> {
           void send(button, {
             url: item.url,
             kind: item.kind === 'file' || item.kind === 'magnet' ? 'link' : 'media',
+            // Élément repéré sur la page de l'onglet : elle est son Referer.
+            referer: page.url,
           });
         });
         list.append(

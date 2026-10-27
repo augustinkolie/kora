@@ -20,7 +20,7 @@
     "check:colors": "node scripts/check-no-hardcoded-colors.mjs",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm -r test",
-    "test:e2e": "pnpm fetch:binaries && pnpm fetch:test-tools && pnpm --filter @app/desktop-ui build:e2e && pnpm --filter @app/desktop-core build && pnpm --filter @app/desktop-core test:e2e",
+    "test:e2e": "pnpm fetch:binaries && pnpm fetch:test-tools && pnpm --filter @app/browser-extension build:test && pnpm --filter @app/desktop-ui build:e2e && pnpm --filter @app/desktop-core build && pnpm --filter @app/desktop-core test:e2e",
     "test:e2e:site": "pnpm --filter @app/site build:e2e && pnpm --filter @app/site test:e2e",
     "check:all": "pnpm lint && pnpm stylelint && pnpm check:gradient && pnpm check:colors && pnpm typecheck && pnpm test",
     "format": "prettier --write .",

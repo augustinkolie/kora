@@ -16,9 +16,9 @@ chrome.permissions.onRemoved.addListener(() => void syncOverlayScript());
  * dans l'application. Seul l'arrière-plan connaît le code d'association.
  */
 type OverlayRequest =
-  | { type: 'analyze'; url: string; title?: string }
-  | { type: 'download'; url: string; title?: string; choice: QuickChoice }
-  | { type: 'send'; url: string; kind: SendKind; title?: string };
+  | { type: 'analyze'; url: string; referer?: string; title?: string }
+  | { type: 'download'; url: string; referer?: string; title?: string; choice: QuickChoice }
+  | { type: 'send'; url: string; referer?: string; kind: SendKind; title?: string };
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   // Uniquement nos propres scripts (jamais une autre extension).
@@ -30,18 +30,26 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
     if (!pairing) return respond({ ok: false, reason: 'unpaired' } satisfies AppResult<never>);
     const req = request as OverlayRequest;
     const { title } = req;
-    if (req.type === 'analyze') return respond(await analyzeInApp(pairing, req.url));
+    // Referer calculé par le script de contenu (cadre de la vidéo), vérifié par `app.ts`.
+    const referer = typeof req.referer === 'string' ? { referer: req.referer } : {};
+    if (req.type === 'analyze') return respond(await analyzeInApp(pairing, req.url, req.referer));
     if (req.type === 'download') {
       return respond(
         await downloadInApp(pairing, {
           url: req.url,
           choice: req.choice,
+          ...referer,
           ...(title ? { title } : {}),
         }),
       );
     }
     return respond(
-      await sendToApp(pairing, { url: req.url, kind: req.kind, ...(title ? { title } : {}) }),
+      await sendToApp(pairing, {
+        url: req.url,
+        kind: req.kind,
+        ...referer,
+        ...(title ? { title } : {}),
+      }),
     );
   })();
   // Réponse asynchrone.
@@ -83,9 +91,12 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
       await feedback(tab?.id, false, 'pairTitle');
       return;
     }
+    // Lien ou vidéo : la page (ou le cadre) du clic, comme le Referer du navigateur.
+    const referer = kind === 'page' ? undefined : (info.frameUrl ?? info.pageUrl);
     const result = await sendToApp(pairing, {
       url,
       kind,
+      ...(referer ? { referer } : {}),
       ...(kind === 'page' && tab?.title ? { title: tab.title } : {}),
     });
     if (result.ok) await feedback(tab?.id, true, 'sent');

@@ -71,6 +71,8 @@ export default function MediaPage() {
   const canceled = useRef(false);
   const lastTab = useRef<MediaTab>('video');
   const inputRef = useRef<HTMLInputElement>(null);
+  // Referer du dernier lien reçu de l'extension (lien d'un cadre), valable pour ce lien seul.
+  const incomingReferer = useRef<{ url: string; referer: string } | null>(null);
   const onDelete = useCallback((job: Job) => setDeleting(job), []);
 
   useEffect(() => {
@@ -89,7 +91,9 @@ export default function MediaPage() {
     lastTab.current = tab;
     setFailure(null);
     setAnalyzing(target);
-    invoke('media:analyze', { url: target })
+    const referer =
+      incomingReferer.current?.url === target ? incomingReferer.current.referer : undefined;
+    invoke('media:analyze', { url: target, ...(referer ? { referer } : {}) })
       .then((analysis) => setResult({ analysis, tab }))
       .catch((error: unknown) => {
         if (canceled.current) return;
@@ -115,7 +119,10 @@ export default function MediaPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setText(link.url);
     setResult(null);
-    if (ready) analyze('video', parseMediaUrl(link.url));
+    const target = parseMediaUrl(link.url);
+    incomingReferer.current =
+      target && link.referer ? { url: target, referer: link.referer } : null;
+    if (ready) analyze('video', target);
     // `analyze` change à chaque rendu ; seule l'arrivée d'un lien déclenche l'analyse.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incoming, ready, analyzing]);

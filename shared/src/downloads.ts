@@ -9,6 +9,12 @@ export const fileNameSchema = z.string().refine(isValidFileName, 'Nom de fichier
 
 const httpUrl = z.url({ protocol: /^(https?|ftp)$/ });
 
+/**
+ * Referer que le navigateur aurait envoyé (page ou cadre d'où vient le lien, transmis par
+ * l'extension) : certains serveurs de fichiers et lecteurs vidéo l'exigent.
+ */
+export const refererSchema = z.url({ protocol: /^https?$/ }).max(4096);
+
 /** Paramètres d'une tâche de téléchargement (entrée de la tâche, §6). */
 export const downloadInputSchema = z.discriminatedUnion('kind', [
   z.object({
@@ -18,6 +24,7 @@ export const downloadInputSchema = z.discriminatedUnion('kind', [
     /** Nom choisi par l'utilisateur ; sinon déduit de l'URL ou fourni par le serveur. */
     fileName: fileNameSchema.optional(),
     segments: z.number().int().min(1).max(64),
+    referer: refererSchema.optional(),
   }),
   z.object({
     kind: z.literal('torrent'),
@@ -54,11 +61,17 @@ export const addDownloadsInputSchema = z
     /** Uniquement pour un seul lien. */
     fileName: fileNameSchema.optional(),
     segments: z.number().int().min(1).max(64).default(16),
+    /** Uniquement pour un seul lien (reçu de l'extension). */
+    referer: refererSchema.optional(),
   })
   .strict()
   .refine((value) => value.fileName === undefined || value.urls.length === 1, {
     message: 'Le renommage ne s’applique qu’à un seul lien.',
     path: ['fileName'],
+  })
+  .refine((value) => value.referer === undefined || value.urls.length === 1, {
+    message: 'Le Referer ne s’applique qu’à un seul lien.',
+    path: ['referer'],
   });
 
 export { absolutePath as absolutePathSchema };

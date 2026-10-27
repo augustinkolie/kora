@@ -168,7 +168,7 @@ export function createHandlers({
       downloads.cancelInspection(uri);
     },
     'downloads:add-torrent': (input) => downloads.addTorrent(input),
-    'media:analyze': ({ url }) => media.analyze(url),
+    'media:analyze': ({ url, referer }) => media.analyze(url, referer),
     'media:cancel-analysis': ({ url }) => {
       media.cancelAnalysis(url);
     },

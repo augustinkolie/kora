@@ -20,6 +20,8 @@ export interface SendRequest {
   url: string;
   kind: SendKind;
   title?: string;
+  /** Referer que le navigateur aurait envoyé (page ou cadre d'où vient l'adresse). */
+  referer?: string;
 }
 
 /** Module de l'application qui reçoit un lien. */
@@ -51,6 +53,7 @@ export type QuickChoice =
 export interface DownloadRequest {
   url: string;
   title?: string;
+  referer?: string;
   choice: QuickChoice;
 }
 

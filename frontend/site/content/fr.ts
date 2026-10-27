@@ -43,7 +43,8 @@ export const fr = {
     },
     extension: {
       title: 'Extension navigateur — {name}',
-      description: 'Envoyer les liens et les vidéos de votre navigateur à {name}.',
+      description:
+        'Installer l’extension pour Chrome, Edge et Firefox qui envoie pages, vidéos et liens à {name}.',
     },
     privacy: {
       title: 'Confidentialité — {name}',
@@ -363,16 +364,41 @@ export const fr = {
   },
   extension: {
     title: 'Extension navigateur',
-    lead: 'Bientôt : une extension pour Chrome, Edge et Firefox enverra à {name} les liens et les vidéos de la page que vous regardez.',
-    howTitle: 'Comment elle fonctionnera',
+    lead: 'L’extension pour Chrome, Edge et Firefox envoie à {name} la page, la vidéo ou le lien que vous regardez. Elle est fournie avec l’application.',
+    howTitle: 'Ce qu’elle fait',
     how: [
-      'Elle repère les liens de téléchargement et les vidéos de la page.',
-      'Un clic sur « Envoyer à {name} » ajoute le lien dans l’application.',
-      'Elle ne parle qu’à {name} sur votre ordinateur, jamais à un serveur sur Internet.',
-      'Elle s’associe une seule fois à l’application, avec un code affiché par {name}.',
+      '« Envoyer cette page » : sur une page vidéo, {name} s’ouvre et propose les qualités disponibles.',
+      'Elle liste les vidéos, sons et fichiers repérés sur la page, chacun avec son bouton « Envoyer ».',
+      'Clic droit sur un lien, une vidéo ou la page : « Envoyer à {name} ».',
+      'Rien ne se télécharge sans votre accord dans l’application.',
+    ],
+    installTitle: 'Installer',
+    chromiumTitle: 'Chrome et Edge',
+    chromium: [
+      'Dans {name}, ouvrez Réglages → Intégration navigateurs, puis « Ouvrir le dossier de l’extension ».',
+      'Dans le navigateur, ouvrez chrome://extensions (ou edge://extensions) et activez le « Mode développeur ».',
+      'Cliquez sur « Charger l’extension non empaquetée » et choisissez ce dossier.',
+    ],
+    firefoxTitle: 'Firefox',
+    firefox: [
+      'Ouvrez about:debugging, puis « Ce Firefox ».',
+      'Cliquez sur « Charger un module complémentaire temporaire » et choisissez le fichier manifest.json du dossier de l’extension.',
+    ],
+    firefoxNote:
+      'Firefox retire ce module à sa fermeture ; une version installable durablement viendra avec sa publication sur le site des modules Firefox.',
+    pairTitle: 'Associer, une seule fois',
+    pair: [
+      'Dans {name}, Réglages → Intégration navigateurs, copiez le code d’association.',
+      'Cliquez sur l’icône de l’extension, collez le code, puis « Associer ».',
+    ],
+    privacyTitle: 'Vie privée',
+    privacy: [
+      'L’extension ne parle qu’à {name}, sur votre ordinateur (127.0.0.1). Aucune donnée de navigation ne part sur Internet.',
+      'Elle ne lit une page que lorsque vous ouvrez son menu sur cette page.',
+      'Seule l’extension associée peut envoyer un lien : un site web ne peut ni voir ni piloter {name}.',
     ],
     meanwhile:
-      'En attendant, copiez le lien dans votre navigateur et collez-le dans {name} : il le reconnaît tout seul.',
+      'Sans l’extension, copiez le lien dans votre navigateur et collez-le dans {name} : il le reconnaît tout seul.',
   },
   contact: {
     title: 'Contact',

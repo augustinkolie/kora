@@ -8,9 +8,10 @@
   },
   "scripts": {
     "dev:desktop": "node scripts/dev-desktop.mjs",
-    "build:desktop": "pnpm fetch:binaries && pnpm --filter @app/desktop-ui build && pnpm --filter @app/share-page build && pnpm --filter @app/desktop-core build && pnpm --filter @app/desktop-core package",
+    "build:desktop": "pnpm fetch:binaries && pnpm --filter @app/desktop-ui build && pnpm --filter @app/share-page build && pnpm --filter @app/browser-extension build && pnpm --filter @app/desktop-core build && pnpm --filter @app/desktop-core package",
     "dev:site": "pnpm --filter @app/site dev",
     "build:site": "pnpm --filter @app/site build",
+    "build:extension": "pnpm --filter @app/browser-extension build",
     "lighthouse:site": "pnpm --filter @app/site build && pnpm --filter @app/site lighthouse",
     "dev:api": "pnpm --filter @app/api dev",
     "lint": "eslint . --max-warnings 0",

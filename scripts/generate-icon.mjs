@@ -1,6 +1,6 @@
 // Génère l'icône de l'application (PNG 512 × 512) : losange latérite sur fond charbon,
 // trois aplats, aucun dégradé. Encodeur PNG minimal, sans dépendance.
-// Sorties (versionnées) : icône de l'application et icône du site vitrine (même image).
+// Sorties (versionnées) : icône de l'application, du site vitrine et de l'extension (même image).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,6 +16,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outputs = [
   join(root, 'backend', 'desktop-core', 'resources', 'icons', 'icon.png'),
   join(root, 'frontend', 'site', 'public', 'icon.png'),
+  join(root, 'frontend', 'browser-extension', 'src', 'icon.png'),
 ];
 
 /** Couleur du pixel (x, y), ou null pour la transparence (coins arrondis). */

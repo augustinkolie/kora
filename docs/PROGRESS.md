@@ -4,7 +4,7 @@
 >
 > Si une tâche est reportée, elle n'est pas supprimée : elle est déplacée dans « Reporté » en bas de la phase, avec la raison.
 
-Phase en cours : **10**
+Phase en cours : **11**
 
 ---
 
@@ -198,15 +198,22 @@ Phase en cours : **10**
 
 - Textes juridiques (Confidentialité, CGU) : rédigés d'après les données réellement collectées, **à valider par le porteur du projet** ; durées de conservation et politique de remboursement à confirmer ; hébergeur et service d'e-mail à nommer quand ils seront choisis.
 - Domaine et hébergement : le site affiche `contact@<id>.invalid` et garde paiement / récupération fermés tant que `brand.ts` pointe vers `.invalid`.
-- Guide de l'extension : la page annonce l'extension et son fonctionnement ; le guide d'installation et d'association sera écrit en Phase 10.
+- ~~Guide de l'extension~~ : écrit en Phase 10 (page Extension du site).
 - Pas d'image en AVIF/WebP : le site n'affiche que l'icône (PNG de 4 Ko) et un motif en SVG.
 
 ## Phase 10 — Extension navigateur
 
-- [ ] Serveur local d'appairage dans l'app + jeton
-- [ ] Extension MV3 dans `frontend/browser-extension` : détection des médias, bouton « Envoyer à Kora »
-- [ ] Intégration depuis Réglages → Intégration navigateurs (Chrome, Edge, Firefox)
-- [ ] **Critères de fin** : depuis une page vidéo, un clic ouvre la boîte de choix de qualité dans l'app
+- [x] Serveur local d'appairage dans l'app + jeton
+- [x] Extension MV3 dans `frontend/browser-extension` : détection des médias, bouton « Envoyer à Kora »
+- [x] Intégration depuis Réglages → Intégration navigateurs (Chrome, Edge, Firefox)
+- [x] **Critères de fin** : depuis une page vidéo, un clic ouvre la boîte de choix de qualité dans l'app
+
+**Vérifié le 2026-10-27 (Windows 11 x64)** : contrôles statiques (lint, stylelint, dégradés, couleurs, typage) ; tests unitaires des modules touchés : code d'association (format, saisie tolérante), choix du module (fichiers et magnets → Téléchargements, pages → Médias), adresses refusées (`file:`, `javascript:`, trop longues) ; serveur du pont (`test/extension-bridge.test.ts` : extension associée acceptée, mauvais code / page web / `Host` étranger refusés, corps invalides ou de plus de 16 Ko refusés, 60 requêtes par minute, code conservé puis renouvelé, port occupé signalé) ; repérage des médias d'une page (jsdom) et textes fr / en. Tests de bout en bout du module (`e2e/extension.spec.ts`) avec l'application réelle (yt-dlp, FFmpeg) et Chromium chargeant l'extension construite : **association (mauvais format, code refusé, puis code copié depuis Réglages accepté ; l'application affiche le dernier contact)** ; **page vidéo locale → « Envoyer cette page » → l'application passe à Médias, analyse la page et ouvre la boîte de choix de qualité (720p coché, 360p proposé), aucune tâche créée** ; **lien de fichier → boîte « Ajouter des liens » pré-remplie, aucun téléchargement démarré** ; **une page web qui appelle le pont est bloquée**. Popup vérifié en captures (thèmes sombre et clair). Guide d'installation écrit sur le site (page Extension). `check:all` et `test:e2e` complets reportés à la Phase 14 (DECISIONS 2026-10-27).
+
+### Reporté
+
+- Publication sur le Chrome Web Store, Edge Add-ons et le site des modules Firefox (paquet signé, installation durable dans Firefox) : comptes développeur du porteur du projet nécessaires ; d'ici là, installation « non empaquetée » (Chrome, Edge) ou module temporaire (Firefox) depuis le dossier fourni avec l'application.
+- Le repérage des médias dans le popup s'appuie sur `activeTab` (accordé quand l'utilisateur clique sur l'icône) ; il est couvert par les tests unitaires, le test de bout en bout ouvre le popup dans un onglet (sans clic sur l'icône) et vérifie l'envoi de la page.
 
 ## Phase 11 — Partage local
 

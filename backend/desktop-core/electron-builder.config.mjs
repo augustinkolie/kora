@@ -32,6 +32,8 @@ const config = {
   extraResources: [
     { from: '../../frontend/desktop-ui/dist', to: 'ui' },
     { from: '../../frontend/share-page/dist', to: 'share' },
+    // Extension navigateur construite (Chrome / Edge, Firefox), ouverte depuis Réglages (§12).
+    { from: '../../frontend/browser-extension/dist', to: 'browser-extension' },
     // aria2c embarqué (§5.1), récupéré et vérifié par scripts/fetch-binaries.mjs.
     { from: 'resources/bin/${platform}-${arch}', to: 'bin', filter: ['aria2c', 'aria2c.exe'] },
   ],

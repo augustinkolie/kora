@@ -38,7 +38,8 @@ export const en: Dictionary = {
     },
     extension: {
       title: 'Browser extension — {name}',
-      description: 'Send links and videos from your browser to {name}.',
+      description:
+        'Install the Chrome, Edge and Firefox extension that sends pages, videos and links to {name}.',
     },
     privacy: {
       title: 'Privacy — {name}',
@@ -357,16 +358,41 @@ export const en: Dictionary = {
   },
   extension: {
     title: 'Browser extension',
-    lead: 'Coming soon: an extension for Chrome, Edge and Firefox will send {name} the links and videos of the page you are viewing.',
-    howTitle: 'How it will work',
+    lead: 'The extension for Chrome, Edge and Firefox sends {name} the page, video or link you are viewing. It comes with the app.',
+    howTitle: 'What it does',
     how: [
-      'It spots download links and videos on the page.',
-      'One click on “Send to {name}” adds the link to the app.',
-      'It only talks to {name} on your computer, never to a server on the Internet.',
-      'It is paired once with the app, using a code shown by {name}.',
+      '“Send this page”: on a video page, {name} opens and offers the available qualities.',
+      'It lists the videos, sounds and files found on the page, each with its “Send” button.',
+      'Right-click a link, a video or the page: “Send to {name}”.',
+      'Nothing is downloaded without your approval in the app.',
+    ],
+    installTitle: 'Install',
+    chromiumTitle: 'Chrome and Edge',
+    chromium: [
+      'In {name}, open Settings → Browser integration, then “Open the extension folder”.',
+      'In the browser, open chrome://extensions (or edge://extensions) and turn on “Developer mode”.',
+      'Click “Load unpacked” and choose this folder.',
+    ],
+    firefoxTitle: 'Firefox',
+    firefox: [
+      'Open about:debugging, then “This Firefox”.',
+      'Click “Load Temporary Add-on” and choose the manifest.json file of the extension folder.',
+    ],
+    firefoxNote:
+      'Firefox removes this add-on when it closes; a permanently installable version will come with its publication on the Firefox add-ons site.',
+    pairTitle: 'Pair, only once',
+    pair: [
+      'In {name}, Settings → Browser integration, copy the pairing code.',
+      'Click the extension icon, paste the code, then “Pair”.',
+    ],
+    privacyTitle: 'Privacy',
+    privacy: [
+      'The extension only talks to {name}, on your computer (127.0.0.1). No browsing data goes to the Internet.',
+      'It only reads a page when you open its menu on that page.',
+      'Only the paired extension can send a link: a website can neither see nor control {name}.',
     ],
     meanwhile:
-      'Meanwhile, copy the link in your browser and paste it into {name}: it recognises it on its own.',
+      'Without the extension, copy the link in your browser and paste it into {name}: it recognises it on its own.',
   },
   contact: {
     title: 'Contact',

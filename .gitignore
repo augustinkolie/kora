@@ -22,3 +22,6 @@ frontend/site/out/
 frontend/site/next-env.d.ts
 frontend/site/.lighthouse/
 frontend/site/public/islands/
+
+# Extension navigateur construite
+frontend/browser-extension/dist/

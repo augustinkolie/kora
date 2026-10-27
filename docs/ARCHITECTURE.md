@@ -704,9 +704,11 @@ Pages : Accueil, Fonctionnalités, Télécharger (détection de l'OS, liens par 
 
 ## 12. Extension navigateur (Phase 10)
 
-- Dossier `frontend/browser-extension/`. Manifest V3, Chrome / Edge / Firefox.
-- Détecte les liens et médias de la page, propose « Envoyer à Kora ».
-- Communique **uniquement en local** avec l'app : serveur HTTP sur `127.0.0.1`, port fixe documenté, jeton d'appairage généré par l'app et saisi une fois dans l'extension.
+- Dossier `frontend/browser-extension/`. Manifest V3, Chrome / Edge / Firefox, TypeScript sans bibliothèque compilé par esbuild (`pnpm build:extension` → `dist/chromium`, `dist/firefox`) ; manifeste et textes (`_locales` fr / en) générés depuis `brand.ts` ; charte du design system copiée.
+- Popup : « Envoyer cette page », liste des vidéos, sons, fichiers et magnets repérés sur la page (script injecté à la demande, `activeTab` + `scripting` : aucune permission sur tous les sites) ; menus contextuels « Envoyer … » (lien, vidéo ou son, page).
+- Communique **uniquement en local** avec l'app : serveur HTTP sur `127.0.0.1:47823` (`EXTENSION_PORT`, `shared/src/extension-values.ts`), routes `GET /v1/hello` et `POST /v1/send`, code d'association de 20 caractères (`userData/extension-token`) affiché dans Réglages → Intégration navigateurs et saisi une fois dans l'extension. Refus de toute requête sans le code, venant d'une page web (`Origin` http(s)) ou visant un autre nom que 127.0.0.1 (`Host`) ; aucun en-tête CORS.
+- Lien reçu : fichier direct ou magnet → Téléchargements (boîte « Ajouter des liens » / Torrent pré-remplie) ; autre page → Médias (analyse et boîte de choix de qualité) ; fenêtre ramenée au premier plan ; rien ne démarre sans confirmation.
+- L'application embarque l'extension construite (`resources/browser-extension`) ; Réglages ouvre son dossier pour l'installation.
 - L'extension n'envoie aucune donnée de navigation ailleurs.
 
 ---

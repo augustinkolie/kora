@@ -231,7 +231,8 @@ function mpd(video: string[], duration: number): string {
 
 /**
  * Serveur local : `/clip.mpd` (vidéo 720p et 360p sans son + audio séparé), `/long.mpd`
- * (20 s, pour la pause), `/podcast.rss` (playlist de 10 épisodes audio).
+ * (20 s, pour la pause), `/podcast.rss` (playlist de 10 épisodes audio), `/regarder.html` (page
+ * d'un site vidéo qui lit `/clip.mpd`, pour l'extension navigateur).
  */
 export { mpd as dashManifest };
 
@@ -244,6 +245,11 @@ export async function startMediaServer(
     ...Object.fromEntries(Object.entries(media).map(([name, data]) => [`/${name}`, data])),
     '/clip.mpd': Buffer.from(mpd(['v720.mp4', 'v360.mp4'], 4)),
     '/long.mpd': Buffer.from(mpd(['long720.mp4'], 20)),
+    '/regarder.html': Buffer.from(
+      '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Clip de démonstration</title></head>' +
+        '<body><h1>Clip de démonstration</h1><video controls src="/clip.mpd"></video>' +
+        '<p><a href="/v360.mp4">Version légère (MP4)</a></p></body></html>',
+    ),
   };
   const server = await startTestServer({
     files,
@@ -255,6 +261,7 @@ export async function startMediaServer(
       '/clip.mpd': 'application/dash+xml',
       '/long.mpd': 'application/dash+xml',
       '/podcast.rss': 'application/rss+xml',
+      '/regarder.html': 'text/html; charset=utf-8',
     },
     ...options,
   });

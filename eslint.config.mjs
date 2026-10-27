@@ -54,6 +54,7 @@ export default tseslint.config(
       'frontend/site/out/**',
       'frontend/site/.lighthouse/**',
       'frontend/site/public/islands/**',
+      'frontend/browser-extension/dist/**',
       'frontend/site/next-env.d.ts',
     ],
   },
@@ -212,6 +213,7 @@ export default tseslint.config(
       'backend/**/*.ts',
       'scripts/**/*.mjs',
       'frontend/share-page/**/*.mjs',
+      'frontend/browser-extension/*.mjs',
       '**/*.config.{ts,mjs}',
       '**/vite.config.ts',
       '**/vitest.config.ts',
@@ -239,7 +241,7 @@ export default tseslint.config(
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
   },
   {
-    files: ['scripts/**/*.mjs', 'frontend/share-page/**/*.mjs'],
+    files: ['scripts/**/*.mjs', 'frontend/share-page/**/*.mjs', 'frontend/browser-extension/*.mjs'],
     rules: { 'no-console': 'off' },
   },
   {

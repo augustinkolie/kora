@@ -19,6 +19,7 @@ import { runProcess } from '../process';
 import type { SettingsService } from '../settings';
 import { installedBrowsers } from './browsers';
 import { analyzeArgs, downloadArgs, EXIT_MAX_DOWNLOADS } from './args';
+import { embedCandidates, fetchPage, needsEmbedLookup, pageReferer } from './embeds';
 import { mediaFailure } from './errors';
 import {
   formatKey,
@@ -68,6 +69,22 @@ const INFO_MAX_AGE_MS = 60 * 60 * 1000;
 const INFO_CACHE_MAX = 20;
 const PROBE_PARALLEL = 6;
 
+/** Résultat d'un appel `yt-dlp -J`. */
+interface Probe {
+  aborted: boolean;
+  json?: string;
+  info?: YtInfo;
+  stderr: string[];
+  /** Referer avec lequel le lecteur intégré a répondu. */
+  referer?: string;
+}
+
+/** Résultat d'analyse réutilisable au téléchargement. */
+interface KnownInfo {
+  json: string;
+  referer?: string;
+}
+
 /** `HEAD`, puis à défaut une plage d'un octet (serveurs qui refusent `HEAD`). */
 export const httpSizeProbe: SizeProbe = async (url, headers, signal) => {
   const head = await fetch(url, { method: 'HEAD', headers, signal, redirect: 'follow' });
@@ -90,7 +107,7 @@ export const httpSizeProbe: SizeProbe = async (url, headers, signal) => {
 export class MediaService {
   private readonly analyses = new Map<string, AbortController>();
   /** Résultats récents de `-J` par lien, réutilisés au téléchargement (pas de seconde interrogation). */
-  private readonly infos = new Map<string, { json: string; at: number }>();
+  private readonly infos = new Map<string, KnownInfo & { at: number }>();
 
   constructor(private readonly options: MediaServiceOptions) {}
 
@@ -108,37 +125,29 @@ export class MediaService {
     const timeout = setTimeout(() => controller.abort(), this.options.analyzeTimeoutMs ?? 90_000);
     try {
       await mkdir(this.options.cacheDir, { recursive: true });
-      const stdout: string[] = [];
-      const stderr: string[] = [];
-      const result = await runProcess(
-        ytdlp,
-        analyzeArgs(url, this.options.cacheDir, this.browser()),
-        {
-          signal: controller.signal,
-          onLine: (line, stream) => (stream === 'stdout' ? stdout : stderr).push(line),
-        },
-      );
-      if (result.aborted) {
+      let probe = await this.probe(ytdlp, url, controller.signal);
+      if (!probe.aborted && !probe.info && needsEmbedLookup(probe.stderr)) {
+        const embed = await this.findEmbed(ytdlp, url, controller.signal);
+        // L'erreur d'un lecteur trouvé (privé, géobloqué…) explique mieux que « non pris en charge ».
+        const explains = embed.stderr.length > 0 && !needsEmbedLookup(embed.stderr);
+        if (embed.aborted || embed.info || explains) probe = embed;
+      }
+      if (probe.aborted) {
         throw new AppError(
           'NETWORK',
           'L’analyse a pris trop de temps. Vérifiez votre connexion puis réessayez.',
         );
       }
-      let info: YtInfo | undefined;
-      try {
-        info = JSON.parse(stdout.join('')) as YtInfo;
-      } catch {
-        info = undefined;
-      }
-      if (result.code !== 0 || !info) {
-        const failure = mediaFailure(stderr.slice(-20), this.browserName());
-        this.options.logger?.warn('Analyse impossible', {
-          code: result.code,
-          stderr: stderr.slice(-5),
-        });
+      const { info, json } = probe;
+      if (!info || !json) {
+        const failure = mediaFailure(probe.stderr.slice(-20), this.browserName());
+        this.options.logger?.warn('Analyse impossible', { stderr: probe.stderr.slice(-5) });
         throw new AppError(failure.ipcCode, failure.message);
       }
-      if (info._type !== 'playlist') this.rememberInfo(url, stdout.join(''));
+      // Gardé sous l'adresse de la page : la tâche créée depuis la boîte de choix le retrouve.
+      if (info._type !== 'playlist') {
+        this.rememberInfo(url, { json, ...(probe.referer ? { referer: probe.referer } : {}) });
+      }
       const sizes = await this.probeSizes(formatsWithoutSize(info), controller.signal);
       return normalizeInfo(info, url, sizes);
     } finally {
@@ -183,11 +192,10 @@ export class MediaService {
     await rm(pathFile, { force: true });
 
     const infoFile = join(this.options.workDir, `${job.id}.info.json`);
-    const info = this.freshInfo(input.url);
-    if (info) await writeFile(infoFile, info);
-    const run = (fromInfo: boolean) => {
+    const run = async (known?: KnownInfo) => {
+      if (known) await writeFile(infoFile, known.json);
       const parser = new MediaProgressParser((paths) => context.setOutput({ paths: [...paths] }));
-      return this.options.runner.run({
+      const result = await this.options.runner.run({
         command: ytdlp,
         args: downloadArgs({
           url: input.url,
@@ -199,25 +207,39 @@ export class MediaService {
           pathFile,
           speedLimit: this.options.speedLimit?.() ?? this.options.settings.get().speedLimit,
           browser: this.browser(),
-          ...(fromInfo ? { infoJson: infoFile } : {}),
+          ...(known ? { infoJson: infoFile, referer: known.referer } : {}),
         }),
         parser: (line, stream) => (stream === 'stdout' ? parser.parse(line) : undefined),
         onProgress: context.reportProgress,
         signal: context.signal,
       });
+      if (known) await rm(infoFile, { force: true });
+      return result;
     };
-    let result = await run(info !== undefined);
-    if (info) {
-      await rm(infoFile, { force: true });
-      // Échec = aucun fichier final, quel que soit le code de sortie.
-      if (!result.aborted && !(await this.finalPath(pathFile))) {
-        // Liens de l'analyse expirés ou refusés : nouvel essai depuis la page de la vidéo.
-        this.infos.delete(input.url);
-        this.options.logger?.info('Résultat de l’analyse inutilisable, nouvel essai', {
-          jobId: job.id,
-          stderr: result.stderrTail.slice(-2),
+    // Échec = aucun fichier final, quel que soit le code de sortie.
+    const failed = async (result: { aborted: boolean }) =>
+      !result.aborted && !(await this.finalPath(pathFile));
+
+    const known = this.freshInfo(input.url);
+    let result = await run(known);
+    if (known && (await failed(result))) {
+      // Liens de l'analyse expirés ou refusés : nouvel essai depuis la page de la vidéo.
+      this.infos.delete(input.url);
+      this.options.logger?.info('Résultat de l’analyse inutilisable, nouvel essai', {
+        jobId: job.id,
+        stderr: result.stderrTail.slice(-2),
+      });
+      result = await run();
+    }
+    if ((await failed(result)) && needsEmbedLookup(result.stderrTail)) {
+      // Lecteur tiers intégré, recherché au lancement : ses liens (jetons temporaires) sont frais.
+      const embed = await this.findEmbed(ytdlp, input.url, context.signal);
+      if (embed.aborted) return undefined;
+      if (embed.json) {
+        result = await run({
+          json: embed.json,
+          ...(embed.referer ? { referer: embed.referer } : {}),
         });
-        result = await run(false);
       }
     }
     // Pause ou annulation : les fichiers partiels restent (`.part` et `.aria2`) pour la reprise.
@@ -238,9 +260,70 @@ export class MediaService {
     return { path };
   }
 
-  private rememberInfo(url: string, json: string): void {
+  /** Un appel `yt-dlp -J` ; `info` seulement si yt-dlp a réussi. */
+  private async probe(
+    ytdlp: string,
+    url: string,
+    signal: AbortSignal,
+    referer?: string,
+  ): Promise<Probe> {
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const result = await runProcess(
+      ytdlp,
+      analyzeArgs(url, this.options.cacheDir, this.browser(), referer),
+      { signal, onLine: (line, stream) => (stream === 'stdout' ? stdout : stderr).push(line) },
+    );
+    if (result.aborted) return { aborted: true, stderr };
+    const json = stdout.join('');
+    let info: YtInfo | undefined;
+    try {
+      info = JSON.parse(json) as YtInfo;
+    } catch {
+      info = undefined;
+    }
+    if (result.code !== 0 || !info) return { aborted: false, stderr };
+    return { aborted: false, json, info, stderr, ...(referer ? { referer } : {}) };
+  }
+
+  /**
+   * Vidéo dans un lecteur tiers intégré (`<iframe>`) : lit la page, puis essaie ses lecteurs
+   * avec l'origine de la page en Referer (ce qu'envoie un navigateur). Sans succès, `stderr`
+   * garde de préférence l'erreur d'un lecteur reconnu (privé, géobloqué…).
+   */
+  private async findEmbed(ytdlp: string, pageUrl: string, signal: AbortSignal): Promise<Probe> {
+    let page: Awaited<ReturnType<typeof fetchPage>> = null;
+    try {
+      page = await fetchPage(pageUrl, signal);
+    } catch {
+      page = null;
+    }
+    if (signal.aborted) return { aborted: true, stderr: [] };
+    const candidates = page ? embedCandidates(page.html, page.url) : [];
+    const referer = pageReferer(page?.url ?? pageUrl);
+    const logger = this.options.logger;
+    logger?.info('Lecteur intégré : recherche', {
+      page: new URL(pageUrl).hostname,
+      fetched: page !== null,
+      players: candidates.map((url) => new URL(url).hostname),
+      referer,
+    });
+    let stderr: string[] = [];
+    for (const url of candidates) {
+      const probe = await this.probe(ytdlp, url, signal, referer);
+      if (probe.info) {
+        logger?.info('Lecteur intégré retenu', { player: new URL(url).hostname, referer });
+      }
+      if (probe.aborted || probe.info) return probe;
+      if (stderr.length === 0 || needsEmbedLookup(stderr)) stderr = probe.stderr;
+    }
+    logger?.warn('Aucun lecteur intégré utilisable', { page: new URL(pageUrl).hostname });
+    return { aborted: false, stderr };
+  }
+
+  private rememberInfo(url: string, known: KnownInfo): void {
     this.infos.delete(url);
-    this.infos.set(url, { json, at: Date.now() });
+    this.infos.set(url, { ...known, at: Date.now() });
     // Quelques analyses récentes suffisent (une boîte de choix à la fois).
     while (this.infos.size > INFO_CACHE_MAX) {
       const oldest = this.infos.keys().next().value;
@@ -249,10 +332,10 @@ export class MediaService {
     }
   }
 
-  private freshInfo(url: string): string | undefined {
+  private freshInfo(url: string): KnownInfo | undefined {
     const entry = this.infos.get(url);
     if (!entry || Date.now() - entry.at > INFO_MAX_AGE_MS) return undefined;
-    return entry.json;
+    return { json: entry.json, ...(entry.referer ? { referer: entry.referer } : {}) };
   }
 
   /** Dernière ligne du fichier écrit par `--print-to-file after_move:filepath`. */

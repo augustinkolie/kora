@@ -1,7 +1,7 @@
 // Intégration du module Médias : vrais yt-dlp, FFmpeg et aria2, vraie file des tâches, serveur local.
 import type { Job } from '@app/shared';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -13,9 +13,11 @@ import { JobFiles } from '../src/core/jobs/files';
 import { ProcessRunner } from '../src/core/jobs/process-runner';
 import { JobQueue } from '../src/core/jobs/queue';
 import { JobRepository } from '../src/core/jobs/repository';
+import type { Logger } from '../src/core/logger';
 import { MediaService } from '../src/core/media/service';
 import { SettingsService } from '../src/core/settings';
-import { dashManifest, startMediaServer, testTool } from './helpers/media';
+import { dashManifest, startMediaServer, testMediaPath, testTool } from './helpers/media';
+import { startTestServer } from './helpers/server';
 
 const aria2Path = join(
   __dirname,
@@ -359,6 +361,105 @@ describe('Médias (intégration yt-dlp + FFmpeg + aria2)', () => {
       expect(() => queue.get(id)).toThrow();
       expect(trashed.some((path) => path.endsWith('.part'))).toBe(true);
       expect(readdirSync(downloadDir).filter((name) => name.includes('.part'))).toEqual([]);
+    },
+  );
+
+  it(
+    'lecteur tiers intégré (iframe) : trouvé à l’analyse et au téléchargement, Referer exigé',
+    { timeout: 180_000 },
+    async () => {
+      // Lecteur d'un autre site : sa page exige l'origine de la page qui l'intègre, son flux
+      // l'adresse du lecteur (comme les vrais lecteurs). Toute autre requête est refusée (403).
+      let pageOrigin = '';
+      const refused: string[] = [];
+      const player = await startTestServer({
+        files: {
+          '/embed/42?a=1&b=2': Buffer.from(
+            '<!doctype html><html><head><title>Lecteur</title></head><body><video controls><source src="/media/clip.mp4" type="video/mp4"></video></body></html>',
+          ),
+          '/media/clip.mp4': readFileSync(testMediaPath('av-short.mp4')),
+        },
+        contentTypes: { '/embed/42?a=1&b=2': 'text/html; charset=utf-8' },
+        chunkDelayMs: 0,
+        authorize: (path, headers) => {
+          const ok = path.startsWith('/embed/')
+            ? headers.referer === `${pageOrigin}/`
+            : (headers.referer ?? '').startsWith(player.url('/embed/'));
+          if (!ok) refused.push(path);
+          return ok;
+        },
+      });
+      const site = await startTestServer({
+        files: {
+          '/article.html': Buffer.from(
+            `<!doctype html><html><head><title>Article</title></head><body><h1>Article</h1>` +
+              `<iframe src="https://googleads.g.doubleclick.net/pagead/ads?id=1"></iframe>` +
+              `<iframe width="640" height="360" src='${player.url('/embed/42?a=1&amp;b=2').replace('http:', '')}' allowfullscreen></iframe></body></html>`,
+          ),
+        },
+        contentTypes: { '/article.html': 'text/html; charset=utf-8' },
+      });
+      pageOrigin = new URL(site.url('/')).origin;
+      try {
+        const url = site.url('/article.html');
+        const analysis = await service.analyze(url);
+        if (analysis.kind !== 'video') throw new Error('vidéo attendue');
+        expect(analysis.url).toBe(url);
+        expect(analysis.video.length + analysis.audio.length).toBeGreaterThan(0);
+
+        const download = async (media: MediaService, title: string) => {
+          const { jobIds } = await media.add({
+            items: [{ url, title }],
+            dir: join(downloadDir, title),
+            choice: { kind: 'video', height: 720 },
+          });
+          const id = jobIds[0] as string;
+          await waitFor(() => ['completed', 'failed'].includes(statusOf(id)), 120_000);
+          const job = queue.get(id);
+          expect(job.error).toBeUndefined();
+          const path = job.output?.path ?? '';
+          expect(existsSync(path)).toBe(true);
+          expect(probe(path).map((stream) => stream.codec_type)).toEqual(['video', 'audio']);
+        };
+        // Depuis la boîte de choix : résultat de l'analyse réutilisé.
+        await download(service, 'analyse');
+        // Sans analyse préalable (relance après redémarrage) : lecteur recherché au lancement.
+        const logged: { message: string; data?: unknown }[] = [];
+        const record = (message: string, data?: unknown) => logged.push({ message, data });
+        const logger: Logger = {
+          debug: record,
+          info: record,
+          warn: record,
+          error: record,
+          child: () => logger,
+        };
+        const fresh = new MediaService({
+          queue,
+          settings: new SettingsService(db),
+          runner: new ProcessRunner(),
+          binaries,
+          aria2Path,
+          cacheDir: join(dir, 'cache', 'yt-dlp'),
+          workDir: join(dir, 'media'),
+          system: { notifyCompleted: () => {} },
+          logger,
+        });
+        queue.register('media', fresh.executor);
+        await download(fresh, 'lancement');
+        expect(logged.find((entry) => entry.message === 'Lecteur intégré retenu')?.data).toEqual({
+          player: '127.0.0.1',
+          referer: `${pageOrigin}/`,
+        });
+        // Les en-têtes du lecteur ont suivi jusqu'à aria2 : le flux n'a jamais été refusé.
+        expect(refused.filter((path) => path.startsWith('/media/'))).toEqual([]);
+        expect(
+          player.requestedPaths.filter((path) => path === '/media/clip.mp4').length,
+        ).toBeGreaterThan(0);
+        expect(site.requestedPaths.some((path) => path.includes('doubleclick'))).toBe(false);
+      } finally {
+        await player.close();
+        await site.close();
+      }
     },
   );
 

@@ -17,11 +17,17 @@ const OUTPUT_TEMPLATE = '%(title).150B [%(id)s].%(ext)s';
 
 /**
  * Options communes : aucune configuration de l'utilisateur lue, sortie stable et en UTF-8 ;
- * session du navigateur seulement si l'utilisateur l'a choisie.
+ * session du navigateur seulement si l'utilisateur l'a choisie ; Referer de la page qui intègre
+ * le lecteur (lecteur tiers dans une `<iframe>`).
  */
-function baseArgs(cacheDir: string, browser: CookieBrowser | null): string[] {
+function baseArgs(
+  cacheDir: string,
+  browser: CookieBrowser | null,
+  referer: string | undefined,
+): string[] {
   return [
     ...(browser ? ['--cookies-from-browser', browser] : []),
+    ...(referer ? ['--add-header', `Referer:${referer}`] : []),
     '--ignore-config',
     '--no-warnings',
     '--encoding',
@@ -41,9 +47,10 @@ export function analyzeArgs(
   url: string,
   cacheDir: string,
   browser: CookieBrowser | null = null,
+  referer?: string,
 ): string[] {
   return [
-    ...baseArgs(cacheDir, browser),
+    ...baseArgs(cacheDir, browser, referer),
     '-J',
     '--flat-playlist',
     '--playlist-items',
@@ -89,6 +96,8 @@ export interface DownloadArgsOptions {
    * les flux sont téléchargés directement.
    */
   infoJson?: string;
+  /** Page qui intègre le lecteur, quand la vidéo vient d'un lecteur tiers. */
+  referer?: string;
 }
 
 /**
@@ -108,7 +117,7 @@ export function downloadArgs(options: DownloadArgsOptions): string[] {
     ...(options.speedLimit > 0 ? [`--max-overall-download-limit=${options.speedLimit}`] : []),
   ];
   return [
-    ...baseArgs(options.cacheDir, options.browser ?? null),
+    ...baseArgs(options.cacheDir, options.browser ?? null, options.referer),
     '--newline',
     '--no-playlist',
     '--max-downloads',

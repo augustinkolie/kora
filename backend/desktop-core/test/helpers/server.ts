@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 
 /** Contenu servi : un tampon, ou un contenu généré à la volée (fichiers de plusieurs Go). */
@@ -50,6 +50,8 @@ export interface TestServerOptions {
   chunkDelayMs?: number;
   /** Type MIME par chemin (manifestes DASH, flux RSS) ; sinon `application/octet-stream`. */
   contentTypes?: Record<string, string>;
+  /** Refus (403) d'une requête selon ses en-têtes : lecteur qui vérifie le Referer. */
+  authorize?: (path: string, headers: IncomingHttpHeaders) => boolean;
 }
 
 /**
@@ -62,6 +64,7 @@ export async function startTestServer({
   chunkSize = 16 * 1024,
   chunkDelayMs = 10,
   contentTypes = {},
+  authorize,
 }: TestServerOptions): Promise<TestServer> {
   const sockets = new Set<Socket>();
   const requestedStarts: number[] = [];
@@ -77,6 +80,10 @@ export async function startTestServer({
 
   const server: Server = createServer((req, res) => {
     requestedPaths.push(req.url ?? '');
+    if (authorize && !authorize(req.url ?? '', req.headers)) {
+      res.writeHead(403).end();
+      return;
+    }
     const body = bodyFor(req.url ?? '');
     if (!body) {
       res.writeHead(404).end();

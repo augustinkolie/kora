@@ -2,7 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { analyzeArgs, downloadArgs } from '../src/core/media/args';
 import {
+  FORMAT_SORT,
   formatsWithoutSize,
   normalizeInfo,
   type YtFormat,
@@ -166,5 +168,26 @@ describe('normalizeInfo', () => {
     if (analysis.kind !== 'playlist') throw new Error('playlist attendue');
     expect(analysis.entries).toHaveLength(1000);
     expect(analysis.truncated).toBe(true);
+  });
+});
+
+describe('FORMAT_SORT', () => {
+  it('H.264 et AAC préférés à définition égale, à l’analyse comme au téléchargement', () => {
+    // Vérifié avec yt-dlp 2026.10.21 sur une vidéo YouTube : sans ce tri, 720p en AV1 et 1080p
+    // en VP9 (illisibles par le Lecteur multimédia de Windows) ; avec, H.264 + AAC.
+    expect(FORMAT_SORT).toBe('res,vcodec:h264,acodec:aac,ext:mp4:m4a');
+    const sortOf = (args: string[]) => args[args.indexOf('-S') + 1];
+    expect(sortOf(analyzeArgs('https://exemple.org/v', 'cache'))).toBe(FORMAT_SORT);
+    const download = downloadArgs({
+      url: 'https://exemple.org/v',
+      choice: { kind: 'video', height: 720 },
+      dir: 'videos',
+      cacheDir: 'cache',
+      aria2Path: 'aria2c',
+      ffmpegDir: 'ffmpeg',
+      pathFile: 'chemin.txt',
+      speedLimit: 0,
+    });
+    expect(sortOf(download)).toBe(FORMAT_SORT);
   });
 });

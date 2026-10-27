@@ -42,10 +42,12 @@ export interface YtInfo extends YtFormat {
 }
 
 /**
- * Tri des formats, identique à l'analyse et au téléchargement : définition d'abord, puis MP4 /
- * M4A à définition égale (lecture sur tous les téléphones, fusion sans réencodage).
+ * Tri des formats, identique à l'analyse et au téléchargement : définition d'abord, puis à
+ * définition égale vidéo H.264 et son AAC dans du MP4 / M4A — lisibles partout (Lecteur Windows,
+ * téléphones, téléviseurs) sans réencodage. Sans ce tri, YouTube donne de l'AV1 ou du VP9, que le
+ * Lecteur multimédia de Windows ne lit pas sans extension (voir DECISIONS).
  */
-export const FORMAT_SORT = 'res,ext:mp4:m4a';
+export const FORMAT_SORT = 'res,vcodec:h264,acodec:aac,ext:mp4:m4a';
 
 const AUDIO_EXTENSIONS = new Set(['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac']);
 

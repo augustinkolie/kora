@@ -36,6 +36,8 @@ export const fr = {
   overlayHint:
     'Affiche « Télécharger avec {name} » au survol des vidéos, sur tous les sites. Le navigateur vous demande une fois l’autorisation.',
   overlayDenied: 'Autorisation refusée : le bouton reste désactivé.',
+  overlayReload:
+    'Le navigateur utilise une ancienne version de l’extension : rechargez-la depuis la page des extensions, puis réessayez.',
   overlayButton: 'Télécharger avec {name}',
   overlaySentMedia: 'Envoyé : choisissez la qualité dans {name}',
   overlaySentDownload: 'Envoyé : confirmez dans {name}',
@@ -80,6 +82,8 @@ export const en: Record<MessageKey, string> = {
   overlayHint:
     'Shows “Download with {name}” when you hover over videos, on every site. The browser asks for permission once.',
   overlayDenied: 'Permission refused: the button stays off.',
+  overlayReload:
+    'The browser is using an older version of the extension: reload it from the extensions page, then try again.',
   overlayButton: 'Download with {name}',
   overlaySentMedia: 'Sent: choose the quality in {name}',
   overlaySentDownload: 'Sent: confirm in {name}',

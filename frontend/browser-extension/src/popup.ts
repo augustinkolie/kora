@@ -219,12 +219,18 @@ async function renderMain(pairing: Pairing): Promise<void> {
   toggle.addEventListener('change', () => {
     void (async () => {
       toggle.disabled = true;
-      if (toggle.checked) {
-        const granted = await enableOverlay();
-        toggle.checked = granted;
-        if (!granted) show(overlayStatus, msg('overlayDenied'), 'danger');
-      } else {
-        await disableOverlay();
+      try {
+        if (toggle.checked) {
+          const granted = await enableOverlay();
+          toggle.checked = granted;
+          if (!granted) show(overlayStatus, msg('overlayDenied'), 'danger');
+        } else {
+          await disableOverlay();
+        }
+      } catch {
+        // Autorisation absente du manifeste chargé (extension reconstruite sans être rechargée).
+        toggle.checked = await overlayEnabled();
+        show(overlayStatus, msg('overlayReload'), 'danger');
       }
       toggle.disabled = false;
     })();

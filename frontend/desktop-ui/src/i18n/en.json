@@ -624,5 +624,22 @@
       "newKeyHint": "It was also sent to you by email. The old key no longer works.",
       "error": "Recovery failed"
     }
+  },
+  "progressWindow": {
+    "loading": "Loading…",
+    "progress": "Download progress",
+    "percent": "Progress",
+    "downloaded": "Downloaded",
+    "speed": "Speed",
+    "remaining": "Time left",
+    "received": "{{done}} of {{total}}",
+    "pause": "Pause",
+    "resume": "Resume",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "openFile": "Open",
+    "openFolder": "Open folder",
+    "close": "Close",
+    "hint": "Closing this window does not stop the download: it stays visible in {{name}}."
   }
 }

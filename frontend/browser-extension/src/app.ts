@@ -2,7 +2,9 @@
 import {
   EXTENSION_API,
   EXTENSION_PORT,
+  type DownloadRequest,
   type IncomingTarget,
+  type QuickOptions,
   type SendKind,
 } from '@app/shared/extension-values';
 
@@ -11,9 +13,13 @@ export interface Pairing {
   code: string;
 }
 
-/** Résultat d'un appel : réussite, application fermée, code refusé, autre erreur. */
+/**
+ * Résultat d'un appel : réussite, application fermée, code refusé, autre erreur (avec le message
+ * de l'application quand elle en donne un, en français).
+ */
 export type AppResult<T> =
-  { ok: true; value: T } | { ok: false; reason: 'offline' | 'unpaired' | 'failed' };
+  | { ok: true; value: T }
+  | { ok: false; reason: 'offline' | 'unpaired' | 'failed'; message?: string };
 
 /** Port de l'application : fixe (§12), sauf réglage enregistré (tests de bout en bout). */
 export async function storedPort(): Promise<number> {
@@ -57,8 +63,31 @@ async function call<T>(
     return { ok: false, reason: 'offline' };
   }
   if (response.status === 401) return { ok: false, reason: 'unpaired' };
-  if (!response.ok) return { ok: false, reason: 'failed' };
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: unknown } | null;
+    return {
+      ok: false,
+      reason: 'failed',
+      ...(typeof body?.message === 'string' ? { message: body.message } : {}),
+    };
+  }
   return { ok: true, value: (await response.json()) as T };
+}
+
+/** Qualités proposées pour une vidéo (bouton sur les vidéos). */
+export function analyzeInApp(pairing: Pairing, url: string): Promise<AppResult<QuickOptions>> {
+  return call(pairing, '/analyze', { method: 'POST', body: { url } });
+}
+
+/** Qualité choisie : l'application lance le téléchargement et ouvre sa fenêtre de progression. */
+export function downloadInApp(
+  pairing: Pairing,
+  request: DownloadRequest,
+): Promise<AppResult<{ jobId: string }>> {
+  return call(pairing, '/download', {
+    method: 'POST',
+    body: { ...request, ...(request.title ? { title: request.title.slice(0, 500) } : {}) },
+  });
 }
 
 /** Vérifie le code auprès de l'application. */

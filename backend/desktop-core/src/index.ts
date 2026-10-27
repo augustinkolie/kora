@@ -7,6 +7,11 @@ import {
   ipcContract,
   windowBackground,
   type IncomingLink,
+  type QuickOptions,
+  type DownloadCategory,
+  categoryOf,
+  fileNameFromUrl,
+  incomingTarget,
   type ResolvedTheme,
   type ThemePreference,
 } from '@app/shared';
@@ -58,7 +63,8 @@ import { createHandlers } from './ipc/handlers';
 import { createRouter, DROP_CHANNEL, EVENT_PREFIX, INVOKE_PREFIX } from './ipc/router';
 import { handleMediaProtocol, registerMediaScheme } from './media-protocol';
 import { createSystemApi } from './system-api';
-import { createMainWindow, isUiUrl, type UiSource } from './window';
+import { createMainWindow, createProgressWindow, isUiUrl, type UiSource } from './window';
+import { AppError } from './core/errors';
 
 const startedAt = performance.now();
 
@@ -175,15 +181,22 @@ function main(): void {
     });
     const ui = resolveUi();
 
+    // Fenêtres de progression des téléchargements lancés depuis le navigateur (une par tâche).
+    const progressWindows = new Map<string, BrowserWindow>();
+    // Événements envoyés à toutes les fenêtres de l'interface (principale et progression).
     const emit = createEventEmitter((event, payload) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send(`${EVENT_PREFIX}${event}`, payload);
+      for (const target of [mainWindow, ...progressWindows.values()]) {
+        if (target && !target.isDestroyed()) {
+          target.webContents.send(`${EVENT_PREFIX}${event}`, payload);
+        }
       }
     }, log.child('events'));
     const progress = new ProgressBatcher((batch) => emit('jobs:progress', batch));
 
     const updateBatchMode = () => {
-      const visible = Boolean(mainWindow?.isVisible() && !mainWindow.isMinimized());
+      const shown = (target: BrowserWindow | undefined) =>
+        Boolean(target && !target.isDestroyed() && target.isVisible() && !target.isMinimized());
+      const visible = shown(mainWindow) || [...progressWindows.values()].some(shown);
       const modest = resolveModestMode(settings.get().modestMode, modestHardware);
       progress.setMode(batchModeFor({ visible, modest }));
     };
@@ -261,8 +274,69 @@ function main(): void {
         bringToFront();
       },
       onChange: (state) => emit('extension:state', state),
+      // Bouton sur les vidéos : qualités proposées, puis tâche et fenêtre de progression.
+      onAnalyze: async (url): Promise<QuickOptions> => {
+        if (url.startsWith('magnet:')) return { kind: 'open', title: url };
+        if (incomingTarget(url) === 'downloads')
+          return { kind: 'file', name: fileNameFromUrl(url) ?? url };
+        const analysis = await media.analyze(url);
+        if (analysis.kind === 'playlist') return { kind: 'open', title: analysis.title };
+        return {
+          kind: 'video',
+          title: analysis.title,
+          site: analysis.site,
+          duration: analysis.duration,
+          video: analysis.video.map(({ height, size, ext }) => ({ height, size, ext })),
+          audio: analysis.audio,
+        };
+      },
+      onDownload: async ({ url, title, choice }) => {
+        const current = settings.get();
+        const dirFor = (category: DownloadCategory) =>
+          current.categoryDirs[category] ?? current.downloadDir ?? downloads.defaultDir();
+        const { jobIds } =
+          choice.kind === 'file'
+            ? await downloads.add({
+                urls: [url],
+                dir: dirFor(categoryOf(fileNameFromUrl(url) ?? '')),
+                segments: current.segments,
+              })
+            : await media.add({
+                items: [{ url, title: title ?? url }],
+                dir: dirFor(choice.kind === 'audio' ? 'audio' : 'video'),
+                choice,
+              });
+        const jobId = jobIds[0];
+        if (!jobId) throw new AppError('INTERNAL', 'Téléchargement non créé.');
+        openProgressWindow(jobId);
+        return { jobId };
+      },
       logger: log.child('extension'),
     });
+    function openProgressWindow(jobId: string): void {
+      const existing = progressWindows.get(jobId);
+      if (existing && !existing.isDestroyed()) {
+        existing.show();
+        existing.focus();
+        return;
+      }
+      const window = createProgressWindow({
+        ui,
+        preload: join(__dirname, 'preload.cjs'),
+        theme: resolveTheme(settings.get().theme),
+        logger: log.child('window'),
+        jobId,
+      });
+      progressWindows.set(jobId, window);
+      window.on('show', updateBatchMode);
+      window.on('hide', updateBatchMode);
+      window.on('minimize', updateBatchMode);
+      window.on('restore', updateBatchMode);
+      window.on('closed', () => {
+        progressWindows.delete(jobId);
+        updateBatchMode();
+      });
+    }
     extensionBridge = bridge;
     void bridge.start();
     const extension = {

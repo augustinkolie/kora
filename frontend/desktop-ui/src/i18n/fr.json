@@ -624,5 +624,22 @@
       "newKeyHint": "Elle vous a aussi été envoyée par e-mail. L’ancienne clé ne fonctionne plus.",
       "error": "Récupération impossible"
     }
+  },
+  "progressWindow": {
+    "loading": "Chargement…",
+    "progress": "Progression du téléchargement",
+    "percent": "Progression",
+    "downloaded": "Téléchargé",
+    "speed": "Vitesse",
+    "remaining": "Temps restant",
+    "received": "{{done}} sur {{total}}",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "openFile": "Ouvrir",
+    "openFolder": "Ouvrir le dossier",
+    "close": "Fermer",
+    "hint": "Fermer cette fenêtre n’arrête pas le téléchargement : il reste visible dans {{name}}."
   }
 }

@@ -1,6 +1,6 @@
 // Pont avec l'extension : seule l'extension associée peut envoyer un lien ; un site ne peut ni
 // le découvrir ni le piloter.
-import type { ExtensionState, IncomingLink } from '@app/shared';
+import type { DownloadRequest, ExtensionState, IncomingLink } from '@app/shared';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
@@ -8,12 +8,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ExtensionBridge } from '../src/core/extension/bridge';
+import { AppError } from '../src/core/errors';
 
 let dir: string;
 let bridge: ExtensionBridge;
 let links: IncomingLink[];
 let states: ExtensionState[];
 let port: number;
+let downloads: DownloadRequest[];
 
 /** Port libre de la machine. */
 function freePort(): Promise<number> {
@@ -63,12 +65,29 @@ beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'bridge-test-'));
   links = [];
   states = [];
+  downloads = [];
   port = await freePort();
   bridge = new ExtensionBridge({
     port,
     codeFile: join(dir, 'extension-token'),
     onLink: (link) => links.push(link),
     onChange: (state) => states.push(state),
+    onAnalyze: async (url) => {
+      if (url.includes('absente'))
+        throw new AppError('NOT_FOUND', 'Aucune vidéo trouvée dans cette page.');
+      return {
+        kind: 'video',
+        title: 'Clip',
+        site: 'test',
+        duration: 4,
+        video: [{ height: 720, size: 1000, ext: 'mp4' }],
+        audio: [{ format: 'mp3', size: 100 }],
+      };
+    },
+    onDownload: async (request) => {
+      downloads.push(request);
+      return { jobId: 'job_1' };
+    },
     appVersion: '0.1.0',
     appId: 'app-test',
   });
@@ -184,5 +203,35 @@ describe('ExtensionBridge', () => {
     await other.start();
     expect(other.state().running).toBe(false);
     expect(states.at(-1)?.running).toBe(false);
+  });
+
+  it('bouton sur les vidéos : qualités proposées, téléchargement lancé, erreurs de l’app transmises', async () => {
+    const post = (path: string, body: object, headers: Record<string, string> = auth()) =>
+      call('POST', path, { body: JSON.stringify(body), headers });
+    expect(await post('/v1/analyze', { url: 'https://exemple.org/clip' })).toMatchObject({
+      status: 200,
+      json: { kind: 'video', title: 'Clip', video: [{ height: 720 }] },
+    });
+    expect(await post('/v1/analyze', { url: 'https://exemple.org/absente' })).toMatchObject({
+      status: 422,
+      json: { error: 'NOT_FOUND', message: 'Aucune vidéo trouvée dans cette page.' },
+    });
+    const request = {
+      url: 'https://exemple.org/clip',
+      title: 'Clip',
+      choice: { kind: 'video', height: 720 },
+    };
+    expect(await post('/v1/download', request)).toMatchObject({
+      status: 201,
+      json: { jobId: 'job_1' },
+    });
+    expect(downloads).toEqual([request]);
+    // Choix inconnu, page web ou code absent : rien n'est lancé.
+    expect((await post('/v1/download', { ...request, choice: { kind: 'tout' } })).status).toBe(400);
+    expect((await post('/v1/download', request, {})).status).toBe(401);
+    expect(
+      (await post('/v1/download', request, { ...auth(), Origin: 'https://site.example' })).status,
+    ).toBe(403);
+    expect(downloads).toHaveLength(1);
   });
 });

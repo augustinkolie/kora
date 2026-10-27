@@ -1,7 +1,7 @@
 import '@app/design-system/fonts.css';
 import '@app/design-system/tokens.css';
 import '@app/design-system/base.css';
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { initI18n } from './i18n';
@@ -12,6 +12,36 @@ import { useIncoming } from './stores/incoming';
 import { useJobsStore } from './stores/jobs';
 import { useLicense } from './stores/license';
 import { useSettings } from './stores/settings';
+
+/** Petite fenêtre de progression (téléchargement lancé depuis le navigateur), chargée à part. */
+const ProgressWindow = lazy(() =>
+  import('./progress/ProgressWindow').then((module) => ({ default: module.ProgressWindow })),
+);
+
+async function startProgressWindow(jobId: string) {
+  await useSettings
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Chargement des réglages impossible', error);
+    });
+  initI18n(useSettings.getState().settings.language);
+  useJobsStore
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Chargement des tâches impossible', error);
+    });
+  const root = document.getElementById('root');
+  if (!root) throw new Error('#root introuvable');
+  createRoot(root).render(
+    <StrictMode>
+      <Suspense fallback={null}>
+        <ProgressWindow jobId={jobId} />
+      </Suspense>
+    </StrictMode>,
+  );
+}
 
 async function start() {
   // Les réglages (langue, thème) sont chargés avant le premier rendu : pas de clignotement.
@@ -69,4 +99,5 @@ async function start() {
   );
 }
 
-void start();
+const progressRoute = /^#\/progress\/([^/?#]+)$/.exec(window.location.hash);
+void (progressRoute?.[1] ? startProgressWindow(decodeURIComponent(progressRoute[1])) : start());

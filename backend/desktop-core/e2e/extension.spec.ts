@@ -190,8 +190,8 @@ test('une page web ne peut pas piloter l’application', async () => {
   await site.close();
 });
 
-test('bouton sur les vidéos : absent par défaut ; activé dans le popup, un clic ouvre le choix de qualité', async () => {
-  test.setTimeout(120_000);
+test('bouton sur les vidéos : qualités au clic, téléchargement suivi dans une petite fenêtre', async () => {
+  test.setTimeout(180_000);
   const overlayButton = (target: Page) =>
     target.getByRole('button', { name: `Télécharger avec ${name}` });
   // Boîte laissée ouverte par le test précédent (lien de fichier).
@@ -233,18 +233,59 @@ test('bouton sur les vidéos : absent par défaut ; activé dans le popup, un cl
 
     const video = await context.newPage();
     await video.goto(server.url('/regarder.html'));
-    await video.locator('video').hover();
+    const player = video.locator('video');
+    await player.hover();
     const button = overlayButton(video);
     await expect(button).toBeVisible();
+    // Bouton en haut à gauche de la vidéo, loin des commandes du lecteur à droite.
+    const [buttonBox, playerBox] = [await button.boundingBox(), await player.boundingBox()];
+    expect(buttonBox && playerBox && buttonBox.x - playerBox.x).toBeLessThan(40);
+
+    // Un clic simulé par la page ne fait rien (seuls les clics réels comptent).
+    await video.evaluate(() => {
+      const shadowHost = [...document.documentElement.children].find((node) => node.shadowRoot);
+      shadowHost?.shadowRoot?.querySelector<HTMLButtonElement>('.button')?.click();
+    });
+    await expect(video.getByRole('menu')).toBeHidden();
+
+    // Vrai clic : qualités de l'application (taille estimée), puis 720p.
     await button.click();
-    // Le bouton annonce l'envoi (son nom change le temps du message).
+    const quality = video.getByRole('menuitem', { name: /^720p · MP4/ });
+    await expect(quality).toBeVisible({ timeout: 45_000 });
+    await expect(video.getByRole('menuitem', { name: /^360p · MP4/ })).toBeVisible();
+    await expect(video.getByRole('menuitem', { name: /^Son seul · MP3/ })).toBeVisible();
+    const progressWindow = app.waitForEvent('window');
+    await quality.click();
     await expect(
-      video.getByRole('button', { name: `Envoyé : choisissez la qualité dans ${name}` }),
+      video.getByText(`Téléchargement lancé : suivez-le dans la fenêtre de ${name}.`),
     ).toBeVisible();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible({ timeout: 45_000 });
-    await expect(dialog.getByRole('radio', { name: /720p/ })).toBeChecked();
-    await dialog.getByRole('button', { name: 'Annuler' }).click();
+
+    // Petite fenêtre de l'application : progression, puis fin et boutons d'ouverture.
+    const progress = await progressWindow;
+    await expect(progress.getByRole('heading', { name: 'clip' })).toBeVisible();
+    for (const label of ['Progression', 'Téléchargé', 'Vitesse', 'Temps restant']) {
+      await expect(progress.getByText(label, { exact: true })).toBeVisible();
+    }
+    await expect(progress.getByText('Terminée')).toBeVisible({ timeout: 90_000 });
+    await expect(progress.locator('[data-stat="percent"]')).toHaveText(/100/);
+    await expect(progress.getByRole('button', { name: 'Ouvrir le dossier' })).toBeVisible();
+    const jobs = await bridgeInvoke<{ title: string; status: string }[]>(page, 'jobs:list', {
+      module: 'media',
+    });
+    expect(jobs).toEqual([expect.objectContaining({ title: 'clip', status: 'completed' })]);
+    // Fermer la petite fenêtre ne touche pas au téléchargement (visible dans l'application).
+    await progress.getByRole('button', { name: 'Fermer' }).click();
+    await expect.poll(() => app.windows().length).toBe(1);
+
+    // « × » : bouton masqué sur cette vidéo.
+    await player.hover();
+    await expect(button).toBeVisible();
+    await video.getByRole('button', { name: 'Masquer sur cette vidéo' }).click();
+    await expect(button).toBeHidden();
+    await video.mouse.move(5, 5);
+    await player.hover();
+    await video.waitForTimeout(500);
+    await expect(button).toBeHidden();
 
     // Désactivé : le script n'est plus enregistré.
     await toggle.uncheck();

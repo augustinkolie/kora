@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { isSendableUrl, sendKinds } from './extension-values.ts';
+import {
+  isSendableUrl,
+  sendKinds,
+  type DownloadRequest,
+  type QuickOptions,
+} from './extension-values.ts';
+import { audioFormats } from './media-values.ts';
 
 export * from './extension-values.ts';
 
@@ -9,6 +15,46 @@ export const sendRequestSchema = z
     url: z.string().refine(isSendableUrl, 'Adresse non prise en charge'),
     kind: z.enum(sendKinds),
     title: z.string().max(300).optional(),
+  })
+  .strict();
+
+/** Corps de `POST /v1/analyze`. */
+export const analyzeRequestSchema = z
+  .object({ url: z.string().refine(isSendableUrl, 'Adresse non prise en charge') })
+  .strict();
+
+const sizeSchema = z.number().nonnegative().nullable();
+
+/** Réponse de `POST /v1/analyze` (types dans extension-values.ts, sans zod, pour l'extension). */
+export const quickOptionsSchema: z.ZodType<QuickOptions> = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('video'),
+    title: z.string(),
+    site: z.string(),
+    duration: z.number().nonnegative().nullable(),
+    video: z.array(
+      z.object({
+        height: z.number().int().positive().nullable(),
+        size: sizeSchema,
+        ext: z.string(),
+      }),
+    ),
+    audio: z.array(z.object({ format: z.enum(audioFormats), size: sizeSchema })),
+  }),
+  z.object({ kind: z.literal('file'), name: z.string() }),
+  z.object({ kind: z.literal('open'), title: z.string() }),
+]);
+
+/** Corps de `POST /v1/download` : qualité choisie dans le menu du bouton. */
+export const downloadRequestSchema: z.ZodType<DownloadRequest> = z
+  .object({
+    url: z.string().refine(isSendableUrl, 'Adresse non prise en charge'),
+    title: z.string().min(1).max(500).optional(),
+    choice: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('video'), height: z.number().int().min(1).max(8640).nullable() }),
+      z.object({ kind: z.literal('audio'), format: z.enum(audioFormats) }),
+      z.object({ kind: z.literal('file') }),
+    ]),
   })
   .strict();
 

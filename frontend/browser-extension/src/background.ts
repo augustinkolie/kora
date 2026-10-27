@@ -1,7 +1,7 @@
 // Service d'arrière-plan : menus contextuels « Envoyer … » (page, lien, vidéo ou son).
 // Le résultat s'affiche sur l'icône de l'extension (✓ envoyé, ! problème) et dans son infobulle.
-import type { SendKind } from '@app/shared/extension-values';
-import { readPairing, sendToApp } from './app';
+import type { QuickChoice, SendKind } from '@app/shared/extension-values';
+import { analyzeInApp, downloadInApp, readPairing, sendToApp, type AppResult } from './app';
 import { syncOverlayScript } from './overlay-control';
 import type { MessageKey } from './messages';
 
@@ -11,16 +11,38 @@ const msg = (key: MessageKey) => chrome.i18n.getMessage(key);
 chrome.runtime.onStartup.addListener(() => void syncOverlayScript());
 chrome.permissions.onRemoved.addListener(() => void syncOverlayScript());
 
-/** Envoi demandé par le bouton d'une vidéo (script de contenu). */
-chrome.runtime.onMessage.addListener((message: unknown, _sender, respond) => {
-  const request = message as { type?: string; url?: string; kind?: SendKind; title?: string };
-  if (request.type !== 'send' || !request.url || !request.kind) return false;
-  const { url, kind, title } = request;
+/**
+ * Demandes du bouton sur les vidéos (script de contenu) : analyse, téléchargement, ou ouverture
+ * dans l'application. Seul l'arrière-plan connaît le code d'association.
+ */
+type OverlayRequest =
+  | { type: 'analyze'; url: string; title?: string }
+  | { type: 'download'; url: string; title?: string; choice: QuickChoice }
+  | { type: 'send'; url: string; kind: SendKind; title?: string };
+
+chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
+  // Uniquement nos propres scripts (jamais une autre extension).
+  if (sender.id !== chrome.runtime.id) return false;
+  const request = message as Partial<OverlayRequest>;
+  if (!request.type || typeof request.url !== 'string') return false;
   void (async () => {
     const pairing = await readPairing();
-    if (!pairing) return respond({ ok: false, reason: 'unpaired' });
-    const result = await sendToApp(pairing, { url, kind, ...(title ? { title } : {}) });
-    respond(result.ok ? { ok: true, target: result.value.target } : result);
+    if (!pairing) return respond({ ok: false, reason: 'unpaired' } satisfies AppResult<never>);
+    const req = request as OverlayRequest;
+    const { title } = req;
+    if (req.type === 'analyze') return respond(await analyzeInApp(pairing, req.url));
+    if (req.type === 'download') {
+      return respond(
+        await downloadInApp(pairing, {
+          url: req.url,
+          choice: req.choice,
+          ...(title ? { title } : {}),
+        }),
+      );
+    }
+    return respond(
+      await sendToApp(pairing, { url: req.url, kind: req.kind, ...(title ? { title } : {}) }),
+    );
   })();
   // Réponse asynchrone.
   return true;

@@ -1,4 +1,5 @@
 import { CROCKFORD } from './license-values.ts';
+import type { AudioFormat } from './media-values.ts';
 
 /**
  * Pont entre l'extension navigateur et l'application (§12), sans dépendance : utilisé par le cœur
@@ -23,6 +24,35 @@ export interface SendRequest {
 
 /** Module de l'application qui reçoit un lien. */
 export type IncomingTarget = 'downloads' | 'media';
+
+/**
+ * Réponse de `POST /v1/analyze` (bouton sur les vidéos) : qualités d'une vidéo, fichier direct,
+ * ou lien à ouvrir dans l'application (playlist, magnet).
+ */
+export type QuickOptions =
+  | {
+      kind: 'video';
+      title: string;
+      site: string;
+      duration: number | null;
+      /** De la meilleure à la moins bonne ; `height` nulle : une seule qualité, « la meilleure ». */
+      video: { height: number | null; size: number | null; ext: string }[];
+      audio: { format: AudioFormat; size: number | null }[];
+    }
+  | { kind: 'file'; name: string }
+  | { kind: 'open'; title: string };
+
+/** Choix envoyé par `POST /v1/download`. */
+export type QuickChoice =
+  | { kind: 'video'; height: number | null }
+  | { kind: 'audio'; format: AudioFormat }
+  | { kind: 'file' };
+
+export interface DownloadRequest {
+  url: string;
+  title?: string;
+  choice: QuickChoice;
+}
 
 const TOKEN_GROUPS = 5;
 const GROUP_LENGTH = 4;

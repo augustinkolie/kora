@@ -1,54 +1,174 @@
 /* Bouton affiché sur les vidéos (Shadow DOM) : tokens du design system, aplats, aucun dégradé. */
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--accent-hover);
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  box-shadow: 0 1px 2px var(--shadow);
-  color: var(--accent-text);
-  font: 600 13px/1.2 var(--font-ui);
-  white-space: nowrap;
-  cursor: pointer;
-  pointer-events: auto;
-  opacity: 0;
-  transform: translateY(-4px);
-  transition:
-    opacity var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.button[data-visible='true'] {
-  opacity: 1;
-  transform: none;
-}
-
-.button[data-tone='success'] {
-  border-color: var(--success);
-  background: var(--success);
-}
-
-.button[data-tone='danger'] {
-  border-color: var(--danger);
-  background: var(--danger);
-  color: var(--danger-text);
-}
-
-.button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 .icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   fill: none;
   stroke: currentcolor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.group {
+  display: inline-flex;
+  position: relative;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font: 400 13px/1.3 var(--font-ui);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out),
+    visibility 0s linear var(--duration-fast);
+  pointer-events: none;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 36px;
+  height: 36px;
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--accent-hover);
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: 0 1px 2px var(--shadow);
+  color: var(--accent-text);
+  font: 600 13px/1 var(--font-ui);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Libellé seulement au survol ou au clavier : la vidéo reste dégagée. */
+.label {
+  display: none;
+  padding-right: var(--space-1);
+}
+
+.dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 7px;
+  padding: 0;
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+}
+
+.menu {
+  position: absolute;
+  top: 44px;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 300px;
+  max-height: 320px;
+  overflow: auto;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: 0 2px 4px var(--shadow);
+  color: var(--text);
+}
+
+.menuTitle {
+  margin: 0 0 var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 34px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font: 600 13px/1.2 var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemDetail {
+  color: var(--text-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.message {
+  margin: 0;
+  padding: var(--space-2);
+}
+
+/* États */
+
+.button:focus-visible,
+.dismiss:focus-visible,
+.item:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.dismiss:focus-visible {
+  opacity: 1;
+}
+
+.item:hover {
+  background: var(--surface-3);
+}
+
+.menu[hidden] {
+  display: none;
+}
+
+.message[data-tone='danger'] {
+  border-left: 3px solid var(--danger);
+}
+
+.message[data-tone='success'] {
+  border-left: 3px solid var(--success);
+}
+
+.group[data-visible='true'] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+  pointer-events: auto;
+}
+
+.group:hover .dismiss {
+  opacity: 1;
+}
+
+.dismiss .icon {
+  width: 12px;
+  height: 12px;
+}
+
+.button:hover .label,
+.button:focus-visible .label,
+.button[aria-expanded='true'] .label {
+  display: inline;
 }

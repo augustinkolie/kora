@@ -1,14 +1,19 @@
 import {
+  analyzeRequestSchema,
+  downloadRequestSchema,
   EXTENSION_API,
   formatPairingCode,
   incomingTarget,
   sendRequestSchema,
+  type DownloadRequest,
   type ExtensionState,
   type IncomingLink,
+  type QuickOptions,
 } from '@app/shared';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { AppError } from '../errors';
 import type { Logger } from '../logger';
 
 export interface ExtensionBridgeOptions {
@@ -18,6 +23,10 @@ export interface ExtensionBridgeOptions {
   /** Lien reçu et validé : l'application ouvre le module concerné. */
   onLink: (link: IncomingLink) => void;
   onChange?: (state: ExtensionState) => void;
+  /** Bouton sur les vidéos : qualités proposées pour une adresse. */
+  onAnalyze?: (url: string) => Promise<QuickOptions>;
+  /** Qualité choisie : tâche créée, fenêtre de progression ouverte. */
+  onDownload?: (request: DownloadRequest) => Promise<{ jobId: string }>;
   appVersion: string;
   /** Identifiant de l'application renvoyé par `/v1/hello` (l'extension vérifie à qui elle parle). */
   appId: string;
@@ -161,15 +170,35 @@ export class ExtensionBridge {
       this.seen();
       return this.reply(res, 200, { app: this.options.appId, version: this.options.appVersion });
     }
-    if (req.method === 'POST' && path === `${EXTENSION_API}/send`) {
-      const body = await readBody(req);
-      if (body === null) return this.reply(res, 413, { error: 'TOO_LARGE' });
-      let json: unknown;
-      try {
-        json = JSON.parse(body);
-      } catch {
-        return this.reply(res, 400, { error: 'VALIDATION' });
-      }
+    if (req.method !== 'POST') {
+      req.resume();
+      return this.reply(res, 404, { error: 'NOT_FOUND' });
+    }
+    const body = await readBody(req);
+    if (body === null) return this.reply(res, 413, { error: 'TOO_LARGE' });
+    let json: unknown;
+    try {
+      json = JSON.parse(body);
+    } catch {
+      return this.reply(res, 400, { error: 'VALIDATION' });
+    }
+    const { onAnalyze, onDownload } = this.options;
+    if (path === `${EXTENSION_API}/analyze` && onAnalyze) {
+      const parsed = analyzeRequestSchema.safeParse(json);
+      if (!parsed.success) return this.reply(res, 400, { error: 'VALIDATION' });
+      this.seen();
+      return this.answer(res, () => onAnalyze(parsed.data.url));
+    }
+    if (path === `${EXTENSION_API}/download` && onDownload) {
+      const parsed = downloadRequestSchema.safeParse(json);
+      if (!parsed.success) return this.reply(res, 400, { error: 'VALIDATION' });
+      this.seen();
+      this.options.logger?.info('Téléchargement demandé par l’extension', {
+        choice: parsed.data.choice.kind,
+      });
+      return this.answer(res, () => onDownload(parsed.data), 201);
+    }
+    if (path === `${EXTENSION_API}/send`) {
       const parsed = sendRequestSchema.safeParse(json);
       if (!parsed.success) return this.reply(res, 400, { error: 'VALIDATION' });
       const { url, title } = parsed.data;
@@ -179,8 +208,19 @@ export class ExtensionBridge {
       this.options.onLink({ target, url, ...(title ? { title } : {}) });
       return this.reply(res, 202, { target });
     }
-    req.resume();
     return this.reply(res, 404, { error: 'NOT_FOUND' });
+  }
+
+  /** Réponse d'une action de l'application ; son message d'erreur est transmis tel quel. */
+  private async answer(res: ServerResponse, action: () => Promise<object>, status = 200) {
+    try {
+      this.reply(res, status, await action());
+    } catch (error) {
+      this.reply(res, 422, {
+        error: error instanceof AppError ? error.code : 'INTERNAL',
+        message: error instanceof AppError ? error.message : 'Action impossible.',
+      });
+    }
   }
 
   private seen(): void {

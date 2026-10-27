@@ -370,7 +370,7 @@ export const fr = {
       '« Envoyer cette page » : sur une page vidéo, {name} s’ouvre et propose les qualités disponibles.',
       'Elle liste les vidéos, sons et fichiers repérés sur la page, chacun avec son bouton « Envoyer ».',
       'Clic droit sur un lien, une vidéo ou la page : « Envoyer à {name} ».',
-      'Si vous l’activez dans son menu : un bouton « Télécharger avec {name} » au survol des vidéos, sur tous les sites (le navigateur vous demande une fois l’autorisation).',
+      'Si vous l’activez dans son menu : un bouton « Télécharger avec {name} » au survol des vidéos, sur tous les sites (le navigateur vous demande une fois l’autorisation). Un clic propose les qualités ; le téléchargement se suit dans une petite fenêtre (pourcentage, vitesse, temps restant).',
       'Rien ne se télécharge sans votre accord dans l’application.',
     ],
     installTitle: 'Installer',

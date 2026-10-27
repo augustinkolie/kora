@@ -133,6 +133,33 @@
       "session": "Session de navigateur",
       "sessionHint": "Utilisée seulement pour les sites qui exigent d’être connecté (YouTube, vidéos réservées).",
       "none": "Aucune"
+    },
+    "browsers": {
+      "title": "Intégration navigateurs",
+      "description": "L’extension pour Chrome, Edge et Firefox envoie à {{name}} la page, la vidéo ou le lien que vous regardez. Elle ne parle qu’à cette application, sur cet ordinateur.",
+      "running": "Prête (port {{port}})",
+      "stopped": "Indisponible (port {{port}} occupé)",
+      "stoppedHint": "Un autre programme utilise ce port. Fermez-le puis relancez {{name}}.",
+      "lastSeen": "Dernier contact de l’extension : {{date}}",
+      "code": "Code d’association",
+      "copy": "Copier le code",
+      "copied": "Code copié",
+      "newCode": "Nouveau code",
+      "newCodeTitle": "Créer un nouveau code ?",
+      "newCodeDescription": "L’ancien code cessera de fonctionner : l’extension devra être associée à nouveau dans chaque navigateur.",
+      "newCodeConfirm": "Créer un nouveau code",
+      "cancel": "Annuler",
+      "chromium": "Chrome et Edge",
+      "chromiumStep1": "Cliquez sur « Ouvrir le dossier de l’extension ».",
+      "chromiumStep2": "Dans le navigateur, ouvrez la page des extensions (chrome://extensions ou edge://extensions) et activez le « Mode développeur ».",
+      "chromiumStep3": "Cliquez sur « Charger l’extension non empaquetée » et choisissez ce dossier.",
+      "firefox": "Firefox",
+      "firefoxStep1": "Ouvrez about:debugging, puis « Ce Firefox ».",
+      "firefoxStep2": "Cliquez sur « Charger un module complémentaire temporaire » et choisissez le fichier manifest.json du dossier de l’extension.",
+      "firefoxNote": "Firefox retire ce module à sa fermeture ; une version installable durablement viendra avec la publication sur le site des modules Firefox.",
+      "pairStep": "Cliquez sur l’icône de l’extension et collez le code d’association ci-dessus : c’est fait, une seule fois.",
+      "openFolder": "Ouvrir le dossier de l’extension",
+      "openError": "Dossier de l’extension introuvable"
     }
   },
   "help": {

@@ -13,11 +13,18 @@ const MAX_LINKS = 500;
 
 /** Ajout de liens (§7.1) : plusieurs liens, renommage d'un lien seul, dossier, segments. */
 /** Monté à l'ouverture : chaque ouverture repart d'un formulaire vide. */
-export function AddLinksDialog({ onClose }: { onClose: () => void }) {
+export function AddLinksDialog({
+  onClose,
+  initialText = '',
+}: {
+  onClose: () => void;
+  /** Lien reçu de l'extension navigateur. */
+  initialText?: string;
+}) {
   const { t } = useTranslation();
   const toast = useToast();
   const settings = useSettings((state) => state.settings);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [fileName, setFileName] = useState('');
   const maxSegments = useEntitlements().segments;
   const [segments, setSegments] = useState(Math.min(settings.segments, maxSegments));

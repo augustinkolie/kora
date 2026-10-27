@@ -1,4 +1,12 @@
-import { Badge, Button, Dialog, Input, PageHeader, ProgressBar, useToast } from '@app/design-system';
+import {
+  Badge,
+  Button,
+  Dialog,
+  Input,
+  PageHeader,
+  ProgressBar,
+  useToast,
+} from '@app/design-system';
 import { entitlements, proPrice } from '@app/shared/entitlements';
 import { normalizeLicenseKey } from '@app/shared/license-values';
 import { Check, KeyRound, ShoppingCart } from 'lucide-react';
@@ -81,11 +89,15 @@ export default function LicensePage() {
     ['conversions', entitlements.free.monthlyConversions, entitlements.pro.monthlyConversions],
     ['playlists', entitlements.free.playlistItems, entitlements.pro.playlistItems],
   ] as const;
-  const value = (amount: number | null) => (amount === null ? t('license.plans.unlimited') : amount);
+  const value = (amount: number | null) =>
+    amount === null ? t('license.plans.unlimited') : amount;
 
   return (
     <div className={pageStyles.page}>
-      <PageHeader title={t('modules.license.label')} description={t('modules.license.description')} />
+      <PageHeader
+        title={t('modules.license.label')}
+        description={t('modules.license.description')}
+      />
       <div className={pageStyles.content}>
         <div className={pageStyles.cards}>
           <section className={pageStyles.card} aria-labelledby="license-current">
@@ -93,7 +105,9 @@ export default function LicensePage() {
               {t('license.current.title')}
             </h2>
             <p className={styles.plan} data-plan={state?.plan ?? 'free'}>
-              <Badge tone={pro ? 'success' : 'neutral'}>{pro ? t('license.plans.pro') : t('license.plans.free')}</Badge>
+              <Badge tone={pro ? 'success' : 'neutral'}>
+                {pro ? t('license.plans.pro') : t('license.plans.free')}
+              </Badge>
               <span>{pro ? t('license.current.pro') : t('license.current.free')}</span>
             </p>
             {state?.status === 'refresh-overdue' ? (
@@ -125,7 +139,9 @@ export default function LicensePage() {
             ) : null}
             {pro ? (
               <div>
-                <Button onClick={() => setConfirmDeactivate(true)}>{t('license.deactivate.button')}</Button>
+                <Button onClick={() => setConfirmDeactivate(true)}>
+                  {t('license.deactivate.button')}
+                </Button>
               </div>
             ) : null}
           </section>
@@ -214,7 +230,11 @@ export default function LicensePage() {
                   value={key}
                   spellCheck={false}
                   autoComplete="off"
-                  error={key.trim() && !normalizeLicenseKey(key) ? t('license.activate.invalid') : undefined}
+                  error={
+                    key.trim() && !normalizeLicenseKey(key)
+                      ? t('license.activate.invalid')
+                      : undefined
+                  }
                   onChange={(event) => setKey(event.target.value)}
                 />
                 <div>
@@ -270,7 +290,9 @@ export default function LicensePage() {
                   type="email"
                   value={recovery.email}
                   disabled={recovery.sent}
-                  onChange={(event) => setRecovery((current) => ({ ...current, email: event.target.value }))}
+                  onChange={(event) =>
+                    setRecovery((current) => ({ ...current, email: event.target.value }))
+                  }
                 />
                 {recovery.sent ? (
                   <Input
@@ -279,7 +301,9 @@ export default function LicensePage() {
                     inputMode="numeric"
                     maxLength={6}
                     value={recovery.code}
-                    onChange={(event) => setRecovery((current) => ({ ...current, code: event.target.value }))}
+                    onChange={(event) =>
+                      setRecovery((current) => ({ ...current, code: event.target.value }))
+                    }
                   />
                 ) : null}
                 <div>
@@ -310,7 +334,9 @@ export default function LicensePage() {
           closeLabel={t('common.close')}
           footer={
             <>
-              <Button onClick={() => setConfirmDeactivate(false)}>{t('license.deactivate.cancel')}</Button>
+              <Button onClick={() => setConfirmDeactivate(false)}>
+                {t('license.deactivate.cancel')}
+              </Button>
               <Button
                 variant="danger"
                 disabled={busy !== null}

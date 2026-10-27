@@ -19,6 +19,7 @@ import { BinaryGate } from '../../app/binaries/BinaryGate';
 import pageStyles from '../../app/page.module.css';
 import { formatSpeed } from '../../lib/format';
 import { useModuleJobs } from '../../stores/jobs';
+import { useIncoming } from '../../stores/incoming';
 import { useSettings } from '../../stores/settings';
 import { AddLinksDialog } from './AddLinksDialog';
 import { DeleteDialog } from '../../app/transfers/DeleteDialog';
@@ -48,6 +49,10 @@ export default function DownloadsPage() {
   const [category, setCategory] = useState<DownloadCategory | 'all'>('all');
   const [adding, setAdding] = useState(false);
   const [addingTorrent, setAddingTorrent] = useState(false);
+
+  // Lien envoyé par l'extension (§12) : boîte d'ajout pré-remplie, rien ne démarre sans accord.
+  const incoming = useIncoming((store) => (store.link?.target === 'downloads' ? store.link : null));
+  const clearIncoming = useIncoming((store) => store.clear);
   const [deleting, setDeleting] = useState<Job | null>(null);
   const onDelete = useCallback((job: Job) => setDeleting(job), []);
 
@@ -131,6 +136,20 @@ export default function DownloadsPage() {
         </div>
       )}
 
+      {incoming && !incoming.url.startsWith('magnet:') ? (
+        <AddLinksDialog
+          key={incoming.id}
+          initialText={incoming.url}
+          onClose={() => clearIncoming(incoming.id)}
+        />
+      ) : null}
+      {incoming?.url.startsWith('magnet:') ? (
+        <TorrentDialog
+          key={incoming.id}
+          initialMagnet={incoming.url}
+          onClose={() => clearIncoming(incoming.id)}
+        />
+      ) : null}
       {adding ? <AddLinksDialog onClose={() => setAdding(false)} /> : null}
       {addingTorrent ? <TorrentDialog onClose={() => setAddingTorrent(false)} /> : null}
       {deleting ? (

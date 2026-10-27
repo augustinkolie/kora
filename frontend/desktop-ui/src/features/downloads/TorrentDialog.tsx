@@ -17,12 +17,19 @@ type Source = 'file' | 'magnet';
 
 /** Torrent ou magnet (§7.1) : lecture du contenu, choix des fichiers, puis démarrage. */
 /** Monté à l'ouverture : chaque ouverture repart de zéro. */
-export function TorrentDialog({ onClose }: { onClose: () => void }) {
+export function TorrentDialog({
+  onClose,
+  initialMagnet,
+}: {
+  onClose: () => void;
+  /** Magnet reçu de l'extension navigateur. */
+  initialMagnet?: string;
+}) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const settings = useSettings((state) => state.settings);
-  const [source, setSource] = useState<Source>('file');
-  const [magnet, setMagnet] = useState('');
+  const [source, setSource] = useState<Source>(initialMagnet ? 'magnet' : 'file');
+  const [magnet, setMagnet] = useState(initialMagnet ?? '');
   const [analyzing, setAnalyzing] = useState(false);
   const [inspection, setInspection] = useState<TorrentInspection | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());

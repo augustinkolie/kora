@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { licenseStateSchema } from '../api.ts';
+import { extensionStateSchema, incomingLinkSchema } from '../extension.ts';
 import { addConversionsInputSchema, droppedFilesSchema, mediaProbeSchema } from '../converter.ts';
 import { binaryNameSchema, binaryStateSchema, binaryStatesSchema } from '../binaries.ts';
 import {
@@ -182,6 +183,17 @@ export const ipcContract = {
   /** Budget atteint : « Continuer quand même » pour la période en cours. */
   'datasaver:continue': { input: z.undefined(), output: dataSaverStateSchema },
   /** État de la licence (offre, revalidation, compteur mensuel). */
+  // Intégration navigateurs (§12)
+  'extension:state': { input: z.undefined(), output: extensionStateSchema },
+  /** Nouveau code d'association : l'ancien cesse de fonctionner. */
+  'extension:new-code': { input: z.undefined(), output: extensionStateSchema },
+  /** Dossier de l'extension construite, ouvert dans l'explorateur du système. */
+  'extension:open-folder': {
+    input: z.object({ browser: z.enum(['chromium', 'firefox']) }),
+    output: z.undefined(),
+  },
+  /** Lien reçu avant que l'interface soit prête (lu une fois au démarrage). */
+  'extension:take-pending': { input: z.undefined(), output: incomingLinkSchema.nullable() },
   'license:state': { input: z.undefined(), output: licenseStateSchema },
   /** Active une clé sur cet appareil (jeton signé enregistré, chiffré). */
   'license:activate': {
@@ -273,6 +285,10 @@ export const ipcEvents = {
   'datasaver:alert': z.object({ used: z.number(), bytes: z.number() }),
   /** Licence activée, revalidée, désactivée ou passée au Gratuit (tolérance dépassée). */
   'license:state': licenseStateSchema,
+  /** Lien envoyé par l'extension : l'interface ouvre le module concerné. */
+  'extension:incoming': incomingLinkSchema,
+  /** Pont démarré, code renouvelé ou extension vue. */
+  'extension:state': extensionStateSchema,
 } as const;
 
 export type IpcEventName = keyof typeof ipcEvents;

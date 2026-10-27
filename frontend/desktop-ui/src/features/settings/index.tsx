@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { hasBridge, invoke } from '../../api/bridge';
 import pageStyles from '../../app/page.module.css';
 import { useSettings } from '../../stores/settings';
+import { BrowserIntegration } from './BrowserIntegration';
 import { ThemeChoice } from './ThemeChoice';
 
 export default function SettingsPage() {
@@ -131,6 +132,8 @@ export default function SettingsPage() {
               onCheckedChange={(resumeUnfinishedJobs) => save({ resumeUnfinishedJobs })}
             />
           </section>
+
+          <BrowserIntegration />
         </div>
       </div>
     </div>

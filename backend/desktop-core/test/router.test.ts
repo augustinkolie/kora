@@ -36,6 +36,14 @@ function makeHandlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'jobs:retry': () => undefined,
     'jobs:remove': () => undefined,
     'jobs:set-later': () => undefined,
+    'extension:state': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
+    'extension:new-code': () => {
+      throw new AppError('INTERNAL', 'x');
+    },
+    'extension:open-folder': () => undefined,
+    'extension:take-pending': () => null,
     'license:state': () => {
       throw new AppError('INTERNAL', 'x');
     },

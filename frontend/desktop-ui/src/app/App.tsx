@@ -5,6 +5,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { devPages } from '../dev/pages';
 import { AppCommandPalette } from './AppCommandPalette';
 import { DataSaverAlerts } from './DataSaverAlerts';
+import { IncomingLinks } from './IncomingLinks';
 import styles from './App.module.css';
 import { NavRail } from './layout/NavRail';
 import { StatusBar } from './layout/StatusBar';
@@ -41,6 +42,7 @@ export function App() {
         </div>
         <AppCommandPalette />
         <DataSaverAlerts />
+        <IncomingLinks />
       </ToastProvider>
     </HashRouter>
   );

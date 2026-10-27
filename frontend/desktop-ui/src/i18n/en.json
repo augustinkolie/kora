@@ -133,6 +133,33 @@
       "session": "Browser session",
       "sessionHint": "Only used for sites that require you to be signed in (YouTube, restricted videos).",
       "none": "None"
+    },
+    "browsers": {
+      "title": "Browser integration",
+      "description": "The extension for Chrome, Edge and Firefox sends {{name}} the page, video or link you are viewing. It only talks to this app, on this computer.",
+      "running": "Ready (port {{port}})",
+      "stopped": "Unavailable (port {{port}} in use)",
+      "stoppedHint": "Another program uses this port. Close it, then restart {{name}}.",
+      "lastSeen": "Last contact from the extension: {{date}}",
+      "code": "Pairing code",
+      "copy": "Copy the code",
+      "copied": "Code copied",
+      "newCode": "New code",
+      "newCodeTitle": "Create a new code?",
+      "newCodeDescription": "The old code will stop working: the extension will have to be paired again in every browser.",
+      "newCodeConfirm": "Create a new code",
+      "cancel": "Cancel",
+      "chromium": "Chrome and Edge",
+      "chromiumStep1": "Click “Open the extension folder”.",
+      "chromiumStep2": "In the browser, open the extensions page (chrome://extensions or edge://extensions) and turn on “Developer mode”.",
+      "chromiumStep3": "Click “Load unpacked” and choose this folder.",
+      "firefox": "Firefox",
+      "firefoxStep1": "Open about:debugging, then “This Firefox”.",
+      "firefoxStep2": "Click “Load Temporary Add-on” and choose the manifest.json file of the extension folder.",
+      "firefoxNote": "Firefox removes this add-on when it closes; a permanently installable version will come with publication on the Firefox add-ons site.",
+      "pairStep": "Click the extension icon and paste the pairing code above: done, only once.",
+      "openFolder": "Open the extension folder",
+      "openError": "Extension folder not found"
     }
   },
   "help": {

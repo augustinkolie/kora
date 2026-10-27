@@ -2,9 +2,11 @@ import {
   brand,
   checkoutResponseSchema,
   droppedFilesSchema,
+  EXTENSION_PORT,
   networkModules,
   ipcContract,
   windowBackground,
+  type IncomingLink,
   type ResolvedTheme,
   type ThemePreference,
 } from '@app/shared';
@@ -32,6 +34,7 @@ import { ConverterService } from './core/converter/service';
 import { NetworkMonitor } from './core/datasaver/network';
 import { DataSaverService } from './core/datasaver/service';
 import { DataUsage } from './core/datasaver/usage';
+import { ExtensionBridge } from './core/extension/bridge';
 import { MediaRegistry } from './core/trimmer/registry';
 import { TrimmerService } from './core/trimmer/service';
 import { JobFiles } from './core/jobs/files';
@@ -111,6 +114,7 @@ function main(): void {
   let dataSaver: DataSaverService | undefined;
   let networkMonitor: NetworkMonitor | undefined;
   let licenseService: LicenseService | undefined;
+  let extensionBridge: ExtensionBridge | undefined;
   let logger: Logger | undefined;
 
   process.on('uncaughtException', (error) => logger?.error('Exception non interceptée', error));
@@ -118,11 +122,22 @@ function main(): void {
     logger?.error('Promesse rejetée non interceptée', reason),
   );
 
-  app.on('second-instance', () => {
-    if (!mainWindow) return;
+  /** Fenêtre ramenée au premier plan (deuxième lancement, lien reçu de l'extension). */
+  function bringToFront(): void {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
     mainWindow.focus();
-  });
+    // Windows refuse parfois le premier plan à une application en arrière-plan : la fenêtre
+    // passe brièvement au-dessus des autres, et clignote dans la barre des tâches sinon.
+    if (!mainWindow.isFocused()) {
+      mainWindow.setAlwaysOnTop(true);
+      mainWindow.setAlwaysOnTop(false);
+      mainWindow.flashFrame(true);
+    }
+  }
+
+  app.on('second-instance', bringToFront);
 
   app.on('window-all-closed', () => app.quit());
 
@@ -131,6 +146,7 @@ function main(): void {
     jobQueue?.shutdown();
     dataSaver?.stop();
     licenseService?.stop();
+    void extensionBridge?.stop();
     networkMonitor?.stop();
     aria2?.stop();
     binaryManager?.dispose();
@@ -230,6 +246,38 @@ function main(): void {
       .start()
       .then(() => license.publish())
       .catch((error: unknown) => log.warn('Licence non chargée', error));
+    // Extension navigateur (§12) : serveur local sur 127.0.0.1, code d'association.
+    // Hors paquet (tests) : port remplaçable par APP_EXTENSION_PORT.
+    let pendingLink: IncomingLink | null = null;
+    const bridge: ExtensionBridge = new ExtensionBridge({
+      port: (dev && Number(process.env.APP_EXTENSION_PORT)) || EXTENSION_PORT,
+      codeFile: join(paths.userData, 'extension-token'),
+      appVersion: app.getVersion(),
+      appId: brand.appId,
+      onLink: (link) => {
+        // Gardé jusqu'à ce que l'interface le prenne (lien reçu pendant son chargement).
+        pendingLink = link;
+        emit('extension:incoming', link);
+        bringToFront();
+      },
+      onChange: (state) => emit('extension:state', state),
+      logger: log.child('extension'),
+    });
+    extensionBridge = bridge;
+    void bridge.start();
+    const extension = {
+      bridge,
+      takePending: (): IncomingLink | null => {
+        const link = pendingLink;
+        pendingLink = null;
+        return link;
+      },
+      folder: (browser: 'chromium' | 'firefox') =>
+        app.isPackaged
+          ? join(process.resourcesPath, 'browser-extension', browser)
+          : join(__dirname, '..', '..', '..', 'frontend', 'browser-extension', 'dist', browser),
+      openFolder: (path: string) => shell.openPath(path),
+    };
     /** Commande PRO : page de paiement du prestataire ouverte dans le navigateur. */
     const checkout = async (email: string) => {
       const response = await license.client().post('/checkout', { email });
@@ -504,6 +552,7 @@ function main(): void {
         dataSaver: saver,
         license,
         checkout,
+        extension,
         isPackaged: app.isPackaged,
       }),
       isTrustedSender: (url) => isUiUrl(ui, url),

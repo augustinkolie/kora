@@ -1,8 +1,10 @@
-import { brand } from '@app/shared';
+import { brand, type IncomingLink } from '@app/shared';
 import type { BrowserWindow } from 'electron';
+import { existsSync } from 'node:fs';
 import type { BinaryManager } from '../core/binaries/manager';
 import type { ConverterService } from '../core/converter/service';
 import type { DataSaverService } from '../core/datasaver/service';
+import type { ExtensionBridge } from '../core/extension/bridge';
 import type { LicenseService } from '../core/license/service';
 import type { TrimmerService } from '../core/trimmer/service';
 import type { DownloadsService } from '../core/downloads/service';
@@ -31,6 +33,14 @@ export interface HandlerDeps {
   license: LicenseService;
   /** Commande PRO : page de paiement ouverte dans le navigateur. */
   checkout: (email: string) => Promise<void>;
+  /** Extension navigateur : pont local, lien en attente, dossier de l'extension construite. */
+  extension: {
+    bridge: ExtensionBridge;
+    takePending: () => IncomingLink | null;
+    folder: (browser: 'chromium' | 'firefox') => string;
+    /** Ouvre un dossier dans l'explorateur ; message d'erreur du système, vide si réussi. */
+    openFolder: (path: string) => Promise<string>;
+  };
   /** Sélecteur de fichiers du système ; les fichiers choisis sont accordés. */
   pickMedia: (multiple: boolean) => Promise<{ paths: string[] }>;
   /** Application empaquetée : les canaux `dev:*` sont refusés. */
@@ -39,7 +49,7 @@ export interface HandlerDeps {
 
 /**
  * Handlers : informations, réglages, fenêtre (Phase 0), binaires externes (Phase 1),
- * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4), conversion (Phase 5), découpage (Phase 6), économie de données (Phase 7), licences (Phase 8).
+ * tâches (Phase 2), téléchargements (Phase 3), médias (Phase 4), conversion (Phase 5), découpage (Phase 6), économie de données (Phase 7), licences (Phase 8), extension navigateur (Phase 10).
  */
 export function createHandlers({
   settings,
@@ -57,6 +67,7 @@ export function createHandlers({
   dataSaver,
   license,
   checkout,
+  extension,
   isPackaged,
 }: HandlerDeps): IpcHandlers {
   return {
@@ -111,6 +122,17 @@ export function createHandlers({
     'jobs:set-later': ({ jobId, later }) => {
       jobs.setLater(jobId, later);
     },
+    'extension:state': () => extension.bridge.state(),
+    'extension:new-code': () => extension.bridge.newCode(),
+    'extension:open-folder': async ({ browser }) => {
+      const folder = extension.folder(browser);
+      if (!existsSync(folder)) {
+        throw new AppError('NOT_FOUND', 'L’extension n’est pas construite (pnpm build:extension).');
+      }
+      const failure = await extension.openFolder(folder);
+      if (failure) throw new AppError('INTERNAL', failure);
+    },
+    'extension:take-pending': () => extension.takePending(),
     'license:state': () => license.state(),
     'license:activate': ({ key }) => license.activate(key),
     'license:deactivate': () => license.deactivate(),

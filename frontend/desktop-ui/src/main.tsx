@@ -7,6 +7,8 @@ import { App } from './app/App';
 import { initI18n } from './i18n';
 import { useBinaries } from './stores/binaries';
 import { useDataSaver } from './stores/datasaver';
+import { useExtension } from './stores/extension';
+import { useIncoming } from './stores/incoming';
 import { useJobsStore } from './stores/jobs';
 import { useLicense } from './stores/license';
 import { useSettings } from './stores/settings';
@@ -32,6 +34,18 @@ async function start() {
     .init()
     .catch((error: unknown) => {
       console.error('Chargement de l’économie de données impossible', error);
+    });
+  useExtension
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Chargement du pont avec l’extension impossible', error);
+    });
+  useIncoming
+    .getState()
+    .init()
+    .catch((error: unknown) => {
+      console.error('Réception des liens de l’extension impossible', error);
     });
   useLicense
     .getState()

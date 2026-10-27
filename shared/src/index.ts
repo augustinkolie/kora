@@ -5,6 +5,7 @@ export * from './converter.ts';
 export * from './datasaver.ts';
 export * from './downloads.ts';
 export * from './entitlements.ts';
+export * from './extension.ts';
 export * from './ipc/contract.ts';
 export * from './jobs.ts';
 export * from './license.ts';

@@ -26,7 +26,10 @@ export function useErrorToast() {
         ...(limit
           ? {
               duration: 10_000,
-              action: { label: t('license.invite.action'), onClick: () => void navigate('/license') },
+              action: {
+                label: t('license.invite.action'),
+                onClick: () => void navigate('/license'),
+              },
             }
           : {}),
       });

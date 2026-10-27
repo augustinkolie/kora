@@ -20,6 +20,7 @@ import transferStyles from '../../app/transfers/transfers.module.css';
 import { HoldBanner } from '../../app/transfers/HoldBanner';
 import { TransferView } from '../../app/transfers/TransferView';
 import { useBinaries } from '../../stores/binaries';
+import { useIncoming } from '../../stores/incoming';
 import { useJobsStore, useModuleJobs } from '../../stores/jobs';
 import { useSettings } from '../../stores/settings';
 import styles from './media.module.css';
@@ -81,13 +82,14 @@ export default function MediaPage() {
   const url = parseMediaUrl(text);
   const urlError = text.trim() && !url ? t('media.urlInvalid') : undefined;
 
-  const analyze = (tab: MediaTab) => {
-    if (!url || !ready || analyzing) return;
+  /** Analyse du lien saisi, ou de `target` (lien reçu de l'extension). */
+  const analyze = (tab: MediaTab, target: string | null | undefined = url) => {
+    if (!target || !ready || analyzing) return;
     canceled.current = false;
     lastTab.current = tab;
     setFailure(null);
-    setAnalyzing(url);
-    invoke('media:analyze', { url })
+    setAnalyzing(target);
+    invoke('media:analyze', { url: target })
       .then((analysis) => setResult({ analysis, tab }))
       .catch((error: unknown) => {
         if (canceled.current) return;
@@ -99,6 +101,24 @@ export default function MediaPage() {
       })
       .finally(() => setAnalyzing(null));
   };
+
+  // Lien envoyé par l'extension (§12) : champ rempli et analyse lancée dès que les outils sont
+  // prêts ; la boîte de choix de qualité s'ouvre comme pour un lien collé.
+  const incoming = useIncoming((store) => store.link);
+  const takeIncoming = useIncoming((store) => store.take);
+  useEffect(() => {
+    if (incoming?.target !== 'media' || analyzing) return;
+    const link = takeIncoming('media');
+    if (!link) return;
+    // Événement extérieur (lien reçu de l'extension), traité une seule fois : l'effet est le
+    // point de synchronisation voulu.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setText(link.url);
+    setResult(null);
+    if (ready) analyze('video', parseMediaUrl(link.url));
+    // `analyze` change à chaque rendu ; seule l'arrivée d'un lien déclenche l'analyse.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming, ready, analyzing]);
 
   const cancelAnalysis = () => {
     if (!analyzing) return;

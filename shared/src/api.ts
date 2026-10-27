@@ -11,7 +11,9 @@ const device = z.string().regex(/^[0-9a-f]{64}$/);
 const token = z.string().min(20).max(2048);
 
 /** `lang` : achat depuis le site, page de retour dans cette langue (absent : depuis l'application). */
-export const checkoutRequestSchema = z.object({ email, lang: z.enum(['fr', 'en']).optional() }).strict();
+export const checkoutRequestSchema = z
+  .object({ email, lang: z.enum(['fr', 'en']).optional() })
+  .strict();
 export const checkoutResponseSchema = z.object({ orderId: z.string(), paymentUrl: z.url() });
 
 export const activateRequestSchema = z

@@ -331,7 +331,7 @@ Objectif : **installateur léger**, l'utilisateur ne télécharge que ce dont il
 
 ### 5.2 Manifeste
 
-Le manifeste est hébergé sur le serveur propre (`https://<domaine>/binaries/manifest.json`) et une copie de secours est embarquée (`backend/desktop-core/resources/binaries/manifest.json`, schéma zod dans `shared/src/binaries.ts`). La `revision` la plus haute l'emporte ; le manifeste distant, consulté en arrière-plan, est mis en cache dans `userData/bin/manifest.json`. Chaque fichier accepte plusieurs URL (miroirs).
+Le manifeste est lu en ligne sur la branche `main` du dépôt public (`brand.urls.binariesManifest`, en attendant le serveur propre : voir DECISIONS) et une copie de secours est embarquée (`backend/desktop-core/resources/binaries/manifest.json`, schéma zod dans `shared/src/binaries.ts`). La `revision` la plus haute l'emporte ; le manifeste distant, consulté en arrière-plan, est mis en cache dans `userData/bin/manifest.json`. Chaque fichier accepte plusieurs URL (miroirs).
 
 ```json
 {

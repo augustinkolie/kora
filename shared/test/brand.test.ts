@@ -14,9 +14,19 @@ describe('brand', () => {
     expect(new URL(brand.urls.api).hostname.endsWith('.invalid')).toBe(true);
   });
 
-  it('manifeste des binaires : HTTPS, dépôt de miroir dérivé de l’identifiant', () => {
+  it('manifeste des binaires : HTTPS, fichier embarqué du dépôt dérivé de l’identifiant', () => {
     const url = new URL(brand.urls.binariesManifest);
     expect(url.protocol).toBe('https:');
-    expect(url.pathname).toContain(`/${brand.id}-binaries/`);
+    expect(url.pathname).toMatch(
+      new RegExp(
+        `^/[^/]+/${brand.id}/main/backend/desktop-core/resources/binaries/manifest\\.json$`,
+      ),
+    );
+  });
+
+  it('miroir des binaires : releases du même dépôt', () => {
+    const url = new URL(brand.urls.binariesMirror);
+    expect(url.protocol).toBe('https:');
+    expect(url.pathname).toMatch(new RegExp(`^/[^/]+/${brand.id}/releases/download/$`));
   });
 });

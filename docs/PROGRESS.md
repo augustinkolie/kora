@@ -272,7 +272,7 @@ Phase en cours : **11**
 
 ## Questions ouvertes (à trancher par le porteur du projet)
 
-- Domaine et hébergement du site et de l'API : `brand.ts` contient des URLs provisoires en `.invalid` (à choisir avant les Phases 8 et 9). Les binaires et leur manifeste sont hébergés sur GitHub (`augustinkolie/kora-binaries`).
+- Domaine et hébergement du site et de l'API : `brand.ts` contient des URLs provisoires en `.invalid` (à choisir avant les Phases 8 et 9). Les binaires (releases) et leur manifeste sont hébergés dans le dépôt public unique `augustinkolie/kora` (2026-12-22, voir DECISIONS).
 - Prestataire de paiement mobile money (Phase 8).
 - Valeurs définitives des offres Gratuit / PRO (Phase 8).
 - Textes juridiques : brouillons de la Phase 9 à valider (voir Reporté de la Phase 9).

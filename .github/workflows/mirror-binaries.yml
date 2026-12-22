@@ -1,0 +1,29 @@
+name: Miroir des binaires
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - backend/desktop-core/resources/binaries/manifest.json
+      - backend/desktop-core/resources/binaries/sources.json
+      - scripts/mirror-binaries.py
+      - .github/workflows/mirror-binaries.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-binaries
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger, vérifier (SHA-256) et publier
+        run: python3 scripts/mirror-binaries.py
+        env:
+          GH_TOKEN: ${{ github.token }}

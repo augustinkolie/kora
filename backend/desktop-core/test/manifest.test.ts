@@ -1,4 +1,4 @@
-import { binaryManifestSchema, binaryNames, platformTargets } from '@app/shared';
+import { binaryManifestSchema, binaryNames, brand, platformTargets } from '@app/shared';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -43,15 +43,14 @@ describe('manifeste embarqué', () => {
     }
   });
 
-  it('chaque fichier : miroir du dépôt de binaires d’abord, source officielle ensuite', () => {
+  it('chaque fichier : miroir (releases du dépôt) d’abord, source officielle ensuite', () => {
     for (const [name, entry] of Object.entries(manifest.binaries)) {
       for (const artifact of Object.values(entry.platforms)) {
         expect(artifact.urls).toHaveLength(2);
-        const mirror = new URL(artifact.urls[0]!);
-        expect(mirror.hostname).toBe('github.com');
-        expect(mirror.pathname).toMatch(/-binaries\/releases\/download\//);
-        expect(mirror.pathname).toContain(`/download/${name}-${entry.version}/`);
-        expect(artifact.urls[1]).not.toContain('-binaries/');
+        expect(
+          artifact.urls[0]!.startsWith(`${brand.urls.binariesMirror}${name}-${entry.version}/`),
+        ).toBe(true);
+        expect(artifact.urls[1]!.startsWith(brand.urls.binariesMirror)).toBe(false);
         // Même nom de fichier sur le miroir et à la source.
         expect(artifact.urls[0]!.split('/').at(-1)).toBe(artifact.urls[1]!.split('/').at(-1));
       }

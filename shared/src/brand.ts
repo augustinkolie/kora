@@ -4,7 +4,7 @@
  */
 const productName = 'Kora';
 const id = productName.toLowerCase();
-/** Compte GitHub qui héberge le code et le miroir des binaires. */
+/** Compte GitHub du dépôt public, qui héberge aussi le miroir des binaires (releases). */
 const githubOwner = 'augustinkolie';
 /**
  * Domaine du site et de l'API : pas encore choisi (voir « Questions ouvertes » dans PROGRESS).
@@ -32,8 +32,10 @@ export const brand = {
   urls: {
     website: `https://${domain}`,
     api: `https://api.${domain}`,
-    /** Manifeste des binaires, publié dans le dépôt public de miroir (voir DECISIONS). */
-    binariesManifest: `https://raw.githubusercontent.com/${githubOwner}/${id}-binaries/main/manifest.json`,
+    /** Manifeste des binaires : le fichier embarqué, lu sur la branche main du dépôt public (voir DECISIONS). */
+    binariesManifest: `https://raw.githubusercontent.com/${githubOwner}/${id}/main/backend/desktop-core/resources/binaries/manifest.json`,
+    /** Releases du dépôt public où sont mis en miroir les binaires. */
+    binariesMirror: `https://github.com/${githubOwner}/${id}/releases/download/`,
   },
 } as const;
 
